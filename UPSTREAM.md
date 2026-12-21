@@ -19,6 +19,17 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.3.0 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `HotkeyManager` 默认键位 | 换成 SnipSpot 那套：F1 区域截图、F2 全屏、⌘F1 截图即复制、⇧F1 快速保存、F3 贴剪贴板、⇧F3 显隐贴图、⇧⌘T OCR、⇧⌘R 录区域、⇧⌘H 历史面板 |
+| `HotkeyManager` 新 slot | `.captureAndCopy`（14）、`.togglePins`（15），都进设置里可改键 |
+| `HotkeyManager.isPaused` | 新增全局暂停（`hotkeysPaused`），重启后仍生效 —— register 时直接不注册 |
+| `AppDelegate` | 新增 `captureAndCopy` 动作（走 overlay 的 autoConfirm 模式：选完直接进剪贴板，不开编辑器）、`togglePins`、`toggleHotkeysPaused` |
+| 状态菜单 | 新增「截屏并复制（⌘F1）」「显示 / 隐藏贴图（⇧F3）」「暂停所有快捷键（勾选项）」，键位跟着当前设置显示 |
+| `PinWindowController` | 新增 `pinsHidden` 全局开关 + `setHiddenByToggle`：隐藏只 orderOut 不销毁；隐藏期间新贴的图保持隐藏 |
+
 ## 0.2.0 追加
 
 | 位置 | 改动 |
