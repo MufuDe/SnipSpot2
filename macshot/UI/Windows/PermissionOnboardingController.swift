@@ -67,7 +67,7 @@ class PermissionOnboardingController: NSWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = returningUser ? L("Welcome back to macshot") : L("Welcome to macshot")
+        window.title = returningUser ? L("Welcome back to SnipSpot2") : L("Welcome to SnipSpot2")
         window.center()
         window.isReleasedWhenClosed = false
         window.titlebarAppearsTransparent = false
@@ -110,7 +110,7 @@ class PermissionOnboardingController: NSWindowController {
         cv.addSubview(logoView)
 
         // Title
-        let title = NSTextField(labelWithString: isReturningUser ? L("Turn Screen Recording back on") : L("macshot needs one permission"))
+        let title = NSTextField(labelWithString: isReturningUser ? L("Turn Screen Recording back on") : L("SnipSpot2 needs one permission"))
         title.font = NSFont.systemFont(ofSize: 15, weight: .semibold)
         title.textColor = .labelColor
         title.alignment = .center
@@ -119,7 +119,7 @@ class PermissionOnboardingController: NSWindowController {
 
         // Returning users: reassure, and give the fix for a stale entry that
         // still shows as on in System Settings.
-        let note = NSTextField(wrappingLabelWithString: L("After some updates, macOS asks you to allow macshot again. Your settings and captures are safe. If macshot is already in the list, select it, click the minus button (−) to remove it, then click the plus button (+) and add macshot again."))
+        let note = NSTextField(wrappingLabelWithString: L("After some updates, macOS asks you to allow SnipSpot2 again. Your settings and captures are safe. If SnipSpot2 is already in the list, select it, click the minus button (−) to remove it, then click the plus button (+) and add SnipSpot2 again."))
         note.font = NSFont.systemFont(ofSize: 12)
         note.textColor = .secondaryLabelColor
         note.alignment = .center
@@ -195,7 +195,7 @@ class PermissionOnboardingController: NSWindowController {
 
         // Returning users whose old entry won't let go: show the reset command
         // itself (so they can see what they paste), a copy button and a restart.
-        let resetLabel = NSTextField(wrappingLabelWithString: L("Still not working? Run this command in Terminal, then restart macshot."))
+        let resetLabel = NSTextField(wrappingLabelWithString: L("Still not working? Run this command in Terminal, then restart SnipSpot2."))
         resetLabel.font = NSFont.systemFont(ofSize: 11)
         resetLabel.textColor = .secondaryLabelColor
         resetLabel.alignment = .center
@@ -223,7 +223,7 @@ class PermissionOnboardingController: NSWindowController {
         copyBtn.bezelStyle = .rounded
         copyBtn.controlSize = .small
         self.copyCommandButton = copyBtn
-        let restartBtn = NSButton(title: L("Restart macshot"), target: self, action: #selector(restartApp))
+        let restartBtn = NSButton(title: L("Restart SnipSpot2"), target: self, action: #selector(restartApp))
         restartBtn.bezelStyle = .rounded
         restartBtn.controlSize = .small
         let resetButtons = NSStackView(views: [copyBtn, restartBtn])
@@ -406,7 +406,7 @@ class PermissionOnboardingController: NSWindowController {
             NSWorkspace.shared.open(url)
         }
 
-        statusLabel?.stringValue = L("Enable macshot, then try taking a screenshot")
+        statusLabel?.stringValue = L("Enable SnipSpot2, then try taking a screenshot")
     }
 
     @objc private func copyResetCommand() {

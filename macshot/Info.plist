@@ -6,14 +6,14 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>macshot Project</string>
+			<string>SnipSpot2 Project</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.sw33tlie.macshot.project</string>
+				<string>io.github.mufude.snipspot2.project</string>
 			</array>
 		</dict>
 		<dict>
@@ -62,10 +62,10 @@
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>macshot Actions</string>
+			<string>SnipSpot2 Actions</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>macshot</string>
+				<string>snipspot2</string>
 			</array>
 		</dict>
 	</array>
@@ -98,9 +98,9 @@
 				<string>public.content</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>macshot Project</string>
+			<string>SnipSpot2 Project</string>
 			<key>UTTypeIdentifier</key>
-			<string>com.sw33tlie.macshot.project</string>
+			<string>io.github.mufude.snipspot2.project</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

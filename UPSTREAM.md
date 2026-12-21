@@ -19,12 +19,26 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
-## 还没改的（排到后续版本）
+## 0.2.0 追加
 
-- 界面里仍有 `macshot` 字样（菜单、设置标题、关于窗口、45 个 Swift 文件里有硬编码），见 0.2.0
-- `UTTypeIdentifier` / 文档类型仍是 `com.sw33tlie.macshot.project`
-- 上传功能（Google Drive / imgbb / S3）与翻译保留上游行为
-- Sparkle 框架仍编译在包里，但已不启动、无更新源
+| 位置 | 改动 |
+| --- | --- |
+| `*.lproj/Localizable.strings`（40 套语言） | 品牌词 `macshot` → `SnipSpot2`，共 3356 处；署名 URL 与 bundle id 用占位符保护，未被误改 |
+| 所有 `L("…")` 文案 | 品牌词同上；菜单「About macshot」→「About SnipSpot2」；状态栏兜底标题、VoiceOver 描述、复制诊断信息前缀一并改 |
+| `BuildVariant.swift` | `displayName` → `SnipSpot2` / `SnipSpot2 Offline` |
+| URL scheme | `macshot://` → `snipspot2://`（Info.plist 注册 + 代码文档 + 设置里的开关文案）；解析走 `url.host`，逻辑不变 |
+| `Info.plist` | UTI `com.sw33tlie.macshot.project` → `io.github.mufude.snipspot2.project`；文档类型名 → `SnipSpot2 Project`；URL 类型名 → `SnipSpot2 Actions` |
+| 关于页 | 仓库链接与跳转改到 `github.com/MufuDe/SnipSpot2`；新增一行上游署名「Fork of macshot by sw33tLie · GPL-3.0」 |
+| `NSHumanReadableCopyright` | 改成 `SnipSpot2 — fork of macshot (GPL-3.0) by sw33tLie` |
+| 菜单栏图标 | `StatusBarIcon` 换成 App 图标的白线条版（模板图 SVG：四角取景角标 + 准星 + 四向刻度），深色栏自动反白 |
+| 状态菜单 | 删掉「检查更新…」项（更新已切断，留着只会弹错） |
+
+## 还没改的（有意保留，别当漏改）
+
+- `.macshot` 文件扩展名与文件内的 `formatIdentifier`（`com.sw33tlie.macshot.project`）——改了会让上游存的项目文件打不开
+- `UserDefaults` 键名前缀、GCD 队列标签、临时文件名前缀、XPC 服务名 `macshotOCR`、日志 subsystem（`com.sw33tlie.macshot*`）
+- 源码目录名 `macshot/`、target 名 `macshot` / `macshotOCR`（改名会动 pbxproj 全量引用，收益低风险高）
+- 上传（Google Drive / imgbb / S3）与翻译保留上游行为
 
 ## 同步上游时的注意
 

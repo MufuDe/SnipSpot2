@@ -1,4 +1,4 @@
-/* Nederlands — macshot localization
+/* Nederlands — SnipSpot2 localization
  *
  * To add a new language:
  * 1. Create a new folder: macshot/<lang-code>.lproj/
@@ -11,7 +11,7 @@
  * Keys use the English text. Values should be the translation.
  * Format strings use %@ for strings, %d for integers.
  * Keep keyboard shortcuts (like ⌘C) untranslated.
- * Keep brand names (macshot, Google Drive, imgbb, S3) untranslated.
+ * Keep brand names (SnipSpot2, Google Drive, imgbb, S3) untranslated.
  */
 
 /* Menu Bar */
@@ -33,7 +33,7 @@
 "Pin from Clipboard" = "Vastpinnen vanuit klembord";
 "Preferences..." = "Instellingen...";
 "Check for Updates..." = "Controleer op updates...";
-"Quit macshot" = "Stop macshot";
+"Quit SnipSpot2" = "Stop SnipSpot2";
 "No recent captures" = "Geen recente opnames";
 "Clear History" = "Geschiedenis wissen";
 
@@ -220,7 +220,7 @@
 "Copy to clipboard" = "Kopieer naar klembord";
 
 /* Preferences - General */
-"macshot Preferences" = "macshot-instellingen";
+"SnipSpot2 Preferences" = "SnipSpot2-instellingen";
 "General" = "Algemeen";
 "Tools" = "Gereedschap";
 "Recording" = "Opname";
@@ -249,7 +249,7 @@
 "Show shortcuts in tooltips" = "Sneltoetsen in knopinfo tonen";
 "Use window title in saved filename" = "Venstertitel gebruiken in bestandsnaam";
 "Hide menu bar icon" = "Menubalkpictogram verbergen";
-"Hotkeys still work. To show the icon again, re-launch macshot." = "Sneltoetsen werken nog steeds. Start macshot opnieuw op om het pictogram weer te tonen.";
+"Hotkeys still work. To show the icon again, re-launch SnipSpot2." = "Sneltoetsen werken nog steeds. Start SnipSpot2 opnieuw op om het pictogram weer te tonen.";
 "Check for updates automatically" = "Automatisch op updates controleren";
 "Check for beta updates" = "Controleren op bèta-updates";
 "Thumbnail" = "Miniatuur";
@@ -260,7 +260,7 @@
 "Replace (show only latest)" = "Vervangen (alleen laatste tonen)";
 "  Position:" = "  Positie:";
 "Menu Bar Order" = "Volgorde menubalk";
-"Choose the order of capture actions in the macshot menu bar menu." = "Kies de volgorde van opname-acties in het menubalkmenu van macshot.";
+"Choose the order of capture actions in the SnipSpot2 menu bar menu." = "Kies de volgorde van opname-acties in het menubalkmenu van SnipSpot2.";
 "Move up" = "Omhoog verplaatsen";
 "Move down" = "Omlaag verplaatsen";
 "Output" = "Uitvoer";
@@ -385,7 +385,7 @@
 "Video upload requires Google Drive or S3" = "Video-upload vereist Google Drive of S3";
 
 /* Preferences - About */
-"macshot" = "macshot";
+"SnipSpot2" = "SnipSpot2";
 "Version %@ (%@)" = "Versie %@ (%@)";
 "Made by" = "Gemaakt door";
 "Licensed under the GPLv3" = "Gelicenseerd onder de GPLv3";
@@ -398,30 +398,30 @@
 "Copy an image or text to the clipboard first, then try again." = "Kopieer eerst een afbeelding of tekst naar het klembord en probeer het opnieuw.";
 "OK" = "OK";
 "Accessibility Access Required" = "Toegankelijkheidstoegang vereist";
-"macshot needs Accessibility permission to auto-scroll other apps. Please grant access in System Settings, then try again." = "macshot heeft toegankelijkheidstoegang nodig om automatisch in andere apps te scrollen. Verleen toegang in Systeeminstellingen en probeer het opnieuw.";
-"macshot needs Accessibility permission for scroll capture. Please grant access in System Settings, then try again." = "macshot heeft toegankelijkheids­toestemming nodig voor scrollopname. Verleen toegang in Systeeminstellingen en probeer het opnieuw.";
+"SnipSpot2 needs Accessibility permission to auto-scroll other apps. Please grant access in System Settings, then try again." = "SnipSpot2 heeft toegankelijkheidstoegang nodig om automatisch in andere apps te scrollen. Verleen toegang in Systeeminstellingen en probeer het opnieuw.";
+"SnipSpot2 needs Accessibility permission for scroll capture. Please grant access in System Settings, then try again." = "SnipSpot2 heeft toegankelijkheids­toestemming nodig voor scrollopname. Verleen toegang in Systeeminstellingen en probeer het opnieuw.";
 "Open Settings" = "Open Instellingen";
 "Cancel" = "Annuleer";
 "Microphone Access Required" = "Microfoontoegang vereist";
-"macshot needs microphone permission to record voice audio. Open System Settings to grant access." = "macshot heeft microfoontoestemming nodig om spraak op te nemen. Open Systeeminstellingen om toegang te verlenen.";
+"SnipSpot2 needs microphone permission to record voice audio. Open System Settings to grant access." = "SnipSpot2 heeft microfoontoestemming nodig om spraak op te nemen. Open Systeeminstellingen om toegang te verlenen.";
 "Upload to Google Drive?" = "Uploaden naar Google Drive?";
 "Upload to S3?" = "Uploaden naar S3?";
 "Upload to imgbb.com?" = "Uploaden naar imgbb.com?";
 "Your screenshot will be uploaded." = "Je schermafbeelding wordt geüpload.";
 
 /* Permission Onboarding */
-"Welcome to macshot" = "Welkom bij macshot";
-"Welcome back to macshot" = "Welkom terug bij macshot";
+"Welcome to SnipSpot2" = "Welkom bij SnipSpot2";
+"Welcome back to SnipSpot2" = "Welkom terug bij SnipSpot2";
 "Turn Screen Recording back on" = "Zet schermopname weer aan";
-"After some updates, macOS asks you to allow macshot again. Your settings and captures are safe. If macshot is already in the list, select it, click the minus button (−) to remove it, then click the plus button (+) and add macshot again." = "Na sommige updates vraagt macOS je om macshot opnieuw toe te staan. Je instellingen en opnamen zijn veilig. Staat macshot al in de lijst, selecteer het dan, klik op de minknop (−) om het te verwijderen en klik daarna op de plusknop (+) om macshot opnieuw toe te voegen.";
-"macshot needs one permission" = "macshot heeft een toestemming nodig";
+"After some updates, macOS asks you to allow SnipSpot2 again. Your settings and captures are safe. If SnipSpot2 is already in the list, select it, click the minus button (−) to remove it, then click the plus button (+) and add SnipSpot2 again." = "Na sommige updates vraagt macOS je om SnipSpot2 opnieuw toe te staan. Je instellingen en opnamen zijn veilig. Staat SnipSpot2 al in de lijst, selecteer het dan, klik op de minknop (−) om het te verwijderen en klik daarna op de plusknop (+) om SnipSpot2 opnieuw toe te voegen.";
+"SnipSpot2 needs one permission" = "SnipSpot2 heeft een toestemming nodig";
 "Screen Recording not yet granted" = "Schermopname nog niet toegestaan";
 "Screen Recording granted!" = "Schermopname toegestaan!";
-"Enable macshot, then try taking a screenshot" = "Schakel macshot in en probeer een schermafbeelding te maken";
+"Enable SnipSpot2, then try taking a screenshot" = "Schakel SnipSpot2 in en probeer een schermafbeelding te maken";
 "Open Screen Recording Settings" = "Open schermopname-instellingen";
-"Still not working? Run this command in Terminal, then restart macshot." = "Werkt het nog steeds niet? Voer deze opdracht uit in Terminal en start macshot daarna opnieuw.";
+"Still not working? Run this command in Terminal, then restart SnipSpot2." = "Werkt het nog steeds niet? Voer deze opdracht uit in Terminal en start SnipSpot2 daarna opnieuw.";
 "Copy Command" = "Kopieer opdracht";
-"Restart macshot" = "Start macshot opnieuw";
+"Restart SnipSpot2" = "Start SnipSpot2 opnieuw";
 "Continue" = "Ga door";
 
 /* OCR Window */
@@ -451,7 +451,7 @@
 "Path copied!" = "Pad gekopieerd!";
 
 /* Video Editor */
-"macshot Video Editor" = "macshot Video-editor";
+"SnipSpot2 Video Editor" = "SnipSpot2 Video-editor";
 "%@ selected" = "%@ geselecteerd";
 "Exporting..." = "Exporteren...";
 "Export failed" = "Export mislukt";
@@ -474,13 +474,13 @@
 "Save Project" = "Bewaar project";
 "Save Project As..." = "Bewaar project als...";
 "Save as Editable Project (⇧⌘S)" = "Bewaar als bewerkbaar project (⇧⌘S)";
-"Saves the image with every annotation still editable. Open the file in macshot to keep editing." = "Bewaart de afbeelding met alle annotaties nog bewerkbaar. Open het bestand in macshot om verder te bewerken.";
+"Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Bewaart de afbeelding met alle annotaties nog bewerkbaar. Open het bestand in SnipSpot2 om verder te bewerken.";
 "Open..." = "Open...";
-"Choose an image or macshot project to open in the editor" = "Kies een afbeelding of macshot-project om te openen in de editor";
+"Choose an image or SnipSpot2 project to open in the editor" = "Kies een afbeelding of SnipSpot2-project om te openen in de editor";
 "Could not open “%@”" = "Kon ‘%@’ niet openen";
 "Could not save the project: %@" = "Kon het project niet opslaan: %@";
 "Some annotations in this project could not be restored, so it opened flattened. The original file is unchanged." = "Sommige annotaties in dit project konden niet worden hersteld, dus is het als platte afbeelding geopend. Het originele bestand is niet gewijzigd.";
-"The file is not a macshot project or is damaged." = "Het bestand is geen macshot-project of is beschadigd.";
+"The file is not a SnipSpot2 project or is damaged." = "Het bestand is geen SnipSpot2-project of is beschadigd.";
 "The project could not be prepared for saving." = "Het project kon niet worden voorbereid om op te slaan.";
 "The image is too large to save as an editable project." = "De afbeelding is te groot om als bewerkbaar project te bewaren.";
 "The project file is too large to open." = "Het projectbestand is te groot om te openen.";
@@ -516,8 +516,8 @@
 
 /* Recording — Input Monitoring Permission */
 "Input Monitoring Required" = "Invoerbewaking vereist";
-"macshot needs Input Monitoring permission to highlight mouse clicks or show keystrokes during recording. Please grant access in System Settings, then try again." = "macshot heeft toestemming voor Invoerbewaking nodig om muisklikken te markeren of toetsaanslagen te tonen tijdens de opname. Verleen toegang in Systeeminstellingen en probeer het opnieuw.";
-"macshot needs Accessibility permission to snap to individual interface elements. Please grant access in System Settings, then try again." = "macshot heeft toegankelijkheidstoestemming nodig om uit te lijnen op afzonderlijke interface-elementen. Verleen toegang in Systeeminstellingen en probeer het opnieuw.";
+"SnipSpot2 needs Input Monitoring permission to highlight mouse clicks or show keystrokes during recording. Please grant access in System Settings, then try again." = "SnipSpot2 heeft toestemming voor Invoerbewaking nodig om muisklikken te markeren of toetsaanslagen te tonen tijdens de opname. Verleen toegang in Systeeminstellingen en probeer het opnieuw.";
+"SnipSpot2 needs Accessibility permission to snap to individual interface elements. Please grant access in System Settings, then try again." = "SnipSpot2 heeft toegankelijkheidstoestemming nodig om uit te lijnen op afzonderlijke interface-elementen. Verleen toegang in Systeeminstellingen en probeer het opnieuw.";
 
 /* Recording — Keystroke Overlay */
 "Show Keystrokes" = "Toetsaanslagen tonen";
@@ -533,7 +533,7 @@
 /* Webcam Overlay */
 "Webcam Overlay" = "Webcamoverlay";
 "Camera Access Required" = "Cameratoegang vereist";
-"macshot needs camera permission for the webcam overlay. Open System Settings to grant access." = "macshot heeft cameratoegang nodig voor de webcamoverlay. Open Systeeminstellingen om toegang te verlenen.";
+"SnipSpot2 needs camera permission for the webcam overlay. Open System Settings to grant access." = "SnipSpot2 heeft cameratoegang nodig voor de webcamoverlay. Open Systeeminstellingen om toegang te verlenen.";
 "Webcam" = "Webcam";
 "Bottom Right" = "Rechtsonder";
 "Bottom Left" = "Linksonder";
@@ -554,7 +554,7 @@
 /* New strings */
 "Settings..." = "Instellingen...";
 "Settings" = "Instellingen";
-"macshot Settings" = "macshot-instellingen";
+"SnipSpot2 Settings" = "SnipSpot2-instellingen";
 "Also open in Editor" = "Ook openen in editor";
 "Open in Editor right after selection" = "Direct na selectie openen in editor";
 "Close editor after copying" = "Editor sluiten na kopiëren";
@@ -608,13 +608,13 @@
 "Clear History?" = "Geschiedenis wissen?";
 "This will permanently delete all screenshots from history." = "Hiermee worden alle schermafbeeldingen definitief uit de geschiedenis verwijderd.";
 "Click \"Set\" and press a key combination with at least one modifier (⌘, ⌥, ⌃, ⇧) to set a shortcut." = "Klik op \"Instellen\" en druk op een toetscombinatie met ten minste één modifier (⌘, ⌥, ⌃, ⇧) om een sneltoets in te stellen.";
-"Files are uploaded to this folder in your Google Drive. Leave empty to use \"macshot\". macshot can only use folders it created itself, so a folder you made in Drive with the same name won't be reused. A new one is created instead. Everything stays private and nothing is shared publicly." = "Bestanden worden geüpload naar deze map in uw Google Drive. Laat leeg om \"macshot\" te gebruiken. macshot kan alleen mappen gebruiken die het zelf heeft aangemaakt, dus een map met dezelfde naam die u zelf in Drive hebt gemaakt wordt niet hergebruikt, er wordt in plaats daarvan een nieuwe aangemaakt. Alles blijft privé, er wordt niets openbaar gedeeld.";
+"Files are uploaded to this folder in your Google Drive. Leave empty to use \"SnipSpot2\". SnipSpot2 can only use folders it created itself, so a folder you made in Drive with the same name won't be reused. A new one is created instead. Everything stays private and nothing is shared publicly." = "Bestanden worden geüpload naar deze map in uw Google Drive. Laat leeg om \"SnipSpot2\" te gebruiken. SnipSpot2 kan alleen mappen gebruiken die het zelf heeft aangemaakt, dus een map met dezelfde naam die u zelf in Drive hebt gemaakt wordt niet hergebruikt, er wordt in plaats daarvan een nieuwe aangemaakt. Alles blijft privé, er wordt niets openbaar gedeeld.";
 
 "Pressure" = "Druk";
 
 /* Added for v4.1.0-beta.3 — video editor, effects, open-video, shortcuts help */
 "Open Video..." = "Video openen...";
-"Choose a video to open in macshot editor" = "Kies een video om in de macshot-editor te openen";
+"Choose a video to open in SnipSpot2 editor" = "Kies een video om in de SnipSpot2-editor te openen";
 "Click to add effects" = "Klik om effecten toe te voegen";
 "Add Zoom" = "Zoom toevoegen";
 "Add Censor" = "Censuur toevoegen";
@@ -685,7 +685,7 @@
 "Captured window title (screenshots only, blank otherwise)" = "Alleen schermafbeeldingen, titel van het vastgelegde venster (anders leeg)";
 "Show available filename tokens" = "Beschikbare bestandsnaam-tokens tonen";
 "Show supported URL scheme commands" = "Ondersteunde URL-schemacommando's tonen";
-"Enable macshot:// URL scheme" = "macshot:// URL-schema inschakelen";
+"Enable snipspot2:// URL scheme" = "snipspot2:// URL-schema inschakelen";
 "Start area capture" = "Gebiedsopname starten";
 "Start area recording" = "Gebiedsopname (video) starten";
 "Start full-screen recording" = "Volledige schermopname starten";
@@ -693,7 +693,7 @@
 "Stop the current recording" = "Huidige opname stoppen";
 "Supported URL Scheme Commands" = "Ondersteunde URL-schemacommando's";
 "The file extension is appended automatically. Slashes and colons in {window} become dashes." = "De bestandsextensie wordt automatisch toegevoegd. Schuine strepen en dubbele punten in {window} worden streepjes.";
-"Trigger macshot from Raycast, Alfred, Shortcuts, or any tool that opens URLs." = "Activeer macshot vanuit Raycast, Alfred, Shortcuts of elke tool die URL's opent.";
+"Trigger SnipSpot2 from Raycast, Alfred, Shortcuts, or any tool that opens URLs." = "Activeer SnipSpot2 vanuit Raycast, Alfred, Shortcuts of elke tool die URL's opent.";
 "URL scheme info" = "URL-schema-info";
 "sec (0 = never)" = "sec (0 = nooit)";
 
@@ -715,7 +715,7 @@
 "Export Settings…" = "Instellingen exporteren…";
 "Import Settings…" = "Instellingen importeren…";
 "Reveal Settings File in Finder" = "Instellingenbestand tonen in Finder";
-"Export your preferences to a file to move them to another Mac or a clean install. Upload credentials, your save folder, and screenshot history are not included. Settings are stored inside macshot's app container." = "Exporteer je voorkeuren naar een bestand om ze naar een andere Mac of een schone installatie te verplaatsen. Uploadgegevens, je opslagmap en schermafbeeldingsgeschiedenis worden niet meegenomen. Instellingen worden bewaard in de app-container van macshot.";
+"Export your preferences to a file to move them to another Mac or a clean install. Upload credentials, your save folder, and screenshot history are not included. Settings are stored inside SnipSpot2's app container." = "Exporteer je voorkeuren naar een bestand om ze naar een andere Mac of een schone installatie te verplaatsen. Uploadgegevens, je opslagmap en schermafbeeldingsgeschiedenis worden niet meegenomen. Instellingen worden bewaard in de app-container van SnipSpot2.";
 "Export Settings" = "Instellingen exporteren";
 "Import Settings" = "Instellingen importeren";
 "Import failed" = "Importeren mislukt";
@@ -726,12 +726,12 @@
 "Relaunch Now" = "Nu opnieuw starten";
 "Replace your current settings?" = "Je huidige instellingen vervangen?";
 "Importing will replace your current preferences with the ones in this file. Your save folder, upload credentials, and screenshot history are kept. This cannot be undone." = "Bij het importeren worden je huidige voorkeuren vervangen door die in dit bestand. Je opslagmap, uploadgegevens en schermafbeeldingsgeschiedenis blijven behouden. Dit kan niet ongedaan worden gemaakt.";
-"%d settings were applied. Relaunch macshot to apply all changes." = "%d instellingen zijn toegepast. Start macshot opnieuw om alle wijzigingen door te voeren.";
+"%d settings were applied. Relaunch SnipSpot2 to apply all changes." = "%d instellingen zijn toegepast. Start SnipSpot2 opnieuw om alle wijzigingen door te voeren.";
 "A few large items were too big to include. Everything else was saved." = "Een paar grote items waren te groot om mee te nemen. Al het overige is bewaard.";
 "Your custom Beautify background image was too large to include. Everything else was saved." = "Je aangepaste Beautify-achtergrondafbeelding was te groot om mee te nemen. Al het overige is bewaard.";
-"This file is not a valid macshot settings file." = "Dit bestand is geen geldig macshot-instellingenbestand.";
+"This file is not a valid SnipSpot2 settings file." = "Dit bestand is geen geldig SnipSpot2-instellingenbestand.";
 "This settings file contains no settings." = "Dit instellingenbestand bevat geen instellingen.";
-"This settings file was made by a newer version of macshot. Please update macshot first." = "Dit instellingenbestand is gemaakt met een nieuwere versie van macshot. Werk macshot eerst bij.";
+"This settings file was made by a newer version of SnipSpot2. Please update SnipSpot2 first." = "Dit instellingenbestand is gemaakt met een nieuwere versie van SnipSpot2. Werk SnipSpot2 eerst bij.";
 
 /* URL scheme: ocr-translate (issue #283) */
 "Capture, translate, and overlay the text on the image" = "Leg de tekst op de afbeelding vast, vertaal deze en plaats de vertaling eroverheen";
@@ -776,7 +776,7 @@
 "Apply Default Zoom to All" = "Standaardzoom op alles toepassen";
 "Auto" = "Auto";
 "Auto Zoom" = "Automatisch zoomen";
-"Auto Zoom needs pointer data, which macshot records with every new recording. You can still add zooms by double-clicking the zoom lane." = "Automatisch zoomen heeft aanwijzergegevens nodig, die macshot bij elke nieuwe opname vastlegt. Je kunt nog steeds zooms toevoegen door dubbel te klikken op het zoomspoor.";
+"Auto Zoom needs pointer data, which SnipSpot2 records with every new recording. You can still add zooms by double-clicking the zoom lane." = "Automatisch zoomen heeft aanwijzergegevens nodig, die SnipSpot2 bij elke nieuwe opname vastlegt. Je kunt nog steeds zooms toevoegen door dubbel te klikken op het zoomspoor.";
 "Background blur" = "Achtergrondvervaging";
 "Background color" = "Achtergrondkleur";
 "Background, padding, rounded corners and shadow" = "Achtergrond, opvulling, afgeronde hoeken en schaduw";
@@ -877,7 +877,7 @@
 "Shrink during zooms" = "Verkleinen tijdens zooms";
 "Smoothing" = "Afvlakking";
 "Snappy" = "Vlot";
-"Speech recognition is turned off for macshot in System Settings › Privacy & Security." = "Spraakherkenning is uitgeschakeld voor macshot in Systeeminstellingen › Privacy en beveiliging.";
+"Speech recognition is turned off for SnipSpot2 in System Settings › Privacy & Security." = "Spraakherkenning is uitgeschakeld voor SnipSpot2 in Systeeminstellingen › Privacy en beveiliging.";
 "Speed" = "Snelheid";
 "Spotlight" = "Spotlight";
 "Square" = "Vierkant";
@@ -887,12 +887,12 @@
 "The recording's audio could not be read." = "De audio van de opname kon niet worden gelezen.";
 "This recording already shows the pointer in its pixels, so it can't be restyled. Zooms can still follow it." = "Deze opname bevat de aanwijzer al in de pixels, dus de stijl kan niet worden aangepast. Zooms kunnen hem nog steeds volgen.";
 "This recording has no audio to transcribe." = "Deze opname heeft geen audio om te transcriberen.";
-"This video has no recorded pointer data. Recordings made with macshot that open in the editor let you restyle, smooth and resize the pointer after recording." = "Deze video heeft geen opgenomen aanwijzergegevens. Bij macshot-opnamen die in de editor openen, kun je de aanwijzer na het opnemen een andere stijl geven, afvlakken en van grootte veranderen.";
+"This video has no recorded pointer data. Recordings made with SnipSpot2 that open in the editor let you restyle, smooth and resize the pointer after recording." = "Deze video heeft geen opgenomen aanwijzergegevens. Bij SnipSpot2-opnamen die in de editor openen, kun je de aanwijzer na het opnemen een andere stijl geven, afvlakken en van grootte veranderen.";
 "Title" = "Titel";
 "Transcribing…" = "Transcriberen…";
 "Transition" = "Overgang";
-"Turn on Show Keystrokes before recording. macshot then records them separately so you can style them here." = "Zet Toetsaanslagen tonen aan voordat je opneemt. macshot legt ze dan apart vast zodat je ze hier kunt opmaken.";
-"Turn on the camera before recording. macshot records it separately so you can move, resize, restyle or hide it here, and shrink it during zooms." = "Zet de camera aan voordat je opneemt. macshot neemt deze apart op zodat je hem hier kunt verplaatsen, van grootte veranderen, een andere stijl geven of verbergen, en verkleinen tijdens zooms.";
+"Turn on Show Keystrokes before recording. SnipSpot2 then records them separately so you can style them here." = "Zet Toetsaanslagen tonen aan voordat je opneemt. SnipSpot2 legt ze dan apart vast zodat je ze hier kunt opmaken.";
+"Turn on the camera before recording. SnipSpot2 records it separately so you can move, resize, restyle or hide it here, and shrink it during zooms." = "Zet de camera aan voordat je opneemt. SnipSpot2 neemt deze apart op zodat je hem hier kunt verplaatsen, van grootte veranderen, een andere stijl geven of verbergen, en verkleinen tijdens zooms.";
 "Use Solid to hide sensitive information: blur and pixelation can sometimes be reversed." = "Gebruik Effen om gevoelige informatie te verbergen: vervaging en pixelering kunnen soms ongedaan worden gemaakt.";
 "Visibility" = "Zichtbaarheid";
 "Wallpaper" = "Bureaubladachtergrond";

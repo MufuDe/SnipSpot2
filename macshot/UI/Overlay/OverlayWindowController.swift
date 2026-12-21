@@ -358,7 +358,7 @@ class OverlayWindowController {
     }
 
     /// Set flag so overlay runs OCR + translate + in-place overlay immediately
-    /// after the user makes a selection (macshot://ocr-translate). `targetLang`
+    /// after the user makes a selection (snipspot2://ocr-translate). `targetLang`
     /// nil uses the saved default language.
     func setAutoTranslateOverlayMode(targetLang: String?) {
         overlayView?.autoTranslateOverlayMode = true

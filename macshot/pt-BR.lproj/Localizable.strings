@@ -1,4 +1,4 @@
-/* Português (Brasil) — macshot localization
+/* Português (Brasil) — SnipSpot2 localization
  *
  * To add a new language:
  * 1. Create a new folder: macshot/<lang-code>.lproj/
@@ -11,7 +11,7 @@
  * Keys use the English text. Values should be the translation.
  * Format strings use %@ for strings, %d for integers.
  * Keep keyboard shortcuts (like ⌘C) untranslated.
- * Keep brand names (macshot, Google Drive, imgbb, S3) untranslated.
+ * Keep brand names (SnipSpot2, Google Drive, imgbb, S3) untranslated.
  */
 
 /* Menu Bar */
@@ -35,7 +35,7 @@
 "Pin from Clipboard" = "Fixar da Área de Transferência";
 "Preferences..." = "Preferências...";
 "Check for Updates..." = "Verificar Atualizações...";
-"Quit macshot" = "Encerrar macshot";
+"Quit SnipSpot2" = "Encerrar SnipSpot2";
 "No recent captures" = "Nenhuma captura recente";
 "Clear History" = "Limpar Histórico";
 
@@ -221,7 +221,7 @@
 "Copy to clipboard" = "Copiar para área de transferência";
 
 /* Preferences - General */
-"macshot Preferences" = "Preferências do macshot";
+"SnipSpot2 Preferences" = "Preferências do SnipSpot2";
 "General" = "Geral";
 "Tools" = "Ferramentas";
 "Recording" = "Gravação";
@@ -250,7 +250,7 @@
 "Show shortcuts in tooltips" = "Mostrar atalhos nas dicas de ferramenta";
 "Use window title in saved filename" = "Usar título da janela no nome do arquivo salvo";
 "Hide menu bar icon" = "Ocultar ícone da barra de menus";
-"Hotkeys still work. To show the icon again, re-launch macshot." = "Os atalhos continuam funcionando. Para mostrar o ícone novamente, reabra o macshot.";
+"Hotkeys still work. To show the icon again, re-launch SnipSpot2." = "Os atalhos continuam funcionando. Para mostrar o ícone novamente, reabra o SnipSpot2.";
 "Check for updates automatically" = "Verificar atualizações automaticamente";
 "Check for beta updates" = "Verificar atualizações beta";
 "Thumbnail" = "Miniatura";
@@ -261,7 +261,7 @@
 "Replace (show only latest)" = "Substituir (mostrar apenas a última)";
 "  Position:" = "  Posição:";
 "Menu Bar Order" = "Ordem da barra de menus";
-"Choose the order of capture actions in the macshot menu bar menu." = "Escolha a ordem das ações de captura no menu da barra de menus do macshot.";
+"Choose the order of capture actions in the SnipSpot2 menu bar menu." = "Escolha a ordem das ações de captura no menu da barra de menus do SnipSpot2.";
 "Move up" = "Mover para cima";
 "Move down" = "Mover para baixo";
 "Output" = "Saída";
@@ -386,7 +386,7 @@
 "Video upload requires Google Drive or S3" = "O envio de vídeo requer Google Drive ou S3";
 
 /* Preferences - About */
-"macshot" = "macshot";
+"SnipSpot2" = "SnipSpot2";
 "Version %@ (%@)" = "Versão %@ (%@)";
 "Made by" = "Feito por";
 "Licensed under the GPLv3" = "Licenciado sob a GPLv3";
@@ -399,30 +399,30 @@
 "Copy an image or text to the clipboard first, then try again." = "Copie uma imagem ou texto para a área de transferência primeiro e tente novamente.";
 "OK" = "OK";
 "Accessibility Access Required" = "Acesso de Acessibilidade Necessário";
-"macshot needs Accessibility permission to auto-scroll other apps. Please grant access in System Settings, then try again." = "O macshot precisa da permissão de Acessibilidade para rolar automaticamente outros apps. Conceda o acesso em Ajustes do Sistema e tente novamente.";
-"macshot needs Accessibility permission for scroll capture. Please grant access in System Settings, then try again." = "O macshot precisa da permissão de Acessibilidade para captura com rolagem. Conceda acesso nos Ajustes do Sistema e tente novamente.";
+"SnipSpot2 needs Accessibility permission to auto-scroll other apps. Please grant access in System Settings, then try again." = "O SnipSpot2 precisa da permissão de Acessibilidade para rolar automaticamente outros apps. Conceda o acesso em Ajustes do Sistema e tente novamente.";
+"SnipSpot2 needs Accessibility permission for scroll capture. Please grant access in System Settings, then try again." = "O SnipSpot2 precisa da permissão de Acessibilidade para captura com rolagem. Conceda acesso nos Ajustes do Sistema e tente novamente.";
 "Open Settings" = "Abrir Ajustes";
 "Cancel" = "Cancelar";
 "Microphone Access Required" = "Acesso ao Microfone Necessário";
-"macshot needs microphone permission to record voice audio. Open System Settings to grant access." = "O macshot precisa da permissão de microfone para gravar áudio de voz. Abra os Ajustes do Sistema para conceder o acesso.";
+"SnipSpot2 needs microphone permission to record voice audio. Open System Settings to grant access." = "O SnipSpot2 precisa da permissão de microfone para gravar áudio de voz. Abra os Ajustes do Sistema para conceder o acesso.";
 "Upload to Google Drive?" = "Enviar para o Google Drive?";
 "Upload to S3?" = "Enviar para o S3?";
 "Upload to imgbb.com?" = "Enviar para o imgbb.com?";
 "Your screenshot will be uploaded." = "Sua captura de tela será enviada.";
 
 /* Permission Onboarding */
-"Welcome to macshot" = "Bem-vindo ao macshot";
-"Welcome back to macshot" = "Boas-vindas de volta ao macshot";
+"Welcome to SnipSpot2" = "Bem-vindo ao SnipSpot2";
+"Welcome back to SnipSpot2" = "Boas-vindas de volta ao SnipSpot2";
 "Turn Screen Recording back on" = "Ative a Gravação de Tela novamente";
-"After some updates, macOS asks you to allow macshot again. Your settings and captures are safe. If macshot is already in the list, select it, click the minus button (−) to remove it, then click the plus button (+) and add macshot again." = "Depois de algumas atualizações, o macOS pede que você permita o macshot de novo. Seus ajustes e capturas estão seguros. Se o macshot já estiver na lista, selecione-o, clique no botão de menos (−) para tirá-lo da lista e depois clique no botão de mais (+) e adicione o macshot de novo.";
-"macshot needs one permission" = "O macshot precisa de uma permissão";
+"After some updates, macOS asks you to allow SnipSpot2 again. Your settings and captures are safe. If SnipSpot2 is already in the list, select it, click the minus button (−) to remove it, then click the plus button (+) and add SnipSpot2 again." = "Depois de algumas atualizações, o macOS pede que você permita o SnipSpot2 de novo. Seus ajustes e capturas estão seguros. Se o SnipSpot2 já estiver na lista, selecione-o, clique no botão de menos (−) para tirá-lo da lista e depois clique no botão de mais (+) e adicione o SnipSpot2 de novo.";
+"SnipSpot2 needs one permission" = "O SnipSpot2 precisa de uma permissão";
 "Screen Recording not yet granted" = "Gravação de Tela ainda não concedida";
 "Screen Recording granted!" = "Gravação de Tela concedida!";
-"Enable macshot, then try taking a screenshot" = "Ative o macshot e tente fazer uma captura de tela";
+"Enable SnipSpot2, then try taking a screenshot" = "Ative o SnipSpot2 e tente fazer uma captura de tela";
 "Open Screen Recording Settings" = "Abrir Ajustes de Gravação de Tela";
-"Still not working? Run this command in Terminal, then restart macshot." = "Ainda não funciona? Execute este comando no Terminal e depois reinicie o macshot.";
+"Still not working? Run this command in Terminal, then restart SnipSpot2." = "Ainda não funciona? Execute este comando no Terminal e depois reinicie o SnipSpot2.";
 "Copy Command" = "Copiar Comando";
-"Restart macshot" = "Reiniciar macshot";
+"Restart SnipSpot2" = "Reiniciar SnipSpot2";
 "Continue" = "Continuar";
 
 /* OCR Window */
@@ -452,7 +452,7 @@
 "Path copied!" = "Caminho copiado!";
 
 /* Video Editor */
-"macshot Video Editor" = "Editor de Vídeo macshot";
+"SnipSpot2 Video Editor" = "Editor de Vídeo SnipSpot2";
 "%@ selected" = "%@ selecionado";
 "Exporting..." = "Exportando...";
 "Export failed" = "Falha na exportação";
@@ -475,13 +475,13 @@
 "Save Project" = "Salvar Projeto";
 "Save Project As..." = "Salvar Projeto Como...";
 "Save as Editable Project (⇧⌘S)" = "Salvar como Projeto Editável (⇧⌘S)";
-"Saves the image with every annotation still editable. Open the file in macshot to keep editing." = "Salva a imagem com todas as anotações ainda editáveis. Abra o arquivo no macshot para continuar editando.";
+"Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Salva a imagem com todas as anotações ainda editáveis. Abra o arquivo no SnipSpot2 para continuar editando.";
 "Open..." = "Abrir...";
-"Choose an image or macshot project to open in the editor" = "Escolha uma imagem ou um projeto do macshot para abrir no editor";
+"Choose an image or SnipSpot2 project to open in the editor" = "Escolha uma imagem ou um projeto do SnipSpot2 para abrir no editor";
 "Could not open “%@”" = "Não foi possível abrir “%@”";
 "Could not save the project: %@" = "Não foi possível salvar o projeto: %@";
 "Some annotations in this project could not be restored, so it opened flattened. The original file is unchanged." = "Algumas anotações deste projeto não puderam ser restauradas, então ele foi aberto como imagem achatada. O arquivo original não foi alterado.";
-"The file is not a macshot project or is damaged." = "O arquivo não é um projeto do macshot ou está danificado.";
+"The file is not a SnipSpot2 project or is damaged." = "O arquivo não é um projeto do SnipSpot2 ou está danificado.";
 "The project could not be prepared for saving." = "Não foi possível preparar o projeto para salvar.";
 "The image is too large to save as an editable project." = "A imagem é grande demais para ser salva como projeto editável.";
 "The project file is too large to open." = "O arquivo do projeto é grande demais para ser aberto.";
@@ -517,8 +517,8 @@
 
 /* Recording — Input Monitoring Permission */
 "Input Monitoring Required" = "Monitoramento de Entrada Necessário";
-"macshot needs Input Monitoring permission to highlight mouse clicks or show keystrokes during recording. Please grant access in System Settings, then try again." = "O macshot precisa da permissão de Monitoramento de Entrada para destacar os cliques do mouse ou exibir as teclas pressionadas durante a gravação. Conceda acesso nos Ajustes do Sistema e tente novamente.";
-"macshot needs Accessibility permission to snap to individual interface elements. Please grant access in System Settings, then try again." = "O macshot precisa da permissão de Acessibilidade para se ajustar a elementos individuais da interface. Conceda acesso nos Ajustes do Sistema e tente novamente.";
+"SnipSpot2 needs Input Monitoring permission to highlight mouse clicks or show keystrokes during recording. Please grant access in System Settings, then try again." = "O SnipSpot2 precisa da permissão de Monitoramento de Entrada para destacar os cliques do mouse ou exibir as teclas pressionadas durante a gravação. Conceda acesso nos Ajustes do Sistema e tente novamente.";
+"SnipSpot2 needs Accessibility permission to snap to individual interface elements. Please grant access in System Settings, then try again." = "O SnipSpot2 precisa da permissão de Acessibilidade para se ajustar a elementos individuais da interface. Conceda acesso nos Ajustes do Sistema e tente novamente.";
 
 /* Recording — Keystroke Overlay */
 "Show Keystrokes" = "Mostrar teclas digitadas";
@@ -534,7 +534,7 @@
 /* Webcam Overlay */
 "Webcam Overlay" = "Sobreposição de Webcam";
 "Camera Access Required" = "Acesso à Câmera Necessário";
-"macshot needs camera permission for the webcam overlay. Open System Settings to grant access." = "O macshot precisa da permissão de câmera para a sobreposição de webcam. Abra os Ajustes do Sistema para conceder o acesso.";
+"SnipSpot2 needs camera permission for the webcam overlay. Open System Settings to grant access." = "O SnipSpot2 precisa da permissão de câmera para a sobreposição de webcam. Abra os Ajustes do Sistema para conceder o acesso.";
 "Webcam" = "Webcam";
 "Bottom Right" = "Inferior Direito";
 "Bottom Left" = "Inferior Esquerdo";
@@ -555,7 +555,7 @@
 /* New strings */
 "Settings..." = "Configurações...";
 "Settings" = "Configurações";
-"macshot Settings" = "Configurações do macshot";
+"SnipSpot2 Settings" = "Configurações do SnipSpot2";
 "Also open in Editor" = "Abrir também no Editor";
 "Open in Editor right after selection" = "Abrir no Editor logo após a seleção";
 "Close editor after copying" = "Fechar o editor após copiar";
@@ -609,13 +609,13 @@
 "Clear History?" = "Limpar histórico?";
 "This will permanently delete all screenshots from history." = "Isso excluirá permanentemente todas as capturas de tela do histórico.";
 "Click \"Set\" and press a key combination with at least one modifier (⌘, ⌥, ⌃, ⇧) to set a shortcut." = "Clique em \"Definir\" e pressione uma combinação de teclas com pelo menos um modificador (⌘, ⌥, ⌃, ⇧) para definir um atalho.";
-"Files are uploaded to this folder in your Google Drive. Leave empty to use \"macshot\". macshot can only use folders it created itself, so a folder you made in Drive with the same name won't be reused. A new one is created instead. Everything stays private and nothing is shared publicly." = "Os arquivos são enviados para esta pasta no seu Google Drive. Deixe em branco para usar \"macshot\". O macshot só pode usar pastas que ele mesmo criou, então uma pasta com o mesmo nome criada por você no Drive não será reutilizada, uma nova será criada. Tudo permanece privado, nada é compartilhado publicamente.";
+"Files are uploaded to this folder in your Google Drive. Leave empty to use \"SnipSpot2\". SnipSpot2 can only use folders it created itself, so a folder you made in Drive with the same name won't be reused. A new one is created instead. Everything stays private and nothing is shared publicly." = "Os arquivos são enviados para esta pasta no seu Google Drive. Deixe em branco para usar \"SnipSpot2\". O SnipSpot2 só pode usar pastas que ele mesmo criou, então uma pasta com o mesmo nome criada por você no Drive não será reutilizada, uma nova será criada. Tudo permanece privado, nada é compartilhado publicamente.";
 
 "Pressure" = "Pressão";
 
 /* Added for v4.1.0-beta.3 — video editor, effects, open-video, shortcuts help */
 "Open Video..." = "Abrir Vídeo...";
-"Choose a video to open in macshot editor" = "Escolha um vídeo para abrir no editor do macshot";
+"Choose a video to open in SnipSpot2 editor" = "Escolha um vídeo para abrir no editor do SnipSpot2";
 "Click to add effects" = "Clique para adicionar efeitos";
 "Add Zoom" = "Adicionar Zoom";
 "Add Censor" = "Adicionar Censura";
@@ -686,7 +686,7 @@
 "Captured window title (screenshots only, blank otherwise)" = "Somente capturas de tela, título da janela capturada (vazio caso contrário)";
 "Show available filename tokens" = "Mostrar tokens de nome de arquivo disponíveis";
 "Show supported URL scheme commands" = "Mostrar comandos de URL scheme suportados";
-"Enable macshot:// URL scheme" = "Ativar esquema de URL macshot://";
+"Enable snipspot2:// URL scheme" = "Ativar esquema de URL snipspot2://";
 "Start area capture" = "Iniciar captura de área";
 "Start area recording" = "Iniciar gravação de área";
 "Start full-screen recording" = "Iniciar gravação de tela inteira";
@@ -694,7 +694,7 @@
 "Stop the current recording" = "Parar a gravação atual";
 "Supported URL Scheme Commands" = "Comandos de URL Scheme Suportados";
 "The file extension is appended automatically. Slashes and colons in {window} become dashes." = "A extensão do arquivo é adicionada automaticamente. Barras e dois-pontos em {window} viram traços.";
-"Trigger macshot from Raycast, Alfred, Shortcuts, or any tool that opens URLs." = "Acione o macshot pelo Raycast, Alfred, Shortcuts ou qualquer ferramenta que abra URLs.";
+"Trigger SnipSpot2 from Raycast, Alfred, Shortcuts, or any tool that opens URLs." = "Acione o SnipSpot2 pelo Raycast, Alfred, Shortcuts ou qualquer ferramenta que abra URLs.";
 "URL scheme info" = "Informações do URL scheme";
 "sec (0 = never)" = "s (0 = nunca)";
 
@@ -715,7 +715,7 @@
 "Export Settings…" = "Exportar configurações…";
 "Import Settings…" = "Importar configurações…";
 "Reveal Settings File in Finder" = "Mostrar arquivo de configurações no Finder";
-"Export your preferences to a file to move them to another Mac or a clean install. Upload credentials, your save folder, and screenshot history are not included. Settings are stored inside macshot's app container." = "Exporte suas preferências para um arquivo para movê-las para outro Mac ou uma instalação limpa. Credenciais de upload, sua pasta de salvamento e o histórico de capturas não são incluídos. As configurações ficam armazenadas dentro do contêiner de app do macshot.";
+"Export your preferences to a file to move them to another Mac or a clean install. Upload credentials, your save folder, and screenshot history are not included. Settings are stored inside SnipSpot2's app container." = "Exporte suas preferências para um arquivo para movê-las para outro Mac ou uma instalação limpa. Credenciais de upload, sua pasta de salvamento e o histórico de capturas não são incluídos. As configurações ficam armazenadas dentro do contêiner de app do SnipSpot2.";
 "Export Settings" = "Exportar configurações";
 "Import Settings" = "Importar configurações";
 "Import failed" = "Falha na importação";
@@ -726,12 +726,12 @@
 "Relaunch Now" = "Reiniciar agora";
 "Replace your current settings?" = "Substituir suas configurações atuais?";
 "Importing will replace your current preferences with the ones in this file. Your save folder, upload credentials, and screenshot history are kept. This cannot be undone." = "A importação substituirá suas preferências atuais pelas deste arquivo. Sua pasta de salvamento, credenciais de upload e histórico de capturas são mantidos. Isso não pode ser desfeito.";
-"%d settings were applied. Relaunch macshot to apply all changes." = "%d configurações foram aplicadas. Reinicie o macshot para aplicar todas as alterações.";
+"%d settings were applied. Relaunch SnipSpot2 to apply all changes." = "%d configurações foram aplicadas. Reinicie o SnipSpot2 para aplicar todas as alterações.";
 "A few large items were too big to include. Everything else was saved." = "Alguns itens grandes eram grandes demais para incluir. Todo o restante foi salvo.";
 "Your custom Beautify background image was too large to include. Everything else was saved." = "Sua imagem de fundo personalizada do Beautify era grande demais para incluir. Todo o restante foi salvo.";
-"This file is not a valid macshot settings file." = "Este arquivo não é um arquivo de configurações válido do macshot.";
+"This file is not a valid SnipSpot2 settings file." = "Este arquivo não é um arquivo de configurações válido do SnipSpot2.";
 "This settings file contains no settings." = "Este arquivo de configurações não contém nenhuma configuração.";
-"This settings file was made by a newer version of macshot. Please update macshot first." = "Este arquivo de configurações foi criado por uma versão mais recente do macshot. Atualize o macshot primeiro.";
+"This settings file was made by a newer version of SnipSpot2. Please update SnipSpot2 first." = "Este arquivo de configurações foi criado por uma versão mais recente do SnipSpot2. Atualize o SnipSpot2 primeiro.";
 
 /* URL scheme: ocr-translate (issue #283) */
 "Capture, translate, and overlay the text on the image" = "Capturar, traduzir e sobrepor o texto na imagem";
@@ -776,7 +776,7 @@
 "Apply Default Zoom to All" = "Aplicar Zoom Padrão a Todos";
 "Auto" = "Auto";
 "Auto Zoom" = "Zoom Automático";
-"Auto Zoom needs pointer data, which macshot records with every new recording. You can still add zooms by double-clicking the zoom lane." = "O Zoom Automático precisa de dados do ponteiro, que o macshot grava em cada nova gravação. Você ainda pode adicionar zooms clicando duas vezes na faixa de zoom.";
+"Auto Zoom needs pointer data, which SnipSpot2 records with every new recording. You can still add zooms by double-clicking the zoom lane." = "O Zoom Automático precisa de dados do ponteiro, que o SnipSpot2 grava em cada nova gravação. Você ainda pode adicionar zooms clicando duas vezes na faixa de zoom.";
 "Background blur" = "Desfoque do fundo";
 "Background color" = "Cor de fundo";
 "Background, padding, rounded corners and shadow" = "Fundo, espaçamento, cantos arredondados e sombra";
@@ -877,7 +877,7 @@
 "Shrink during zooms" = "Reduzir durante zooms";
 "Smoothing" = "Suavização";
 "Snappy" = "Ágil";
-"Speech recognition is turned off for macshot in System Settings › Privacy & Security." = "O reconhecimento de fala está desativado para o macshot em Ajustes do Sistema › Privacidade e Segurança.";
+"Speech recognition is turned off for SnipSpot2 in System Settings › Privacy & Security." = "O reconhecimento de fala está desativado para o SnipSpot2 em Ajustes do Sistema › Privacidade e Segurança.";
 "Speed" = "Velocidade";
 "Spotlight" = "Holofote";
 "Square" = "Quadrado";
@@ -887,12 +887,12 @@
 "The recording's audio could not be read." = "Não foi possível ler o áudio da gravação.";
 "This recording already shows the pointer in its pixels, so it can't be restyled. Zooms can still follow it." = "Esta gravação já mostra o ponteiro nos pixels, então não é possível mudar seu estilo. Os zooms ainda podem segui-lo.";
 "This recording has no audio to transcribe." = "Esta gravação não tem áudio para transcrever.";
-"This video has no recorded pointer data. Recordings made with macshot that open in the editor let you restyle, smooth and resize the pointer after recording." = "Este vídeo não tem dados de ponteiro gravados. Gravações do macshot abertas no editor permitem mudar o estilo, suavizar e redimensionar o ponteiro depois de gravar.";
+"This video has no recorded pointer data. Recordings made with SnipSpot2 that open in the editor let you restyle, smooth and resize the pointer after recording." = "Este vídeo não tem dados de ponteiro gravados. Gravações do SnipSpot2 abertas no editor permitem mudar o estilo, suavizar e redimensionar o ponteiro depois de gravar.";
 "Title" = "Título";
 "Transcribing…" = "Transcrevendo…";
 "Transition" = "Transição";
-"Turn on Show Keystrokes before recording. macshot then records them separately so you can style them here." = "Ative Mostrar teclas digitadas antes de gravar. O macshot as grava separadamente para que você possa estilizá-las aqui.";
-"Turn on the camera before recording. macshot records it separately so you can move, resize, restyle or hide it here, and shrink it during zooms." = "Ative a câmera antes de gravar. O macshot a grava separadamente para que você possa movê-la, redimensioná-la, mudar seu estilo ou ocultá-la aqui, e reduzi-la durante os zooms.";
+"Turn on Show Keystrokes before recording. SnipSpot2 then records them separately so you can style them here." = "Ative Mostrar teclas digitadas antes de gravar. O SnipSpot2 as grava separadamente para que você possa estilizá-las aqui.";
+"Turn on the camera before recording. SnipSpot2 records it separately so you can move, resize, restyle or hide it here, and shrink it during zooms." = "Ative a câmera antes de gravar. O SnipSpot2 a grava separadamente para que você possa movê-la, redimensioná-la, mudar seu estilo ou ocultá-la aqui, e reduzi-la durante os zooms.";
 "Use Solid to hide sensitive information: blur and pixelation can sometimes be reversed." = "Use Sólido para ocultar informações sensíveis: desfoque e pixelização às vezes podem ser revertidos.";
 "Visibility" = "Visibilidade";
 "Wallpaper" = "Imagem de fundo";

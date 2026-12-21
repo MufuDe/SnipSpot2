@@ -358,7 +358,7 @@ class DetachedEditorWindowController: NSObject, NSWindowDelegate {
         panel.allowedContentTypes = [MacshotProjectFile.contentType]
         panel.canCreateDirectories = true
         panel.isExtensionHidden = false
-        panel.message = L("Saves the image with every annotation still editable. Open the file in macshot to keep editing.")
+        panel.message = L("Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing.")
         if let projectURL {
             panel.directoryURL = projectURL.deletingLastPathComponent()
             panel.nameFieldStringValue = projectURL.lastPathComponent
