@@ -1,0 +1,6 @@
+build/
+build.log
+*.dmg
+DerivedData/
+.DS_Store
+xcuserdata/

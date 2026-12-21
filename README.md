@@ -1,0 +1,44 @@
+# SnipSpot2
+
+基于 [macshot](https://github.com/sw33tLie/macshot)（GPL-3.0）的定制版截图 / 录屏工具，原生 Swift + AppKit，无 Electron。
+
+> **本仓是 fork**：上游作者是 [sw33tLie](https://github.com/sw33tLie)，版权归其所有。相对上游改了什么、同步上游要注意什么，全在 [UPSTREAM.md](UPSTREAM.md)。按 GPL-3.0 分发，**发布二进制时必须同时提供源码**。
+
+## 能力（继承自 macshot）
+
+- 区域 / 窗口 / 全屏 / 多屏截图，滚动截长图
+- 19+ 标注工具：箭头（5 种）、矩形 / 椭圆、文字、画笔、高亮、编号标记、马赛克 / 模糊 / 擦除打码、测量、放大镜、聚光灯、取色、贴纸
+- 自动识别并打码隐私信息（邮箱、电话、卡号、API Key）
+- 录屏 MP4（最高 120fps）/ GIF，系统声音 + 麦克风，带完整视频编辑器（时间线、裁剪、字幕）
+- OCR（Apple Vision）+ 翻译，二维码识别
+- 美化背景（渐变）、历史记录可重新编辑标注、贴图置顶
+- 40+ 语言，含简体中文
+
+## 编译 / 打包
+
+```bash
+git clone https://github.com/MufuDe/SnipSpot2.git
+cd SnipSpot2
+
+# 需要 Xcode 26+（上游代码在 Xcode 26 的 Swift 前端口径下有两处需要修补，已修）
+./tools/build.sh            # 用工程里的版本号
+./tools/build.sh 0.1.1      # 顺手改版本号再编
+```
+
+产物：`build/Build/Products/Release/SnipSpot2.app` 与 `../SnipSpot2-<版本>-universal.dmg`（universal，arm64 + x86_64）。
+
+签名用的是本机证书 `SnipSpot Local Signing`（没有就用 `-` 临时签名）。**换签名后 macOS 会要求重新授权屏幕录制**：系统设置 → 隐私与安全性 → 屏幕录制，把 SnipSpot2 移除再重新添加。
+
+## 系统要求
+
+macOS 12.3+，Apple Silicon / Intel。
+
+## 与 SnipSpot（自研版）的关系
+
+- `SnipSpot`（Swift 自研 + C# Windows 移植）继续独立维护，走双端统一路线
+- `SnipSpot2` 是本仓：以 macshot 为底座，优先把功能做深（mac 单端）
+- 两个产品互不覆盖：`SnipSpot.app` 与 `SnipSpot2.app`、两套 bundle id、两套配置目录
+
+## 版本
+
+- `0.1.0`：fork 基线，改名 / 换图标 / 切断自动更新 / 新增一条命令的构建脚本 / 修好 Xcode 26 编译
