@@ -832,7 +832,7 @@ class OverlayView: NSView {
     }
     var autoEnterRecordingMode: Bool = false  // set by "Record Screen" menu — enters recording mode after selection
     var autoOCRMode: Bool = false  // set by "Capture OCR & QR" menu — triggers OCR immediately after selection
-    var autoTranslateOverlayMode: Bool = false  // set by macshot://ocr-translate — OCR + translate + overlay after selection
+    var autoTranslateOverlayMode: Bool = false  // set by snipspot2://ocr-translate — OCR + translate + overlay after selection
     var autoTranslateOverlayLang: String?  // target language for autoTranslateOverlayMode (nil = saved default)
     var autoQuickSaveMode: Bool = false  // set by "Quick Capture" menu — quick-saves immediately after selection
     var autoScrollCaptureMode: Bool = false  // set by "Scroll Capture" menu — triggers scroll capture immediately after selection
@@ -7403,7 +7403,7 @@ class OverlayView: NSView {
             autoOCRMode = false
             overlayDelegate?.overlayViewDidRequestOCR()
         }
-        // Auto-trigger OCR + translate + in-place overlay (macshot://ocr-translate).
+        // Auto-trigger OCR + translate + in-place overlay (snipspot2://ocr-translate).
         // Unlike OCR, this keeps the overlay open so the translated result can be
         // reviewed/edited before saving. Toolbars stay visible (not suppressed above).
         if autoTranslateOverlayMode {
@@ -8714,7 +8714,7 @@ class OverlayView: NSView {
     private func showCameraPermissionAlert() {
         let alert = NSAlert()
         alert.messageText = L("Camera Access Required")
-        alert.informativeText = L("macshot needs camera permission for the webcam overlay. Open System Settings to grant access.")
+        alert.informativeText = L("SnipSpot2 needs camera permission for the webcam overlay. Open System Settings to grant access.")
         alert.alertStyle = .warning
         alert.addButton(withTitle: L("Open Settings"))
         alert.addButton(withTitle: L("Cancel"))
@@ -9570,7 +9570,7 @@ class OverlayView: NSView {
         let alert = NSAlert()
         alert.messageText = L("Microphone Access Required")
         alert.informativeText =
-            L("macshot needs microphone permission to record voice audio. Open System Settings to grant access.")
+            L("SnipSpot2 needs microphone permission to record voice audio. Open System Settings to grant access.")
         alert.alertStyle = .warning
         alert.addButton(withTitle: L("Open Settings"))
         alert.addButton(withTitle: L("Cancel"))

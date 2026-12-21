@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 /// decodes leniently so newer and older builds can read each other's files.
 enum MacshotProjectFile {
     nonisolated static let fileExtension = "macshot"
-    nonisolated static let typeIdentifier = "com.sw33tlie.macshot.project"
+    nonisolated static let typeIdentifier = "io.github.mufude.snipspot2.project"
     nonisolated static let formatIdentifier = "com.sw33tlie.macshot.project"
     /// Bumped only for changes an older build would misread. Files with a
     /// newer version still open when their required fields are readable.
@@ -109,7 +109,7 @@ enum MacshotProjectFile {
 
         var errorDescription: String? {
             switch self {
-            case .notAProject: return L("The file is not a macshot project or is damaged.")
+            case .notAProject: return L("The file is not a SnipSpot2 project or is damaged.")
             case .tooLarge: return L("The project file is too large to open.")
             case .invalidImage: return L("The project's image could not be read.")
             case .cannotEncode: return L("The project could not be prepared for saving.")

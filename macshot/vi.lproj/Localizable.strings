@@ -1,4 +1,4 @@
-/* Tiếng Việt — macshot localization
+/* Tiếng Việt — SnipSpot2 localization
  *
  * To add a new language:
  * 1. Create a new folder: macshot/<lang-code>.lproj/
@@ -11,7 +11,7 @@
  * Keys use the English text. Values should be the translation.
  * Format strings use %@ for strings, %d for integers.
  * Keep keyboard shortcuts (like ⌘C) untranslated.
- * Keep brand names (macshot, Google Drive, imgbb, S3) untranslated.
+ * Keep brand names (SnipSpot2, Google Drive, imgbb, S3) untranslated.
  */
 
 /* Menu Bar */
@@ -35,7 +35,7 @@
 "Pin from Clipboard" = "Ghim từ bộ nhớ tạm";
 "Preferences..." = "Tùy chọn...";
 "Check for Updates..." = "Kiểm tra cập nhật...";
-"Quit macshot" = "Thoát macshot";
+"Quit SnipSpot2" = "Thoát SnipSpot2";
 "No recent captures" = "Không có ảnh chụp gần đây";
 "Clear History" = "Xóa lịch sử";
 
@@ -232,7 +232,7 @@
 "Copy to clipboard" = "Sao chép vào bộ nhớ tạm";
 
 /* Preferences - General */
-"macshot Preferences" = "Tùy chọn macshot";
+"SnipSpot2 Preferences" = "Tùy chọn SnipSpot2";
 "General" = "Chung";
 "Tools" = "Công cụ";
 "Recording" = "Quay phim";
@@ -261,13 +261,13 @@
 "Show shortcuts in tooltips" = "Hiển thị phím tắt trong chú giải công cụ";
 "Use window title in saved filename" = "Dùng tiêu đề cửa sổ trong tên tệp";
 "Hide menu bar icon" = "Ẩn biểu tượng thanh menu";
-"Hotkeys still work. To show the icon again, re-launch macshot." = "Phím tắt vẫn hoạt động. Để hiện lại biểu tượng, hãy khởi chạy lại macshot.";
+"Hotkeys still work. To show the icon again, re-launch SnipSpot2." = "Phím tắt vẫn hoạt động. Để hiện lại biểu tượng, hãy khởi chạy lại SnipSpot2.";
 "Menu bar icon:" = "Biểu tượng thanh menu:";
 "Default" = "Mặc định";
 "Custom symbol" = "Ký hiệu tùy chỉnh";
 "Enter any SF Symbol name (e.g. camera.fill) or pick a preset. Browse names in Apple's SF Symbols app. Invalid names fall back to the default icon." = "Nhập bất kỳ tên SF Symbol nào (ví dụ: camera.fill) hoặc chọn một cài sẵn. Duyệt tên trong ứng dụng SF Symbols của Apple. Tên không hợp lệ sẽ chuyển về biểu tượng mặc định.";
 "Menu Bar Order" = "Thứ tự thanh menu";
-"Choose the order of capture actions in the macshot menu bar menu." = "Chọn thứ tự các hành động chụp trong menu thanh menu của macshot.";
+"Choose the order of capture actions in the SnipSpot2 menu bar menu." = "Chọn thứ tự các hành động chụp trong menu thanh menu của SnipSpot2.";
 "Move up" = "Di chuyển lên";
 "Move down" = "Di chuyển xuống";
 "Check for updates automatically" = "Tự động kiểm tra cập nhật";
@@ -395,7 +395,7 @@
 "Video upload requires Google Drive or S3" = "Tải video lên yêu cầu Google Drive hoặc S3";
 
 /* Preferences - About */
-"macshot" = "macshot";
+"SnipSpot2" = "SnipSpot2";
 "Version %@ (%@)" = "Phiên bản %@ (%@)";
 "Made by" = "Được tạo bởi";
 "Licensed under the GPLv3" = "Được cấp phép theo GPLv3";
@@ -408,30 +408,30 @@
 "Copy an image or text to the clipboard first, then try again." = "Sao chép ảnh hoặc văn bản vào bộ nhớ tạm trước, rồi thử lại.";
 "OK" = "OK";
 "Accessibility Access Required" = "Yêu cầu quyền Trợ năng";
-"macshot needs Accessibility permission to auto-scroll other apps. Please grant access in System Settings, then try again." = "macshot cần quyền Trợ năng để tự động cuộn các ứng dụng khác. Vui lòng cấp quyền trong Cài đặt hệ thống, rồi thử lại.";
-"macshot needs Accessibility permission for scroll capture. Please grant access in System Settings, then try again." = "macshot cần quyền Trợ năng để chụp cuộn. Vui lòng cấp quyền trong Cài đặt Hệ thống, rồi thử lại.";
+"SnipSpot2 needs Accessibility permission to auto-scroll other apps. Please grant access in System Settings, then try again." = "SnipSpot2 cần quyền Trợ năng để tự động cuộn các ứng dụng khác. Vui lòng cấp quyền trong Cài đặt hệ thống, rồi thử lại.";
+"SnipSpot2 needs Accessibility permission for scroll capture. Please grant access in System Settings, then try again." = "SnipSpot2 cần quyền Trợ năng để chụp cuộn. Vui lòng cấp quyền trong Cài đặt Hệ thống, rồi thử lại.";
 "Open Settings" = "Mở Cài đặt";
 "Cancel" = "Hủy";
 "Microphone Access Required" = "Yêu cầu quyền Micro";
-"macshot needs microphone permission to record voice audio. Open System Settings to grant access." = "macshot cần quyền micro để ghi âm giọng nói. Mở Cài đặt hệ thống để cấp quyền.";
+"SnipSpot2 needs microphone permission to record voice audio. Open System Settings to grant access." = "SnipSpot2 cần quyền micro để ghi âm giọng nói. Mở Cài đặt hệ thống để cấp quyền.";
 "Upload to Google Drive?" = "Tải lên Google Drive?";
 "Upload to S3?" = "Tải lên S3?";
 "Upload to imgbb.com?" = "Tải lên imgbb.com?";
 "Your screenshot will be uploaded." = "Ảnh chụp của bạn sẽ được tải lên.";
 
 /* Permission Onboarding */
-"Welcome to macshot" = "Chào mừng đến với macshot";
-"Welcome back to macshot" = "Chào mừng bạn quay lại macshot";
+"Welcome to SnipSpot2" = "Chào mừng đến với SnipSpot2";
+"Welcome back to SnipSpot2" = "Chào mừng bạn quay lại SnipSpot2";
 "Turn Screen Recording back on" = "Bật lại Ghi màn hình";
-"After some updates, macOS asks you to allow macshot again. Your settings and captures are safe. If macshot is already in the list, select it, click the minus button (−) to remove it, then click the plus button (+) and add macshot again." = "Sau một số bản cập nhật, macOS sẽ yêu cầu bạn cho phép macshot lần nữa. Cài đặt và ảnh chụp của bạn vẫn an toàn. Nếu macshot đã có trong danh sách, hãy chọn nó, bấm nút trừ (−) để gỡ bỏ, rồi bấm nút cộng (+) và thêm lại macshot.";
-"macshot needs one permission" = "macshot cần một quyền";
+"After some updates, macOS asks you to allow SnipSpot2 again. Your settings and captures are safe. If SnipSpot2 is already in the list, select it, click the minus button (−) to remove it, then click the plus button (+) and add SnipSpot2 again." = "Sau một số bản cập nhật, macOS sẽ yêu cầu bạn cho phép SnipSpot2 lần nữa. Cài đặt và ảnh chụp của bạn vẫn an toàn. Nếu SnipSpot2 đã có trong danh sách, hãy chọn nó, bấm nút trừ (−) để gỡ bỏ, rồi bấm nút cộng (+) và thêm lại SnipSpot2.";
+"SnipSpot2 needs one permission" = "SnipSpot2 cần một quyền";
 "Screen Recording not yet granted" = "Chưa cấp quyền Quay màn hình";
 "Screen Recording granted!" = "Đã cấp quyền Quay màn hình!";
-"Enable macshot, then try taking a screenshot" = "Bật macshot, rồi thử chụp ảnh màn hình";
+"Enable SnipSpot2, then try taking a screenshot" = "Bật SnipSpot2, rồi thử chụp ảnh màn hình";
 "Open Screen Recording Settings" = "Mở Cài đặt Quay màn hình";
-"Still not working? Run this command in Terminal, then restart macshot." = "Vẫn không hoạt động? Hãy chạy lệnh này trong Terminal, sau đó khởi động lại macshot.";
+"Still not working? Run this command in Terminal, then restart SnipSpot2." = "Vẫn không hoạt động? Hãy chạy lệnh này trong Terminal, sau đó khởi động lại SnipSpot2.";
 "Copy Command" = "Sao chép lệnh";
-"Restart macshot" = "Khởi động lại macshot";
+"Restart SnipSpot2" = "Khởi động lại SnipSpot2";
 "Continue" = "Tiếp tục";
 
 /* OCR Window */
@@ -462,7 +462,7 @@
 "Path copied!" = "Đã sao chép đường dẫn!";
 
 /* Video Editor */
-"macshot Video Editor" = "Trình chỉnh sửa video macshot";
+"SnipSpot2 Video Editor" = "Trình chỉnh sửa video SnipSpot2";
 "%@ selected" = "%@ đã chọn";
 "Exporting..." = "Đang xuất...";
 "Export failed" = "Xuất thất bại";
@@ -484,13 +484,13 @@
 "Save Project" = "Lưu dự án";
 "Save Project As..." = "Lưu dự án thành...";
 "Save as Editable Project (⇧⌘S)" = "Lưu thành dự án có thể chỉnh sửa (⇧⌘S)";
-"Saves the image with every annotation still editable. Open the file in macshot to keep editing." = "Lưu ảnh với mọi chú thích vẫn có thể chỉnh sửa. Mở tệp trong macshot để tiếp tục chỉnh sửa.";
+"Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Lưu ảnh với mọi chú thích vẫn có thể chỉnh sửa. Mở tệp trong SnipSpot2 để tiếp tục chỉnh sửa.";
 "Open..." = "Mở...";
-"Choose an image or macshot project to open in the editor" = "Chọn ảnh hoặc dự án macshot để mở trong trình chỉnh sửa";
+"Choose an image or SnipSpot2 project to open in the editor" = "Chọn ảnh hoặc dự án SnipSpot2 để mở trong trình chỉnh sửa";
 "Could not open “%@”" = "Không thể mở “%@”";
 "Could not save the project: %@" = "Không thể lưu dự án: %@";
 "Some annotations in this project could not be restored, so it opened flattened. The original file is unchanged." = "Không thể khôi phục một số chú thích trong dự án này nên dự án được mở dưới dạng ảnh đã gộp lớp. Tệp gốc không bị thay đổi.";
-"The file is not a macshot project or is damaged." = "Tệp này không phải là dự án macshot hoặc đã bị hỏng.";
+"The file is not a SnipSpot2 project or is damaged." = "Tệp này không phải là dự án SnipSpot2 hoặc đã bị hỏng.";
 "The project could not be prepared for saving." = "Không thể chuẩn bị dự án để lưu.";
 "The image is too large to save as an editable project." = "Hình ảnh quá lớn để lưu thành dự án có thể chỉnh sửa.";
 "The project file is too large to open." = "Tệp dự án quá lớn để mở.";
@@ -526,8 +526,8 @@
 
 /* Recording — Input Monitoring Permission */
 "Input Monitoring Required" = "Yêu cầu quyền Giám sát đầu vào";
-"macshot needs Input Monitoring permission to highlight mouse clicks or show keystrokes during recording. Please grant access in System Settings, then try again." = "macshot cần quyền Giám sát đầu vào để làm nổi bật thao tác nhấp chuột hoặc hiển thị phím bấm trong khi ghi. Hãy cấp quyền truy cập trong Cài đặt hệ thống rồi thử lại.";
-"macshot needs Accessibility permission to snap to individual interface elements. Please grant access in System Settings, then try again." = "macshot cần quyền Trợ năng để bám vào từng thành phần giao diện. Vui lòng cấp quyền trong Cài đặt Hệ thống, rồi thử lại.";
+"SnipSpot2 needs Input Monitoring permission to highlight mouse clicks or show keystrokes during recording. Please grant access in System Settings, then try again." = "SnipSpot2 cần quyền Giám sát đầu vào để làm nổi bật thao tác nhấp chuột hoặc hiển thị phím bấm trong khi ghi. Hãy cấp quyền truy cập trong Cài đặt hệ thống rồi thử lại.";
+"SnipSpot2 needs Accessibility permission to snap to individual interface elements. Please grant access in System Settings, then try again." = "SnipSpot2 cần quyền Trợ năng để bám vào từng thành phần giao diện. Vui lòng cấp quyền trong Cài đặt Hệ thống, rồi thử lại.";
 
 /* Recording — Keystroke Overlay */
 "Show Keystrokes" = "Hiển thị phím bấm";
@@ -543,7 +543,7 @@
 /* Webcam Overlay */
 "Webcam Overlay" = "Lớp phủ webcam";
 "Camera Access Required" = "Yêu cầu quyền Camera";
-"macshot needs camera permission for the webcam overlay. Open System Settings to grant access." = "macshot cần quyền camera để sử dụng lớp phủ webcam. Mở Cài đặt hệ thống để cấp quyền.";
+"SnipSpot2 needs camera permission for the webcam overlay. Open System Settings to grant access." = "SnipSpot2 cần quyền camera để sử dụng lớp phủ webcam. Mở Cài đặt hệ thống để cấp quyền.";
 "Webcam" = "Webcam";
 "Bottom Right" = "Dưới phải";
 "Bottom Left" = "Dưới trái";
@@ -564,7 +564,7 @@
 /* New Strings */
 "Settings" = "Cài đặt";
 "Settings..." = "Cài đặt...";
-"macshot Settings" = "Cài đặt macshot";
+"SnipSpot2 Settings" = "Cài đặt SnipSpot2";
 "Also open in Editor" = "Đồng thời mở trong trình chỉnh sửa";
 "Open in Editor right after selection" = "Mở trong trình chỉnh sửa ngay sau khi chọn";
 "Close editor after copying" = "Đóng trình chỉnh sửa sau khi sao chép";
@@ -619,13 +619,13 @@
 "Clear History?" = "Xóa lịch sử?";
 "This will permanently delete all screenshots from history." = "Thao tác này sẽ xóa vĩnh viễn tất cả ảnh chụp màn hình khỏi lịch sử.";
 "Click \"Set\" and press a key combination with at least one modifier (⌘, ⌥, ⌃, ⇧) to set a shortcut." = "Nhấp vào \"Đặt\" và nhấn tổ hợp phím có ít nhất một phím bổ trợ (⌘, ⌥, ⌃, ⇧) để đặt phím tắt.";
-"Files are uploaded to this folder in your Google Drive. Leave empty to use \"macshot\". macshot can only use folders it created itself, so a folder you made in Drive with the same name won't be reused. A new one is created instead. Everything stays private and nothing is shared publicly." = "Các tệp được tải lên thư mục này trong Google Drive của bạn. Để trống để dùng \"macshot\". macshot chỉ có thể dùng các thư mục do chính nó tạo ra, vì vậy thư mục cùng tên mà bạn tự tạo trong Drive sẽ không được dùng lại, thay vào đó một thư mục mới sẽ được tạo. Mọi thứ đều được giữ bí mật, không có gì được chia sẻ công khai.";
+"Files are uploaded to this folder in your Google Drive. Leave empty to use \"SnipSpot2\". SnipSpot2 can only use folders it created itself, so a folder you made in Drive with the same name won't be reused. A new one is created instead. Everything stays private and nothing is shared publicly." = "Các tệp được tải lên thư mục này trong Google Drive của bạn. Để trống để dùng \"SnipSpot2\". SnipSpot2 chỉ có thể dùng các thư mục do chính nó tạo ra, vì vậy thư mục cùng tên mà bạn tự tạo trong Drive sẽ không được dùng lại, thay vào đó một thư mục mới sẽ được tạo. Mọi thứ đều được giữ bí mật, không có gì được chia sẻ công khai.";
 
 "Pressure" = "Lực nhấn";
 
 /* Added for v4.1.0-beta.3 — video editor, effects, open-video, shortcuts help */
 "Open Video..." = "Mở video...";
-"Choose a video to open in macshot editor" = "Chọn video để mở trong trình chỉnh sửa macshot";
+"Choose a video to open in SnipSpot2 editor" = "Chọn video để mở trong trình chỉnh sửa SnipSpot2";
 "Click to add effects" = "Nhấp để thêm hiệu ứng";
 "Add Zoom" = "Thêm thu phóng";
 "Add Censor" = "Thêm che mờ";
@@ -703,9 +703,9 @@
 "Stop the current recording" = "Dừng bản quay hiện tại";
 "Supported URL Scheme Commands" = "Các lệnh URL Scheme được hỗ trợ";
 "The file extension is appended automatically. Slashes and colons in {window} become dashes." = "Phần mở rộng tệp sẽ được thêm tự động. Dấu gạch chéo và hai chấm trong {window} sẽ chuyển thành dấu gạch ngang.";
-"Trigger macshot from Raycast, Alfred, Shortcuts, or any tool that opens URLs." = "Kích hoạt macshot từ Raycast, Alfred, Shortcuts, hoặc bất kỳ công cụ nào mở URL.";
+"Trigger SnipSpot2 from Raycast, Alfred, Shortcuts, or any tool that opens URLs." = "Kích hoạt SnipSpot2 từ Raycast, Alfred, Shortcuts, hoặc bất kỳ công cụ nào mở URL.";
 "URL scheme info" = "Thông tin URL scheme";
-"Enable macshot:// URL scheme" = "Bật URL scheme macshot://";
+"Enable snipspot2:// URL scheme" = "Bật URL scheme snipspot2://";
 "sec (0 = never)" = "giây (0 = không bao giờ)";
 
 /* Settings import/export (issues #265, #280) */
@@ -713,7 +713,7 @@
 "Export Settings…" = "Xuất cài đặt…";
 "Import Settings…" = "Nhập cài đặt…";
 "Reveal Settings File in Finder" = "Hiện tệp cài đặt trong Finder";
-"Export your preferences to a file to move them to another Mac or a clean install. Upload credentials, your save folder, and screenshot history are not included. Settings are stored inside macshot's app container." = "Xuất tùy chọn của bạn ra tệp để chuyển sang một máy Mac khác hoặc bản cài đặt mới. Thông tin đăng nhập tải lên, thư mục lưu và lịch sử ảnh chụp màn hình không được bao gồm. Cài đặt được lưu bên trong app container của macshot.";
+"Export your preferences to a file to move them to another Mac or a clean install. Upload credentials, your save folder, and screenshot history are not included. Settings are stored inside SnipSpot2's app container." = "Xuất tùy chọn của bạn ra tệp để chuyển sang một máy Mac khác hoặc bản cài đặt mới. Thông tin đăng nhập tải lên, thư mục lưu và lịch sử ảnh chụp màn hình không được bao gồm. Cài đặt được lưu bên trong app container của SnipSpot2.";
 "Export Settings" = "Xuất cài đặt";
 "Import Settings" = "Nhập cài đặt";
 "Import failed" = "Nhập thất bại";
@@ -724,12 +724,12 @@
 "Relaunch Now" = "Khởi động lại ngay";
 "Replace your current settings?" = "Thay thế cài đặt hiện tại của bạn?";
 "Importing will replace your current preferences with the ones in this file. Your save folder, upload credentials, and screenshot history are kept. This cannot be undone." = "Việc nhập sẽ thay thế tùy chọn hiện tại của bạn bằng những tùy chọn trong tệp này. Thư mục lưu, thông tin đăng nhập tải lên và lịch sử ảnh chụp màn hình được giữ lại. Thao tác này không thể hoàn tác.";
-"%d settings were applied. Relaunch macshot to apply all changes." = "Đã áp dụng %d cài đặt. Khởi động lại macshot để áp dụng tất cả thay đổi.";
+"%d settings were applied. Relaunch SnipSpot2 to apply all changes." = "Đã áp dụng %d cài đặt. Khởi động lại SnipSpot2 để áp dụng tất cả thay đổi.";
 "A few large items were too big to include. Everything else was saved." = "Một vài mục lớn quá dung lượng nên không được bao gồm. Mọi thứ còn lại đã được lưu.";
 "Your custom Beautify background image was too large to include. Everything else was saved." = "Ảnh nền Beautify tùy chỉnh của bạn quá lớn nên không được bao gồm. Mọi thứ còn lại đã được lưu.";
-"This file is not a valid macshot settings file." = "Tệp này không phải là tệp cài đặt macshot hợp lệ.";
+"This file is not a valid SnipSpot2 settings file." = "Tệp này không phải là tệp cài đặt SnipSpot2 hợp lệ.";
 "This settings file contains no settings." = "Tệp cài đặt này không chứa cài đặt nào.";
-"This settings file was made by a newer version of macshot. Please update macshot first." = "Tệp cài đặt này được tạo bởi một phiên bản macshot mới hơn. Vui lòng cập nhật macshot trước.";
+"This settings file was made by a newer version of SnipSpot2. Please update SnipSpot2 first." = "Tệp cài đặt này được tạo bởi một phiên bản SnipSpot2 mới hơn. Vui lòng cập nhật SnipSpot2 trước.";
 
 /* URL scheme: ocr-translate (issue #283) */
 "Capture, translate, and overlay the text on the image" = "Chụp, dịch và phủ văn bản lên hình ảnh";
@@ -774,7 +774,7 @@
 "Apply Default Zoom to All" = "Áp dụng thu phóng mặc định cho tất cả";
 "Auto" = "Tự động";
 "Auto Zoom" = "Tự động thu phóng";
-"Auto Zoom needs pointer data, which macshot records with every new recording. You can still add zooms by double-clicking the zoom lane." = "Tự động thu phóng cần dữ liệu con trỏ, được macshot ghi lại trong mỗi bản quay mới. Bạn vẫn có thể thêm thu phóng bằng cách nhấp đúp vào làn thu phóng.";
+"Auto Zoom needs pointer data, which SnipSpot2 records with every new recording. You can still add zooms by double-clicking the zoom lane." = "Tự động thu phóng cần dữ liệu con trỏ, được SnipSpot2 ghi lại trong mỗi bản quay mới. Bạn vẫn có thể thêm thu phóng bằng cách nhấp đúp vào làn thu phóng.";
 "Background blur" = "Làm mờ nền";
 "Background color" = "Màu nền";
 "Background, padding, rounded corners and shadow" = "Nền, đệm, bo góc và bóng";
@@ -875,7 +875,7 @@
 "Shrink during zooms" = "Thu nhỏ khi thu phóng";
 "Smoothing" = "Làm mượt";
 "Snappy" = "Nhanh nhạy";
-"Speech recognition is turned off for macshot in System Settings › Privacy & Security." = "Nhận dạng giọng nói đang bị tắt cho macshot trong Cài đặt hệ thống › Quyền riêng tư & Bảo mật.";
+"Speech recognition is turned off for SnipSpot2 in System Settings › Privacy & Security." = "Nhận dạng giọng nói đang bị tắt cho SnipSpot2 trong Cài đặt hệ thống › Quyền riêng tư & Bảo mật.";
 "Speed" = "Tốc độ";
 "Spotlight" = "Đèn chiếu";
 "Square" = "Vuông";
@@ -885,12 +885,12 @@
 "The recording's audio could not be read." = "Không thể đọc âm thanh của bản quay.";
 "This recording already shows the pointer in its pixels, so it can't be restyled. Zooms can still follow it." = "Bản quay này đã hiển thị con trỏ trong điểm ảnh nên không thể đổi kiểu. Thu phóng vẫn có thể theo con trỏ.";
 "This recording has no audio to transcribe." = "Bản quay này không có âm thanh để chép lời.";
-"This video has no recorded pointer data. Recordings made with macshot that open in the editor let you restyle, smooth and resize the pointer after recording." = "Video này không có dữ liệu con trỏ được ghi lại. Các bản quay bằng macshot được mở trong trình chỉnh sửa cho phép bạn đổi kiểu, làm mượt và đổi kích thước con trỏ sau khi quay.";
+"This video has no recorded pointer data. Recordings made with SnipSpot2 that open in the editor let you restyle, smooth and resize the pointer after recording." = "Video này không có dữ liệu con trỏ được ghi lại. Các bản quay bằng SnipSpot2 được mở trong trình chỉnh sửa cho phép bạn đổi kiểu, làm mượt và đổi kích thước con trỏ sau khi quay.";
 "Title" = "Tiêu đề";
 "Transcribing…" = "Đang chép lời…";
 "Transition" = "Chuyển tiếp";
-"Turn on Show Keystrokes before recording. macshot then records them separately so you can style them here." = "Hãy bật Hiển thị phím bấm trước khi quay. Khi đó macshot sẽ ghi lại phím bấm riêng để bạn có thể tùy chỉnh kiểu tại đây.";
-"Turn on the camera before recording. macshot records it separately so you can move, resize, restyle or hide it here, and shrink it during zooms." = "Hãy bật camera trước khi quay. macshot ghi camera riêng để bạn có thể di chuyển, đổi kích thước, đổi kiểu hoặc ẩn nó tại đây, và thu nhỏ nó khi thu phóng.";
+"Turn on Show Keystrokes before recording. SnipSpot2 then records them separately so you can style them here." = "Hãy bật Hiển thị phím bấm trước khi quay. Khi đó SnipSpot2 sẽ ghi lại phím bấm riêng để bạn có thể tùy chỉnh kiểu tại đây.";
+"Turn on the camera before recording. SnipSpot2 records it separately so you can move, resize, restyle or hide it here, and shrink it during zooms." = "Hãy bật camera trước khi quay. SnipSpot2 ghi camera riêng để bạn có thể di chuyển, đổi kích thước, đổi kiểu hoặc ẩn nó tại đây, và thu nhỏ nó khi thu phóng.";
 "Use Solid to hide sensitive information: blur and pixelation can sometimes be reversed." = "Hãy dùng Đặc để che thông tin nhạy cảm: làm mờ và khảm đôi khi có thể bị đảo ngược.";
 "Visibility" = "Hiển thị";
 "Wallpaper" = "Hình nền";

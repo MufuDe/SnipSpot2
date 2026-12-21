@@ -1,4 +1,4 @@
-/* Türkçe — macshot localization
+/* Türkçe — SnipSpot2 localization
  *
  * To add a new language:
  * 1. Create a new folder: macshot/<lang-code>.lproj/
@@ -11,7 +11,7 @@
  * Keys use the English text. Values should be the translation.
  * Format strings use %@ for strings, %d for integers.
  * Keep keyboard shortcuts (like ⌘C) untranslated.
- * Keep brand names (macshot, Google Drive, imgbb, S3) untranslated.
+ * Keep brand names (SnipSpot2, Google Drive, imgbb, S3) untranslated.
  */
 
 /* Menu Bar */
@@ -33,7 +33,7 @@
 "Pin from Clipboard" = "Panodan Sabitle";
 "Preferences..." = "Tercihler...";
 "Check for Updates..." = "Güncellemeleri Denetle...";
-"Quit macshot" = "macshot'tan Çık";
+"Quit SnipSpot2" = "SnipSpot2'tan Çık";
 "No recent captures" = "Son yakalama yok";
 "Clear History" = "Geçmişi Temizle";
 
@@ -218,7 +218,7 @@
 "Copy to clipboard" = "Panoya kopyala";
 
 /* Preferences - General */
-"macshot Preferences" = "macshot Tercihleri";
+"SnipSpot2 Preferences" = "SnipSpot2 Tercihleri";
 "General" = "Genel";
 "Tools" = "Araçlar";
 "Recording" = "Kayıt";
@@ -245,7 +245,7 @@
 "Show shortcuts in tooltips" = "Kısayolları ipuçlarında göster";
 "Use window title in saved filename" = "Kaydedilen dosya adında pencere başlığını kullan";
 "Hide menu bar icon" = "Menü çubuğu simgesini gizle";
-"Hotkeys still work. To show the icon again, re-launch macshot." = "Kısayol tuşları çalışmaya devam eder. Simgeyi tekrar göstermek için macshot'u yeniden başlatın.";
+"Hotkeys still work. To show the icon again, re-launch SnipSpot2." = "Kısayol tuşları çalışmaya devam eder. Simgeyi tekrar göstermek için SnipSpot2'u yeniden başlatın.";
 "Menu bar icon:" = "Menü çubuğu simgesi:";
 "Default" = "Varsayılan";
 "Custom symbol" = "Özel sembol";
@@ -260,7 +260,7 @@
 "Stack (keep all)" = "Yığınla (tümünü tut)";
 "Replace (show only latest)" = "Değiştir (yalnızca son)";
 "Menu Bar Order" = "Menü Çubuğu Sırası";
-"Choose the order of capture actions in the macshot menu bar menu." = "macshot menü çubuğu menüsündeki yakalama eylemlerinin sırasını seçin.";
+"Choose the order of capture actions in the SnipSpot2 menu bar menu." = "SnipSpot2 menü çubuğu menüsündeki yakalama eylemlerinin sırasını seçin.";
 "Move up" = "Yukarı taşı";
 "Move down" = "Aşağı taşı";
 "Output" = "Çıktı";
@@ -391,7 +391,7 @@
 "Video upload requires Google Drive or S3" = "Video yüklemek için Google Drive veya S3 gereklidir";
 
 /* Preferences - About */
-"macshot" = "macshot";
+"SnipSpot2" = "SnipSpot2";
 "Version %@ (%@)" = "Sürüm %@ (%@)";
 "Made by" = "Yapımcı";
 "Licensed under the GPLv3" = "GPLv3 lisansı altında";
@@ -404,30 +404,30 @@
 "Copy an image or text to the clipboard first, then try again." = "Önce panoya bir görsel veya metin kopyalayın, ardından tekrar deneyin.";
 "OK" = "Tamam";
 "Accessibility Access Required" = "Erişilebilirlik İzni Gerekli";
-"macshot needs Accessibility permission to auto-scroll other apps. Please grant access in System Settings, then try again." = "macshot, diğer uygulamaları otomatik kaydırmak için Erişilebilirlik iznine ihtiyaç duyar. Lütfen Sistem Ayarları'ndan izin verin ve tekrar deneyin.";
-"macshot needs Accessibility permission for scroll capture. Please grant access in System Settings, then try again." = "macshot, kaydırmalı yakalama için Erişilebilirlik iznine ihtiyaç duyuyor. Lütfen Sistem Ayarları'ndan erişim verin ve tekrar deneyin.";
+"SnipSpot2 needs Accessibility permission to auto-scroll other apps. Please grant access in System Settings, then try again." = "SnipSpot2, diğer uygulamaları otomatik kaydırmak için Erişilebilirlik iznine ihtiyaç duyar. Lütfen Sistem Ayarları'ndan izin verin ve tekrar deneyin.";
+"SnipSpot2 needs Accessibility permission for scroll capture. Please grant access in System Settings, then try again." = "SnipSpot2, kaydırmalı yakalama için Erişilebilirlik iznine ihtiyaç duyuyor. Lütfen Sistem Ayarları'ndan erişim verin ve tekrar deneyin.";
 "Open Settings" = "Ayarları Aç";
 "Cancel" = "İptal";
 "Microphone Access Required" = "Mikrofon Erişimi Gerekli";
-"macshot needs microphone permission to record voice audio. Open System Settings to grant access." = "macshot, ses kaydetmek için mikrofon iznine ihtiyaç duyar. İzin vermek için Sistem Ayarları'nı açın.";
+"SnipSpot2 needs microphone permission to record voice audio. Open System Settings to grant access." = "SnipSpot2, ses kaydetmek için mikrofon iznine ihtiyaç duyar. İzin vermek için Sistem Ayarları'nı açın.";
 "Upload to Google Drive?" = "Google Drive'a yüklensin mi?";
 "Upload to S3?" = "S3'e yüklensin mi?";
 "Upload to imgbb.com?" = "imgbb.com'a yüklensin mi?";
 "Your screenshot will be uploaded." = "Ekran görüntünüz yüklenecek.";
 
 /* Permission Onboarding */
-"Welcome to macshot" = "macshot'a Hoş Geldiniz";
-"Welcome back to macshot" = "macshot'a tekrar hoş geldin";
+"Welcome to SnipSpot2" = "SnipSpot2'a Hoş Geldiniz";
+"Welcome back to SnipSpot2" = "SnipSpot2'a tekrar hoş geldin";
 "Turn Screen Recording back on" = "Ekran Kaydı'nı yeniden aç";
-"After some updates, macOS asks you to allow macshot again. Your settings and captures are safe. If macshot is already in the list, select it, click the minus button (−) to remove it, then click the plus button (+) and add macshot again." = "Bazı güncellemelerden sonra macOS, macshot için erişimi yeniden onaylamanı ister. Ayarların ve görüntülerin güvende. macshot listede zaten varsa seç, kaldırmak için eksi düğmesine (−) tıkla, ardından artı düğmesine (+) tıklayıp macshot'u yeniden ekle.";
-"macshot needs one permission" = "macshot bir izne ihtiyaç duyar";
+"After some updates, macOS asks you to allow SnipSpot2 again. Your settings and captures are safe. If SnipSpot2 is already in the list, select it, click the minus button (−) to remove it, then click the plus button (+) and add SnipSpot2 again." = "Bazı güncellemelerden sonra macOS, SnipSpot2 için erişimi yeniden onaylamanı ister. Ayarların ve görüntülerin güvende. SnipSpot2 listede zaten varsa seç, kaldırmak için eksi düğmesine (−) tıkla, ardından artı düğmesine (+) tıklayıp SnipSpot2'u yeniden ekle.";
+"SnipSpot2 needs one permission" = "SnipSpot2 bir izne ihtiyaç duyar";
 "Screen Recording not yet granted" = "Ekran Kaydı izni henüz verilmedi";
 "Screen Recording granted!" = "Ekran Kaydı izni verildi!";
-"Enable macshot, then try taking a screenshot" = "macshot'u etkinleştirin, ardından ekran görüntüsü almayı deneyin";
+"Enable SnipSpot2, then try taking a screenshot" = "SnipSpot2'u etkinleştirin, ardından ekran görüntüsü almayı deneyin";
 "Open Screen Recording Settings" = "Ekran Kaydı Ayarlarını Aç";
-"Still not working? Run this command in Terminal, then restart macshot." = "Hâlâ çalışmıyor mu? Bu komutu Terminal'de çalıştırın, ardından macshot'u yeniden başlatın.";
+"Still not working? Run this command in Terminal, then restart SnipSpot2." = "Hâlâ çalışmıyor mu? Bu komutu Terminal'de çalıştırın, ardından SnipSpot2'u yeniden başlatın.";
 "Copy Command" = "Komutu Kopyala";
-"Restart macshot" = "macshot'u Yeniden Başlat";
+"Restart SnipSpot2" = "SnipSpot2'u Yeniden Başlat";
 "Continue" = "Devam";
 
 /* OCR Window */
@@ -457,7 +457,7 @@
 "Path copied!" = "Yol kopyalandı!";
 
 /* Video Editor */
-"macshot Video Editor" = "macshot Video Düzenleyici";
+"SnipSpot2 Video Editor" = "SnipSpot2 Video Düzenleyici";
 "%@ selected" = "%@ seçili";
 "Exporting..." = "Dışa aktarılıyor...";
 "Export failed" = "Dışa aktarma başarısız";
@@ -479,13 +479,13 @@
 "Save Project" = "Projeyi Kaydet";
 "Save Project As..." = "Projeyi Farklı Kaydet...";
 "Save as Editable Project (⇧⌘S)" = "Düzenlenebilir Proje Olarak Kaydet (⇧⌘S)";
-"Saves the image with every annotation still editable. Open the file in macshot to keep editing." = "Görseli tüm açıklamalar düzenlenebilir kalacak şekilde kaydeder. Düzenlemeye devam etmek için dosyayı macshot'ta açın.";
+"Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Görseli tüm açıklamalar düzenlenebilir kalacak şekilde kaydeder. Düzenlemeye devam etmek için dosyayı SnipSpot2'ta açın.";
 "Open..." = "Aç...";
-"Choose an image or macshot project to open in the editor" = "Düzenleyicide açmak için bir görsel veya macshot projesi seçin";
+"Choose an image or SnipSpot2 project to open in the editor" = "Düzenleyicide açmak için bir görsel veya SnipSpot2 projesi seçin";
 "Could not open “%@”" = "“%@” açılamadı";
 "Could not save the project: %@" = "Proje kaydedilemedi: %@";
 "Some annotations in this project could not be restored, so it opened flattened. The original file is unchanged." = "Bu projedeki bazı açıklamalar geri yüklenemedi, bu yüzden düzleştirilmiş olarak açıldı. Orijinal dosya değişmedi.";
-"The file is not a macshot project or is damaged." = "Dosya bir macshot projesi değil veya hasarlı.";
+"The file is not a SnipSpot2 project or is damaged." = "Dosya bir SnipSpot2 projesi değil veya hasarlı.";
 "The project could not be prepared for saving." = "Proje kaydetmeye hazırlanamadı.";
 "The image is too large to save as an editable project." = "Görüntü, düzenlenebilir proje olarak kaydedilemeyecek kadar büyük.";
 "The project file is too large to open." = "Proje dosyası açılamayacak kadar büyük.";
@@ -521,8 +521,8 @@
 
 /* Recording — Input Monitoring Permission */
 "Input Monitoring Required" = "Giriş İzleme Gerekli";
-"macshot needs Input Monitoring permission to highlight mouse clicks or show keystrokes during recording. Please grant access in System Settings, then try again." = "macshot, kayıt sırasında fare tıklamalarını vurgulamak veya tuş vuruşlarını göstermek için Giriş İzleme iznine ihtiyaç duyar. Sistem Ayarları'ndan erişim izni verin ve tekrar deneyin.";
-"macshot needs Accessibility permission to snap to individual interface elements. Please grant access in System Settings, then try again." = "macshot, tek tek arayüz öğelerine hizalanmak için Erişilebilirlik iznine ihtiyaç duyuyor. Lütfen Sistem Ayarları'ndan erişim verin ve tekrar deneyin.";
+"SnipSpot2 needs Input Monitoring permission to highlight mouse clicks or show keystrokes during recording. Please grant access in System Settings, then try again." = "SnipSpot2, kayıt sırasında fare tıklamalarını vurgulamak veya tuş vuruşlarını göstermek için Giriş İzleme iznine ihtiyaç duyar. Sistem Ayarları'ndan erişim izni verin ve tekrar deneyin.";
+"SnipSpot2 needs Accessibility permission to snap to individual interface elements. Please grant access in System Settings, then try again." = "SnipSpot2, tek tek arayüz öğelerine hizalanmak için Erişilebilirlik iznine ihtiyaç duyuyor. Lütfen Sistem Ayarları'ndan erişim verin ve tekrar deneyin.";
 
 /* Recording — Keystroke Overlay */
 "Show Keystrokes" = "Tuş Vuruşlarını Göster";
@@ -538,7 +538,7 @@
 /* Webcam Overlay */
 "Webcam Overlay" = "Web Kamerası Katmanı";
 "Camera Access Required" = "Kamera Erişimi Gerekli";
-"macshot needs camera permission for the webcam overlay. Open System Settings to grant access." = "macshot, web kamerası katmanı için kamera iznine ihtiyaç duyar. İzin vermek için Sistem Ayarları'nı açın.";
+"SnipSpot2 needs camera permission for the webcam overlay. Open System Settings to grant access." = "SnipSpot2, web kamerası katmanı için kamera iznine ihtiyaç duyar. İzin vermek için Sistem Ayarları'nı açın.";
 "Webcam" = "Web Kamerası";
 "Bottom Right" = "Sağ Alt";
 "Bottom Left" = "Sol Alt";
@@ -559,7 +559,7 @@
 /* New Strings */
 "Settings" = "Ayarlar";
 "Settings..." = "Ayarlar...";
-"macshot Settings" = "macshot Ayarları";
+"SnipSpot2 Settings" = "SnipSpot2 Ayarları";
 "Also open in Editor" = "Düzenleyicide de aç";
 "Open in Editor right after selection" = "Seçimden hemen sonra düzenleyicide aç";
 "Close editor after copying" = "Kopyaladıktan sonra düzenleyiciyi kapat";
@@ -615,7 +615,7 @@
 "Clear History?" = "Geçmiş Temizlensin mi?";
 "This will permanently delete all screenshots from history." = "Bu işlem, geçmişteki tüm ekran görüntülerini kalıcı olarak siler.";
 "Click \"Set\" and press a key combination with at least one modifier (⌘, ⌥, ⌃, ⇧) to set a shortcut." = "\"Ayarla\"ya tıklayın ve kısayol atamak için en az bir değiştirici tuş (⌘, ⌥, ⌃, ⇧) içeren bir tuş kombinasyonuna basın.";
-"Files are uploaded to this folder in your Google Drive. Leave empty to use \"macshot\". macshot can only use folders it created itself, so a folder you made in Drive with the same name won't be reused. A new one is created instead. Everything stays private and nothing is shared publicly." = "Dosyalar, Google Drive'ınızdaki bu klasöre yüklenir. \"macshot\" kullanmak için boş bırakın. macshot yalnızca kendi oluşturduğu klasörleri kullanabilir; bu nedenle Drive'da aynı adla oluşturduğunuz bir klasör yeniden kullanılmaz, bunun yerine yeni bir klasör oluşturulur. Her şey gizli kalır, hiçbir şey herkesle paylaşılmaz.";
+"Files are uploaded to this folder in your Google Drive. Leave empty to use \"SnipSpot2\". SnipSpot2 can only use folders it created itself, so a folder you made in Drive with the same name won't be reused. A new one is created instead. Everything stays private and nothing is shared publicly." = "Dosyalar, Google Drive'ınızdaki bu klasöre yüklenir. \"SnipSpot2\" kullanmak için boş bırakın. SnipSpot2 yalnızca kendi oluşturduğu klasörleri kullanabilir; bu nedenle Drive'da aynı adla oluşturduğunuz bir klasör yeniden kullanılmaz, bunun yerine yeni bir klasör oluşturulur. Her şey gizli kalır, hiçbir şey herkesle paylaşılmaz.";
 
 "Pressure" = "Basınç";
 
@@ -629,7 +629,7 @@
 
 /* Added for v4.1.0-beta.3 — video editor, effects, open-video, shortcuts help */
 "Open Video..." = "Video Aç...";
-"Choose a video to open in macshot editor" = "macshot düzenleyicisinde açmak için bir video seçin";
+"Choose a video to open in SnipSpot2 editor" = "SnipSpot2 düzenleyicisinde açmak için bir video seçin";
 "Click to add effects" = "Efekt eklemek için tıklayın";
 "Add Zoom" = "Yakınlaştırma Ekle";
 "Add Censor" = "Sansür Ekle";
@@ -699,7 +699,7 @@
 "Re-capture the last selected area" = "Son seçilen alanı yeniden yakala";
 "Captured window title (screenshots only, blank otherwise)" = "Yalnızca ekran görüntüleri, yakalanan pencere başlığı (aksi halde boş)";
 "Show available filename tokens" = "Kullanılabilir dosya adı belirteçlerini göster";
-"Enable macshot:// URL scheme" = "macshot:// URL şemasını etkinleştir";
+"Enable snipspot2:// URL scheme" = "snipspot2:// URL şemasını etkinleştir";
 "Show supported URL scheme commands" = "Desteklenen URL şeması komutlarını göster";
 "Start area capture" = "Alan yakalamayı başlat";
 "Start area recording" = "Alan kaydını başlat";
@@ -708,7 +708,7 @@
 "Stop the current recording" = "Geçerli kaydı durdur";
 "Supported URL Scheme Commands" = "Desteklenen URL Şeması Komutları";
 "The file extension is appended automatically. Slashes and colons in {window} become dashes." = "Dosya uzantısı otomatik olarak eklenir. {window} içindeki eğik çizgiler ve iki nokta tire olur.";
-"Trigger macshot from Raycast, Alfred, Shortcuts, or any tool that opens URLs." = "macshot'u Raycast, Alfred, Shortcuts veya URL açan herhangi bir araçtan tetikleyin.";
+"Trigger SnipSpot2 from Raycast, Alfred, Shortcuts, or any tool that opens URLs." = "SnipSpot2'u Raycast, Alfred, Shortcuts veya URL açan herhangi bir araçtan tetikleyin.";
 "URL scheme info" = "URL şeması bilgisi";
 "sec (0 = never)" = "sn (0 = asla)";
 
@@ -717,7 +717,7 @@
 "Export Settings…" = "Ayarları Dışa Aktar…";
 "Import Settings…" = "Ayarları İçe Aktar…";
 "Reveal Settings File in Finder" = "Ayar Dosyasını Finder'da Göster";
-"Export your preferences to a file to move them to another Mac or a clean install. Upload credentials, your save folder, and screenshot history are not included. Settings are stored inside macshot's app container." = "Tercihlerinizi başka bir Mac'e ya da temiz bir kuruluma taşımak için bir dosyaya dışa aktarın. Yükleme kimlik bilgileri, kayıt klasörünüz ve ekran görüntüsü geçmişi dahil edilmez. Ayarlar macshot'un uygulama kapsayıcısında saklanır.";
+"Export your preferences to a file to move them to another Mac or a clean install. Upload credentials, your save folder, and screenshot history are not included. Settings are stored inside SnipSpot2's app container." = "Tercihlerinizi başka bir Mac'e ya da temiz bir kuruluma taşımak için bir dosyaya dışa aktarın. Yükleme kimlik bilgileri, kayıt klasörünüz ve ekran görüntüsü geçmişi dahil edilmez. Ayarlar SnipSpot2'un uygulama kapsayıcısında saklanır.";
 "Export Settings" = "Ayarları Dışa Aktar";
 "Import Settings" = "Ayarları İçe Aktar";
 "Import failed" = "İçe aktarma başarısız oldu";
@@ -728,12 +728,12 @@
 "Relaunch Now" = "Şimdi Yeniden Başlat";
 "Replace your current settings?" = "Mevcut ayarlarınız değiştirilsin mi?";
 "Importing will replace your current preferences with the ones in this file. Your save folder, upload credentials, and screenshot history are kept. This cannot be undone." = "İçe aktarma, mevcut tercihlerinizi bu dosyadakilerle değiştirir. Kayıt klasörünüz, yükleme kimlik bilgileriniz ve ekran görüntüsü geçmişiniz korunur. Bu işlem geri alınamaz.";
-"%d settings were applied. Relaunch macshot to apply all changes." = "%d ayar uygulandı. Tüm değişiklikleri uygulamak için macshot'u yeniden başlatın.";
+"%d settings were applied. Relaunch SnipSpot2 to apply all changes." = "%d ayar uygulandı. Tüm değişiklikleri uygulamak için SnipSpot2'u yeniden başlatın.";
 "A few large items were too big to include. Everything else was saved." = "Birkaç büyük öğe dahil edilemeyecek kadar büyüktü. Diğer her şey kaydedildi.";
 "Your custom Beautify background image was too large to include. Everything else was saved." = "Özel Beautify arka plan görüntünüz dahil edilemeyecek kadar büyüktü. Diğer her şey kaydedildi.";
-"This file is not a valid macshot settings file." = "Bu dosya geçerli bir macshot ayar dosyası değil.";
+"This file is not a valid SnipSpot2 settings file." = "Bu dosya geçerli bir SnipSpot2 ayar dosyası değil.";
 "This settings file contains no settings." = "Bu ayar dosyası hiçbir ayar içermiyor.";
-"This settings file was made by a newer version of macshot. Please update macshot first." = "Bu ayar dosyası macshot'un daha yeni bir sürümüyle oluşturulmuş. Lütfen önce macshot'u güncelleyin.";
+"This settings file was made by a newer version of SnipSpot2. Please update SnipSpot2 first." = "Bu ayar dosyası SnipSpot2'un daha yeni bir sürümüyle oluşturulmuş. Lütfen önce SnipSpot2'u güncelleyin.";
 
 /* URL scheme: ocr-translate (issue #283) */
 "Capture, translate, and overlay the text on the image" = "Metni yakalayın, çevirin ve görüntünün üzerine yerleştirin";
@@ -778,7 +778,7 @@
 "Apply Default Zoom to All" = "Varsayılan Yakınlaştırmayı Tümüne Uygula";
 "Auto" = "Otomatik";
 "Auto Zoom" = "Otomatik Yakınlaştırma";
-"Auto Zoom needs pointer data, which macshot records with every new recording. You can still add zooms by double-clicking the zoom lane." = "Otomatik Yakınlaştırma, macshot'ın her yeni kayıtta kaydettiği imleç verilerine ihtiyaç duyar. Yakınlaştırma şeridine çift tıklayarak yine de yakınlaştırma ekleyebilirsiniz.";
+"Auto Zoom needs pointer data, which SnipSpot2 records with every new recording. You can still add zooms by double-clicking the zoom lane." = "Otomatik Yakınlaştırma, SnipSpot2'ın her yeni kayıtta kaydettiği imleç verilerine ihtiyaç duyar. Yakınlaştırma şeridine çift tıklayarak yine de yakınlaştırma ekleyebilirsiniz.";
 "Background blur" = "Arka plan bulanıklığı";
 "Background color" = "Arka plan rengi";
 "Background, padding, rounded corners and shadow" = "Arka plan, dolgu, yuvarlatılmış köşeler ve gölge";
@@ -879,7 +879,7 @@
 "Shrink during zooms" = "Yakınlaştırmalarda küçült";
 "Smoothing" = "Yumuşatma";
 "Snappy" = "Çevik";
-"Speech recognition is turned off for macshot in System Settings › Privacy & Security." = "macshot için konuşma tanıma Sistem Ayarları › Gizlilik ve Güvenlik'te kapalı.";
+"Speech recognition is turned off for SnipSpot2 in System Settings › Privacy & Security." = "SnipSpot2 için konuşma tanıma Sistem Ayarları › Gizlilik ve Güvenlik'te kapalı.";
 "Speed" = "Hız";
 "Spotlight" = "Spot ışığı";
 "Square" = "Kare";
@@ -889,12 +889,12 @@
 "The recording's audio could not be read." = "Kaydın sesi okunamadı.";
 "This recording already shows the pointer in its pixels, so it can't be restyled. Zooms can still follow it." = "Bu kayıt imleci zaten piksellerinde gösteriyor, bu yüzden stili değiştirilemez. Yakınlaştırmalar yine de onu izleyebilir.";
 "This recording has no audio to transcribe." = "Bu kayıtta yazıya dökülecek ses yok.";
-"This video has no recorded pointer data. Recordings made with macshot that open in the editor let you restyle, smooth and resize the pointer after recording." = "Bu videoda kaydedilmiş imleç verisi yok. macshot ile yapılan ve düzenleyicide açılan kayıtlar, kayıttan sonra imlecin stilini, yumuşaklığını ve boyutunu değiştirmenize olanak tanır.";
+"This video has no recorded pointer data. Recordings made with SnipSpot2 that open in the editor let you restyle, smooth and resize the pointer after recording." = "Bu videoda kaydedilmiş imleç verisi yok. SnipSpot2 ile yapılan ve düzenleyicide açılan kayıtlar, kayıttan sonra imlecin stilini, yumuşaklığını ve boyutunu değiştirmenize olanak tanır.";
 "Title" = "Başlık";
 "Transcribing…" = "Yazıya dökülüyor…";
 "Transition" = "Geçiş";
-"Turn on Show Keystrokes before recording. macshot then records them separately so you can style them here." = "Kayıttan önce Tuş Vuruşlarını Göster'i açın. macshot bunları ayrı olarak kaydeder, böylece burada stillerini ayarlayabilirsiniz.";
-"Turn on the camera before recording. macshot records it separately so you can move, resize, restyle or hide it here, and shrink it during zooms." = "Kayıttan önce kamerayı açın. macshot onu ayrı olarak kaydeder, böylece burada taşıyabilir, yeniden boyutlandırabilir, stilini değiştirebilir veya gizleyebilirsiniz, ve yakınlaştırmalar sırasında küçültebilirsiniz.";
+"Turn on Show Keystrokes before recording. SnipSpot2 then records them separately so you can style them here." = "Kayıttan önce Tuş Vuruşlarını Göster'i açın. SnipSpot2 bunları ayrı olarak kaydeder, böylece burada stillerini ayarlayabilirsiniz.";
+"Turn on the camera before recording. SnipSpot2 records it separately so you can move, resize, restyle or hide it here, and shrink it during zooms." = "Kayıttan önce kamerayı açın. SnipSpot2 onu ayrı olarak kaydeder, böylece burada taşıyabilir, yeniden boyutlandırabilir, stilini değiştirebilir veya gizleyebilirsiniz, ve yakınlaştırmalar sırasında küçültebilirsiniz.";
 "Use Solid to hide sensitive information: blur and pixelation can sometimes be reversed." = "Hassas bilgileri gizlemek için Düz'ü kullanın: bulanıklaştırma ve pikselleştirme bazen geri alınabilir.";
 "Visibility" = "Görünürlük";
 "Wallpaper" = "Duvar kağıdı";
