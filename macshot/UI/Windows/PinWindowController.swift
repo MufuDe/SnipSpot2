@@ -233,8 +233,28 @@ class PinWindowController {
     }
 
     func show() {
+        // 被「显示/隐藏贴图」统一藏起来时，新建贴图也保持隐藏，
+        // 否则藏一批、又冒出来新的一张，状态就乱了。
+        if Self.pinsHidden {
+            hiddenByToggle = true
+            return
+        }
         window?.orderFrontRegardless()
     }
+
+    // MARK: - 全局显隐（⇧F3 / 状态菜单）
+    /// 所有贴图是否被统一隐藏。新贴图沿用这个状态。
+    static var pinsHidden = false
+    private var hiddenByToggle = false
+
+    /// 由 AppDelegate 统一调用；`hidden = true` 只是藏起来，不销毁贴图。
+    func setHiddenByToggle(_ hidden: Bool) {
+        hiddenByToggle = hidden
+        if hidden { window?.orderOut(nil) } else { window?.orderFrontRegardless() }
+    }
+
+    /// 贴图自己关掉（关闭按钮 / Esc）后要让全局状态知道少了一张。
+    var isHiddenByToggle: Bool { hiddenByToggle }
 
     func close() {
         window?.orderOut(nil)

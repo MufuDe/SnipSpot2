@@ -988,6 +988,28 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         HotkeyManager.applyMenuShortcut(for: .pinFromClipboard, to: pinClipboardItem)
         menu.addItem(pinClipboardItem)
 
+        let captureCopyItem = NSMenuItem(title: L("Capture & Copy"), action: #selector(captureAndCopy), keyEquivalent: "")
+        captureCopyItem.target = self
+        captureCopyItem.image = NSImage(systemSymbolName: "doc.on.clipboard.fill", accessibilityDescription: nil)
+        HotkeyManager.applyMenuShortcut(for: .captureAndCopy, to: captureCopyItem)
+        menu.addItem(captureCopyItem)
+
+        menu.addItem(NSMenuItem.separator())
+
+        // 贴图与快捷键的总开关，对齐 SnipSpot 的菜单
+        let togglePinsItem = NSMenuItem(title: L("Show / Hide Pins"), action: #selector(togglePins), keyEquivalent: "")
+        togglePinsItem.target = self
+        togglePinsItem.image = NSImage(systemSymbolName: "pin.slash", accessibilityDescription: nil)
+        togglePinsItem.isEnabled = !pinControllers.isEmpty
+        HotkeyManager.applyMenuShortcut(for: .togglePins, to: togglePinsItem)
+        menu.addItem(togglePinsItem)
+
+        let pauseItem = NSMenuItem(title: L("Pause All Shortcuts"), action: #selector(toggleHotkeysPaused), keyEquivalent: "")
+        pauseItem.target = self
+        pauseItem.image = NSImage(systemSymbolName: "keyboard.slash", accessibilityDescription: nil)
+        pauseItem.state = HotkeyManager.isPaused ? .on : .off
+        menu.addItem(pauseItem)
+
         menu.addItem(NSMenuItem.separator())
 
         let prefsItem = NSMenuItem(title: L("Settings..."), action: #selector(openSettings), keyEquivalent: ",")
@@ -1096,6 +1118,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             recordGIF: { [weak self] in
                 stamp()
                 self?.perform(#selector(AppDelegate.recordGIFFromHotkey))
+            },
+            captureAndCopy: { [weak self] in
+                stamp()
+                self?.perform(#selector(AppDelegate.captureAndCopyFromHotkey))
+            },
+            togglePins: { [weak self] in
+                DispatchQueue.main.async { self?.togglePins() }
             }
         )
     }
@@ -1121,6 +1150,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var pendingTranslateOverlayMode: Bool = false
     private var pendingTranslateOverlayLang: String?
     private var pendingQuickCaptureMode: Bool = false
+    /// 截屏即复制（⌘F1）：选完区域直接进剪贴板，保持覆盖层常态（还能继续标注）。
+    private var pendingCaptureAndCopyMode: Bool = false
     private var pendingScrollCaptureMode: Bool = false
     private var capturedWindowTitle: String?
     /// The app that was active before the overlay appeared — re-activated on dismiss.
@@ -1269,6 +1300,43 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         guard prepareToStartCapture() else { return }
         pendingQuickCaptureMode = true
         startCapture(fromMenu: fromMenu)
+    }
+
+    @objc private func captureAndCopy() {
+        beginCaptureAndCopy(fromMenu: true)
+    }
+
+    @objc private func captureAndCopyFromHotkey() {
+        beginCaptureAndCopy(fromMenu: false)
+    }
+
+    private func beginCaptureAndCopy(fromMenu: Bool) {
+        guard prepareToStartCapture() else { return }
+        pendingCaptureAndCopyMode = true
+        startCapture(fromMenu: fromMenu)
+    }
+
+    /// 显示 / 隐藏所有贴图（SnipSpot 的 ⇧F3）。隐藏只 orderOut，贴图和内容都还在。
+    @objc func togglePins() {
+        guard !pinControllers.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        let hide = !PinWindowController.pinsHidden
+        PinWindowController.pinsHidden = hide
+        for pin in pinControllers { pin.setHiddenByToggle(hide) }
+        rebuildStatusBarMenu()
+    }
+
+    /// 暂停 / 恢复所有全局快捷键（SnipSpot 菜单里的「暂停快捷键」）。
+    @objc private func toggleHotkeysPaused() {
+        HotkeyManager.isPaused.toggle()
+        if HotkeyManager.isPaused {
+            HotkeyManager.shared.suspend()
+        } else {
+            HotkeyManager.shared.resume()
+        }
+        rebuildStatusBarMenu()
     }
 
     @objc private func scrollCapture() {
@@ -1531,6 +1599,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         pendingTranslateOverlayMode = false
         pendingTranslateOverlayLang = nil
         pendingQuickCaptureMode = false
+        pendingCaptureAndCopyMode = false
         pendingScrollCaptureMode = false
         pendingRestoreLastArea = false
     }
@@ -1584,6 +1653,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             if pendingOCRMode { controller.setAutoOCRMode() }
             if pendingTranslateOverlayMode { controller.setAutoTranslateOverlayMode(targetLang: pendingTranslateOverlayLang) }
             if pendingQuickCaptureMode { controller.setAutoQuickSaveMode() }
+            if pendingCaptureAndCopyMode { controller.setAutoConfirmMode() }
             if pendingScrollCaptureMode { controller.setAutoScrollCaptureMode() }
             controllers.append(controller)
         }
