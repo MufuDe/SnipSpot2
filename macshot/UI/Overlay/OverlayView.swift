@@ -5885,6 +5885,8 @@ class OverlayView: NSView {
     /// 「改字」面板 + 正在改的那条译注
     private var translateEditSheet: TranslateEditSheet?
     private var translateEditTarget: Annotation?
+    /// 每条译注第一次打开改字面板时的机器译文（「复原」用）
+    private var translateMachineText: [ObjectIdentifier: String] = [:]
     private var isTranslateSheetVisible: Bool { translateEditSheet?.isHidden == false }
 
     /// 翻译完成后把操作条贴在选区下方；显示/隐藏两种状态都走这里。
@@ -6023,10 +6025,15 @@ class OverlayView: NSView {
             sheet = TranslateEditSheet()
             sheet.onCommit = { [weak self] text in self?.commitTranslateEdit(text) }
             sheet.onCancel = { [weak self] in self?.closeTranslateEditSheet() }
+            sheet.onRestore = { [weak self] in self?.restoreTranslateEdit() }
             addSubview(sheet)
             translateEditSheet = sheet
         }
-        sheet.configure(original: parts.count > 1 ? parts[1] : "", translation: parts.first ?? "")
+        let machine = translateMachineText[ObjectIdentifier(ann)] ?? (parts.first ?? "")
+        translateMachineText[ObjectIdentifier(ann)] = machine
+        sheet.configure(original: parts.count > 1 ? parts[1] : "",
+                        translation: parts.first ?? "",
+                        machineTranslation: machine)
         sheet.isHidden = false
         let size = sheet.preferredSize
         var origin = NSPoint(x: selectionRect.midX - size.width / 2,
@@ -6048,6 +6055,22 @@ class OverlayView: NSView {
         needsDisplay = true
     }
 
+    /// 复原：把译文换回机器翻译并直接写回画布。
+    private func restoreTranslateEdit() {
+        guard let ann = translateEditTarget,
+              let machine = translateMachineText[ObjectIdentifier(ann)] else {
+            closeTranslateEditSheet()
+            return
+        }
+        let parts = (ann.text ?? "").components(separatedBy: TranslationService.originalSeparator)
+        let original = parts.count > 1 ? parts[1] : ""
+        ann.text = original.isEmpty ? machine : machine + TranslationService.originalSeparator + original
+        TranslateBlockLayout.fit(annotations + translateStash, maxWidth: bounds.width - 12)
+        closeTranslateEditSheet()
+        cachedCompositedImage = nil
+        needsDisplay = true
+    }
+
     private func commitTranslateEdit(_ text: String) {
         defer { closeTranslateEditSheet() }
         guard let ann = translateEditTarget else { return }
@@ -6058,6 +6081,8 @@ class OverlayView: NSView {
         ann.text = original.isEmpty
             ? cleaned
             : cleaned + TranslationService.originalSeparator + original
+        // 字数变了，块跟着撑（撑高的话下面的块顺延）
+        TranslateBlockLayout.fit(annotations + translateStash, maxWidth: bounds.width - 12)
         cachedCompositedImage = nil
         needsDisplay = true
     }

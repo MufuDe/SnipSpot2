@@ -978,3 +978,7 @@
 "Original: " = "原文：";
 "Done" = "确定";
 "Cancel" = "取消";
+
+// 0.5.3 复原按钮
+"Restore" = "复原";
+"Restore machine translation" = "回到机器翻译的版本";
