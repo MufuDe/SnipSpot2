@@ -2205,6 +2205,7 @@ final class OptionsPillButtonView: NSView {
         didSet { label.stringValue = title; needsLayout = true }
     }
     var onClick: (() -> Void)?
+    var onRightClick: (() -> Void)?
     private let label = NSTextField(labelWithString: "")
 
     init(title: String) {
@@ -2237,10 +2238,80 @@ final class OptionsPillButtonView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) { onClick?() }
+    // 在 mouseUp 里弹菜单：rightMouseDown 里弹会被紧跟着的那次 mouseUp 当成
+    // 「点了第一项」，菜单一闪而过还顺手复制一次。
+    override func rightMouseDown(with event: NSEvent) {}
+    override func rightMouseUp(with event: NSEvent) { onRightClick?() }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
 }
 
 extension ToolOptionsRowView {
+    /// 拷贝格式：hex / rgb / hsl，记在 UserDefaults 里。
+    static var sampledCopyFormat: String {
+        get { UserDefaults.standard.string(forKey: "samplerCopyFormat") ?? "hex" }
+        set { UserDefaults.standard.set(newValue, forKey: "samplerCopyFormat") }
+    }
+
+    /// 按格式拼出要写进剪贴板的字符串。
+    static func copyString(for color: NSColor, hex: String, format: String) -> String {
+        guard let rgb = color.usingColorSpace(.sRGB) else { return hex }
+        let r = (rgb.redComponent * 255).rounded()
+        let g = (rgb.greenComponent * 255).rounded()
+        let b = (rgb.blueComponent * 255).rounded()
+        switch format {
+        case "rgb":
+            return "rgb(\(Int(r)), \(Int(g)), \(Int(b)))"
+        case "hsl":
+            let (h, s, l) = hslComponents(r: rgb.redComponent, g: rgb.greenComponent, b: rgb.blueComponent)
+            return "hsl(\(Int(h.rounded())), \(Int((s * 100).rounded()))%, \(Int((l * 100).rounded()))%)"
+        default:
+            return hex
+        }
+    }
+
+    private static func hslComponents(r: CGFloat, g: CGFloat, b: CGFloat) -> (
+        CGFloat, CGFloat, CGFloat
+    ) {
+        let maxV = max(r, g, b)
+        let minV = min(r, g, b)
+        let l = (maxV + minV) / 2
+        guard maxV != minV else { return (0, 0, l) }
+        let d = maxV - minV
+        let s = l > 0.5 ? d / (2 - maxV - minV) : d / (maxV + minV)
+        var h: CGFloat
+        switch maxV {
+        case r: h = (g - b) / d + (g < b ? 6 : 0)
+        case g: h = (b - r) / d + 2
+        default: h = (r - g) / d + 4
+        }
+        h *= 60
+        return (h, s, l)
+    }
+
+    /// 右键「拷贝」弹的格式菜单。
+    fileprivate func showSamplerCopyFormatMenu(anchor: NSView, ov: OverlayView) {
+        let menu = NSMenu()
+        let current = Self.sampledCopyFormat
+        for (key, title) in [("hex", "Hex"), ("rgb", "RGB"), ("hsl", "HSL")] {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.state = key == current ? .on : .off
+            item.representedObject = key
+            item.target = self
+            item.action = #selector(pickSamplerCopyFormat(_:))
+            menu.addItem(item)
+        }
+        ov.samplerMenuOpen = true
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: anchor)
+        ov.samplerMenuOpen = false
+        ov.restoreSamplerReadout()
+    }
+
+    @objc private func pickSamplerCopyFormat(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String else { return }
+        Self.sampledCopyFormat = key
+        overlayView?.copySampledColorToPasteboard(format: key)
+    }
+
     static func hexString(for color: NSColor) -> String {
         guard let rgb = color.usingColorSpace(.sRGB) else { return "#000000" }
         return String(
@@ -2282,7 +2353,11 @@ extension ToolOptionsRowView {
         let copyBtn = OptionsPillButtonView(title: copyTitle)
         copyBtn.frame = NSRect(
             x: curX, y: (34 - 22) / 2, width: OptionsPillButtonView.width(for: copyTitle), height: 22)
-        copyBtn.onClick = { [weak ov] in ov?.copySampledHexToPasteboard() }
+        copyBtn.onClick = { [weak ov] in ov?.copySampledColorToPasteboard() }
+        copyBtn.onRightClick = { [weak self, weak ov, weak copyBtn] in
+            guard let ov, let copyBtn else { return }
+            self?.showSamplerCopyFormatMenu(anchor: copyBtn, ov: ov)
+        }
         addSubview(copyBtn)
         curX += copyBtn.frame.width + 6
 

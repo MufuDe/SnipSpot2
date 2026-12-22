@@ -708,6 +708,9 @@ class OverlayView: NSView {
     private var colorSamplerPoint: NSPoint = .zero  // canvas space, for color picker tool
     /// 最近一次取色器吸到的颜色，参数条上显示它（没吸过就是空）。
     private(set) var lastSampledColor: NSColor?
+    /// 格式菜单弹出期间不要跟着鼠标重新取色，否则「拷贝」拿到的会是鼠标
+    /// 停在菜单上时对应的那个像素。
+    var samplerMenuOpen = false
     private(set) var lastSampledHex: String?
     private var colorSamplerBitmap: NSBitmapImageRep?  // cached bitmap for fast pixel sampling
     // Auto-measure preview (live while holding 1 or 2 key)
@@ -1420,6 +1423,15 @@ class OverlayView: NSView {
                 let oldPt = colorSamplerPoint
                 colorSamplerPoint = canvasPoint
                 invalidateCursorPreview(oldCanvas: oldPt, newCanvas: canvasPoint, radius: 200)
+                // 参数条上的色块和色值跟着鼠标走（只读数，不改当前颜色）
+                let sampled = samplerMenuOpen ? nil : (isCanvasPointInsideFrozenFrame(canvasPoint)
+                    ? sampleCanvasColor(at: canvasPoint)
+                    : sampleLiveScreenColor(at: canvasPoint))
+                if let sampled {
+                    lastSampledColor = sampled.color
+                    lastSampledHex = sampled.hex
+                    toolOptionsRowView?.updateSamplerReadout()
+                }
             }
         } else if colorSamplerPoint != .zero {
             let oldPt = colorSamplerPoint
@@ -3746,11 +3758,39 @@ class OverlayView: NSView {
     // MARK: - Color Sampler Preview
 
     /// Sample the visible canvas color at `canvasPoint` and draw a live preview.
+    /// 取色器的点是否落在冻结帧里（选区内）。选区内读冻结帧，选区外读实时屏幕。
+    func isCanvasPointInsideFrozenFrame(_ canvasPoint: NSPoint) -> Bool {
+        // 屏幕上真正「冻结」的只有选区那一块（预览层被遮罩裁过），
+        // 选区外露出的是实时桌面，所以那里必须去读屏幕而不是这张全屏截图。
+        let rect = selectionRect
+        return rect.width >= 1 && rect.height >= 1 && rect.contains(canvasPoint)
+    }
+
+    /// 选区外取色：那里没有冻结帧可读，直接抓屏幕上那一个像素的实时颜色。
+    /// 用 `.optionOnScreenBelowWindow` 排除自己的覆盖层，免得吸到工具栏/参数条。
+    private func sampleLiveScreenColor(at canvasPoint: NSPoint) -> (color: NSColor, hex: String)? {
+        guard let window else { return nil }
+        let inWindow = canvasToView(canvasPoint)
+        let screenPoint = window.convertPoint(toScreen: inWindow)
+        let mainHeight = NSScreen.screens.first?.frame.maxY ?? 0
+        // CG 的屏幕坐标系原点在主屏左上角，y 轴向下。
+        let cgRect = CGRect(x: screenPoint.x, y: mainHeight - screenPoint.y, width: 1, height: 1)
+        let windowNumber = CGWindowID(window.windowNumber)
+        guard
+            let cg = CGWindowListCreateImage(
+                cgRect, .optionOnScreenBelowWindow, windowNumber, [.bestResolution])
+        else { return nil }
+        return pixelColor(from: cg, x: cg.width / 2, y: cg.height / 2)
+    }
+
     /// 取色器取色：左键点一下、或按住拖动连续取色都走这里。
     /// silent = true 时（拖动过程中）不弹「已设为 XX」的提示，免得一直刷。
     @discardableResult
     func applyColorSampler(at canvasPoint: NSPoint, silent: Bool = false) -> Bool {
-        guard let result = sampleCanvasColor(at: canvasPoint) else { return false }
+        let sampled = isCanvasPointInsideFrozenFrame(canvasPoint)
+            ? sampleCanvasColor(at: canvasPoint)
+            : sampleLiveScreenColor(at: canvasPoint)
+        guard let result = sampled else { return false }
         lastSampledColor = result.color
         lastSampledHex = result.hex
         currentColor = result.color
@@ -3771,12 +3811,21 @@ class OverlayView: NSView {
         return true
     }
 
-    /// 参数条上「复制」按钮：把最近吸到的色值（没有就用当前色）写进剪贴板。
-    func copySampledHexToPasteboard() {
-        let hex = lastSampledHex ?? ToolOptionsRowView.hexString(for: currentColor)
+    /// 参数条上「拷贝」按钮：把最近吸到的色值（没有就用当前色）写进剪贴板。
+    /// format 为空时用上次选的格式（Hex / RGB / HSL），右键菜单可以换。
+    func copySampledColorToPasteboard(format: String? = nil) {
+        let color = lastSampledColor ?? currentColor
+        let hex = lastSampledHex ?? ToolOptionsRowView.hexString(for: color)
+        let text = ToolOptionsRowView.copyString(
+            for: color, hex: hex, format: format ?? ToolOptionsRowView.sampledCopyFormat)
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(hex, forType: .string)
-        showOverlayError(String(format: L("Copied %@"), hex))
+        NSPasteboard.general.setString(text, forType: .string)
+        showOverlayError(String(format: L("Copied %@"), text))
+    }
+
+    /// 菜单关掉后把参数条刷回真正的取样值（菜单期间被冻结过一次）。
+    func restoreSamplerReadout() {
+        toolOptionsRowView?.updateSamplerReadout()
     }
 
     /// 参数条上「存入色板」：把最近吸到的颜色塞进自定义色板的第一个空位。
@@ -3793,7 +3842,10 @@ class OverlayView: NSView {
     }
 
     private func drawColorSamplerPreview(at canvasPoint: NSPoint) {
-        guard let result = sampleCanvasColor(at: canvasPoint) else { return }
+        let sampled = isCanvasPointInsideFrozenFrame(canvasPoint)
+            ? sampleCanvasColor(at: canvasPoint)
+            : sampleLiveScreenColor(at: canvasPoint)
+        guard let result = sampled else { return }
         let sampledColor = result.color
         let hexStr = result.hex
 
@@ -3881,6 +3933,14 @@ class OverlayView: NSView {
         let cgY = Int(CGFloat(cgImage.height) - 1 - py * scaleY)  // flip Y for CGImage (top-left origin)
         guard cgX >= 0, cgX < cgImage.width, cgY >= 0, cgY < cgImage.height else { return nil }
 
+        return pixelColor(from: cgImage, x: cgX, y: cgY)
+    }
+
+    /// 从 CGImage 里取某一个像素，并按 sRGB 还原成 NSColor + `#RRGGBB`。
+    private func pixelColor(from cgImage: CGImage, x cgX: Int, y cgY: Int) -> (
+        color: NSColor, hex: String
+    )? {
+        guard cgX >= 0, cgX < cgImage.width, cgY >= 0, cgY < cgImage.height else { return nil }
         // Render the single pixel into a known-format 1×1 sRGB bitmap to get correct raw values.
         let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
         guard

@@ -19,6 +19,17 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.4.6 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `OverlayView.isCanvasPointInsideFrozenFrame` | 只有**选区**里才是冻结帧（预览层被遮罩裁过），选区外露出的是实时桌面 —— 取色器据此分流 |
+| `OverlayView.sampleLiveScreenColor` | 选区外取色改用 `CGWindowListCreateImage(1×1, .optionOnScreenBelowWindow, 自己的窗口号)` 抓实时像素，排除自己的覆盖层 |
+| `OverlayView.pixelColor(from:x:y:)` | 从 `sampleColor` 里抽出来的单像素读取，冻结帧和实时屏幕共用 |
+| `OverlayView.mouseMoved` | 取色器悬停就把色块/色值刷到参数条（只读数，不动当前颜色）；格式菜单弹出期间冻结 |
+| `ToolOptionsRowView` 拷贝格式 | 「拷贝」右键弹 Hex / RGB / HSL 菜单，选完立刻按该格式复制并记住（`samplerCopyFormat`） |
+| `OptionsPillButtonView` | 右键菜单在 `rightMouseUp` 里弹 —— 在 `rightMouseDown` 里弹会被紧跟的 mouseUp 当成点了第一项 |
+
 ## 0.4.5 追加
 
 | 位置 | 改动 |
