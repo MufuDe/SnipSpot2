@@ -2858,7 +2858,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         overlayPointerDisplayOnlyCheckbox.state = OverlayDisplayScope.pointerDisplayOnly ? .on : .off
         doubleClickToCopyCheckbox.state = (UserDefaults.standard.object(forKey: "doubleClickToCopy") as? Bool ?? true) ? .on : .off
         hideCaptureInstructionsCheckbox.state = UserDefaults.standard.bool(forKey: "hideCaptureInstructions") ? .on : .off
-        disableSelectionShadowCheckbox.state = UserDefaults.standard.bool(forKey: "disableSelectionOutsideShadow") ? .on : .off
+        disableSelectionShadowCheckbox.state = (UserDefaults.standard.object(forKey: "disableSelectionOutsideShadow") as? Bool ?? true) ? .on : .off
         filenameTemplateField.stringValue = UserDefaults.standard.string(forKey: FilenameFormatter.userDefaultsKey) ?? FilenameFormatter.defaultTemplate
         updateFilenamePreview()
         recordingFilenameTemplateField.stringValue = UserDefaults.standard.string(forKey: FilenameFormatter.recordingUserDefaultsKey) ?? FilenameFormatter.defaultRecordingTemplate

@@ -19,6 +19,17 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.4.1 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `OverlayView.draw`（选区就绪后） | 选区外不再覆盖冻结帧、不再压 0.45 黑：只在选区里画冻结的那一帧，外面直接透明露出实时桌面。开关是设置里的「选区外不压暗」，默认开；关掉回到老行为（整屏冻结 + 压暗） |
+| `OverlayView.selectionOutsideShadowDisabled` | 默认值改为 `true`，且用 `object(forKey:) as? Bool ?? true` 判断（`bool(forKey:)` 缺失即 false，默认值会失效，0.4.0 已经踩过同一个坑） |
+| `SettingsWindowController` | 该开关的勾选回显同步默认值；中英文案改成「选区外不压暗（直接露出桌面）」 |
+| `DetachedEditorWindowController.show` | 编辑窗口尺寸贴着图片走：最小尺寸从 800×400 降到 360×260，窗口 = 图片 + 顶栏/工具条/内边距，不再出现一大片灰底把别的区域盖住 |
+| `DetachedEditorWindowController` 标题 | `macshot Editor · HH:mm:ss` → `<App 名> 编辑 · HH:mm:ss`（0.2.0 改品牌时漏掉的一处硬编码） |
+| `ColorPickerView.drawPresetDigitBadge` | 调色板前 9 个色块右下角加 1–9 数字角标，对应「主键盘按数字直接选色」；角标底色按色块明度反转 + 反差描边，白/黄/黑上也看得清 |
+
 ## 0.4.0 追加
 
 | 位置 | 改动 |

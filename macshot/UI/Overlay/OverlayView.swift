@@ -717,8 +717,9 @@ class OverlayView: NSView {
     private var snapGuidesEnabled: Bool {
         UserDefaults.standard.object(forKey: "snapGuidesEnabled") as? Bool ?? true
     }
+    /// 默认开：选区外不压暗、也不覆盖冻结帧，直接露出实时桌面。
     private var selectionOutsideShadowDisabled: Bool {
-        UserDefaults.standard.bool(forKey: "disableSelectionOutsideShadow")
+        UserDefaults.standard.object(forKey: "disableSelectionOutsideShadow") as? Bool ?? true
     }
     private var tooltipShortcutDisplayEnabled: Bool {
         UserDefaults.standard.bool(forKey: "showToolShortcutsInTooltips")
@@ -1940,13 +1941,26 @@ class OverlayView: NSView {
             context.cgContext.clear(bounds)
         } else if !isRecording {
             if let image = screenshotImage {
-                // Screenshot ready — draw it with dark overlay
-                if !usesExternalScreenshotPreview {
+                // 放掉鼠标之后：只把冻结的那一帧画在选区里，选区外一律透明，
+                // 露出实时桌面且不再压暗（SnipSpot 取景框的手感）。
+                // 想要老行为（整屏冻结 + 0.45 压暗）就在设置里关掉
+                // 「禁用选区外的阴影」。
+                if usesExternalScreenshotPreview {
+                    if !selectionOutsideShadowDisabled {
+                        NSColor.black.withAlphaComponent(0.45).setFill()
+                        NSBezierPath(rect: bounds).fill()
+                    }
+                } else if selectionOutsideShadowDisabled, selectionRect.width >= 1, selectionRect.height >= 1 {
+                    context.saveGraphicsState()
+                    NSBezierPath(rect: selectionRect).setClip()
                     image.draw(in: bounds, from: .zero, operation: .copy, fraction: 1.0)
-                }
-                if !selectionOutsideShadowDisabled {
-                    NSColor.black.withAlphaComponent(0.45).setFill()
-                    NSBezierPath(rect: bounds).fill()
+                    context.restoreGraphicsState()
+                } else {
+                    image.draw(in: bounds, from: .zero, operation: .copy, fraction: 1.0)
+                    if !selectionOutsideShadowDisabled {
+                        NSColor.black.withAlphaComponent(0.45).setFill()
+                        NSBezierPath(rect: bounds).fill()
+                    }
                 }
             } else {
                 // No screenshot yet — fully transparent. User sees live desktop

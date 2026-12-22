@@ -103,13 +103,15 @@ class DetachedEditorWindowController: NSObject, NSWindowDelegate {
         // would take the app down rather than open the editor.
         let screenFrame = NSScreen.preferredVisibleFrame
 
-        let minW: CGFloat = 800
-        let minH: CGFloat = 400
+        let minW: CGFloat = 360
+        let minH: CGFloat = 260
         let maxW = screenFrame.width * 0.9
         let maxH = screenFrame.height * 0.9
         // Add space for top bar (32), bottom toolbar (44), options row (40), right toolbar (46), padding
         let chromeW: CGFloat = 46 + 60    // right toolbar + horizontal padding
         let chromeH: CGFloat = 32 + 44 + 40 + 40  // top bar + bottom toolbar + options row + padding
+        // 窗口贴着图片走（SnipSpot 手感）：图片多大窗口就多大，只在超过屏幕 90%
+        // 时才收住。原来是 min(800,400) 打底，小图会拖出一大片灰底，像被遮罩住一样。
         let winW = min(maxW, max(minW, imgSize.width + chromeW))
         let winH = min(maxH, max(minH, imgSize.height + chromeH))
 
@@ -125,7 +127,9 @@ class DetachedEditorWindowController: NSObject, NSWindowDelegate {
         // in the Dock menu, Window menu, and Mission Control.
         let dateFmt = DateFormatter()
         dateFmt.dateFormat = "HH:mm:ss"
-        defaultWindowTitle = "macshot Editor · \(dateFmt.string(from: Date()))"
+        let appName = (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "SnipSpot2"
+        defaultWindowTitle = "\(appName) 编辑 · \(dateFmt.string(from: Date()))"
         win.title = defaultWindowTitle
         win.minSize = NSSize(width: minW, height: minH)
         win.maxSize = NSSize(width: screenFrame.width, height: screenFrame.height)

@@ -257,7 +257,7 @@
 "Show capture overlay only on the display under the pointer" = "僅在指標所在的顯示器上顯示截圖遮罩";
 "Double-click selection to copy" = "雙擊選取範圍以複製";
 "Hide capture instructions" = "隱藏截圖操作提示";
-"Disable shadow outside selection" = "停用選取範圍外的陰影";
+"Disable shadow outside selection" = "選取範圍外不壓暗（直接露出桌面）";
 "Show shortcuts in tooltips" = "在工具提示中顯示快捷鍵";
 "Use window title in saved filename" = "在儲存的檔案名稱中使用視窗標題";
 "Hide menu bar icon" = "隱藏選單列圖像";
