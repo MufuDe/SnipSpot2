@@ -9239,6 +9239,29 @@ class OverlayView: NSView {
         return true
     }
 
+    /// 参数条上手输的 `#RRGGBB` 直接当成当前色（取色器的色值框走这里）。
+    @discardableResult
+    func applyHexColorFromOptionsRow(_ raw: String) -> Bool {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let color = NSColor(hexString: trimmed) else { return false }
+        let hex = (trimmed.hasPrefix("#") ? trimmed : "#" + trimmed).uppercased()
+        currentColor = color
+        lastSampledColor = color
+        lastSampledHex = hex
+        if !selectedAnnotations.isEmpty {
+            applyColorToSelectedAnnotation()
+        } else if let last = annotations.last(where: { $0.isMovable && $0.tool != .measure }) {
+            let snapshot = last.clone()
+            last.color = opacityAppliedColor(for: last.tool)
+            pushPropertyChangeUndo(annotation: last, snapshot: snapshot)
+        }
+        toolOptionsRowView?.updateSamplerReadout()
+        toolOptionsRowView?.updateSwatchColors()
+        cachedCompositedImage = nil
+        needsDisplay = true
+        return true
+    }
+
     /// `[` / `]` 步进粗细：选中标注时改选中的那一笔，否则改下一笔的默认值。
     /// 参数条上的滑块和数值标签跟着动，避免"键按了但条上没变"。
     func nudgeStrokeWidth(by delta: CGFloat) {

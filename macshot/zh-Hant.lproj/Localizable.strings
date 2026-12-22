@@ -943,3 +943,5 @@
 "Saved to palette" = "已存入色板";
 "Show Color Picker in the menu" = "在選單裡顯示取色器";
 "Click to copy · Esc to cancel" = "點一下複製 · Esc 退出";
+"Show Translate in the menu" = "在選單裡顯示翻譯";
+"Click to type a hex color" = "點一下輸入色值";

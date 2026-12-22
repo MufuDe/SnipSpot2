@@ -2340,13 +2340,19 @@ extension ToolOptionsRowView {
         samplerSwatch = swatch
         curX += swatchSize + 6
 
-        let hexLabel = NSTextField(labelWithString: ov.lastSampledHex ?? Self.hexString(for: ov.currentColor))
-        hexLabel.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .medium)
-        hexLabel.textColor = .white
-        hexLabel.frame = NSRect(x: curX, y: (34 - 16) / 2, width: 68, height: 16)
+        let hexLabel = OptionsHexField(text: ov.lastSampledHex ?? Self.hexString(for: ov.currentColor))
+        hexLabel.frame = NSRect(x: curX, y: (34 - 18) / 2, width: 78, height: 18)
+        hexLabel.onCommit = { [weak ov] raw in
+            guard let ov else { return false }
+            return ov.applyHexColorFromOptionsRow(raw)
+        }
+        hexLabel.onRevert = { [weak ov] in
+            guard let ov else { return "" }
+            return ov.lastSampledHex ?? Self.hexString(for: ov.currentColor)
+        }
         addSubview(hexLabel)
         samplerHexLabel = hexLabel
-        curX += 68 + 8
+        curX += 78 + 8
         curX = addSeparator(at: curX)
 
         let copyTitle = L("Copy")
@@ -2382,8 +2388,105 @@ extension ToolOptionsRowView {
     /// 取到新颜色后刷色块和色值文字（不重建整行）。
     func updateSamplerReadout() {
         guard let ov = overlayView else { return }
+        // 正在手打色值时别刷 —— 悬停取色每帧回写会把用户敲的字冲掉
+        if (samplerHexLabel as? OptionsHexField)?.isEditingHex == true { return }
         let shown = ov.lastSampledColor ?? ov.currentColor
         samplerSwatch?.layer?.backgroundColor = shown.cgColor
         samplerHexLabel?.stringValue = ov.lastSampledHex ?? Self.hexString(for: shown)
+    }
+}
+
+
+/// 参数条上的色值：平时是只读文本，点一下变输入框，可以手打 `#RRGGBB` 当当前色。
+final class OptionsHexField: NSTextField {
+
+    var onCommit: ((String) -> Bool)?
+    var onRevert: (() -> String)?
+
+    private(set) var isEditingHex = false
+
+    init(text: String) {
+        super.init(frame: .zero)
+        stringValue = text
+        isBordered = false
+        isBezeled = false
+        drawsBackground = false
+        isEditable = false
+        isSelectable = false
+        focusRingType = .none
+        font = NSFont.monospacedSystemFont(ofSize: 12, weight: .medium)
+        textColor = .white
+        alignment = .left
+        cell?.wraps = false
+        cell?.isScrollable = true
+        delegate = self
+        toolTip = L("Click to type a hex color")
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var intrinsicContentSize: NSSize { NSSize(width: 78, height: 18) }
+
+    override func mouseDown(with event: NSEvent) {
+        guard !isEditingHex else { super.mouseDown(with: event); return }
+        beginEditing()
+    }
+
+    private func beginEditing() {
+        isEditingHex = true
+        isEditable = true
+        isSelectable = true
+        window?.makeFirstResponder(self)
+        currentEditor()?.selectAll(nil)
+    }
+
+    private func endEditing(revert: Bool) {
+        guard isEditingHex else { return }
+        isEditingHex = false
+        isEditable = false
+        isSelectable = false
+        if revert {
+            stringValue = onRevert?() ?? stringValue
+        }
+        window?.makeFirstResponder(nil)
+    }
+
+    private func commit() {
+        let raw = stringValue
+        // 先落 isEditingHex 再回调：回调里会刷色块/色值，编辑态没退的话那一步会被守卫挡住
+        isEditingHex = false
+        let ok = onCommit?(raw) ?? false
+        isEditable = false
+        isSelectable = false
+        if !ok {
+            NSSound.beep()
+            stringValue = onRevert?() ?? stringValue
+        }
+        window?.makeFirstResponder(nil)
+    }
+}
+
+extension OptionsHexField: NSTextFieldDelegate {
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        if selector == #selector(NSResponder.insertNewline(_:)) {
+            commit()
+            return true
+        }
+        if selector == #selector(NSResponder.cancelOperation(_:)) {
+            endEditing(revert: true)
+            return true
+        }
+        return false
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) {
+        guard isEditingHex else { return }
+        let moved = (obj.userInfo?["NSTextMovement"] as? Int) ?? 0
+        if moved == NSReturnTextMovement {
+            commit()
+        } else {
+            endEditing(revert: true)
+        }
     }
 }

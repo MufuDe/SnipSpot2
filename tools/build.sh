@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")/.."
 APP_NAME=SnipSpot2
 BUNDLE_ID=io.github.mufude.snipspot2
-SIGN_ID="SnipSpot Local Signing"
+SIGN_ID="IceLite Local Signing"
 
 VER="$1"
 if [ -n "$VER" ]; then

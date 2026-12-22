@@ -910,6 +910,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             menu.addItem(pickerItem)
         }
 
+        // 划一块翻译：同样不落盘，选完区域直接在原图上盖译文。可在设置里关掉。
+        if UserDefaults.standard.object(forKey: "showTranslateInMenu") as? Bool ?? true {
+            let translateItem = NSMenuItem(
+                title: L("Translate"), action: #selector(openRegionTranslate),
+                keyEquivalent: "")
+            translateItem.target = self
+            translateItem.image = NSImage(
+                systemSymbolName: "character.bubble", accessibilityDescription: nil)
+            translateItem.keepImageVisible()
+            menu.addItem(translateItem)
+        }
+
         // Capture Delay submenu
         let delayItem = NSMenuItem(title: L("Capture Delay"), action: nil, keyEquivalent: "")
         delayItem.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
@@ -1145,6 +1157,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             },
             togglePins: { [weak self] in
                 DispatchQueue.main.async { self?.togglePins() }
+            },
+            colorPicker: { [weak self] in
+                DispatchQueue.main.async { self?.openStandaloneColorPicker() }
             }
         )
     }
@@ -1259,6 +1274,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     /// 状态菜单里的「取色器」：开一个全屏取色层，不产生任何截图。
     @objc private func openStandaloneColorPicker() {
         StandaloneColorPicker.shared.show()
+    }
+
+    /// 状态菜单里的「翻译」：框一块区域直接 OCR + 翻译，不产生截图文件。
+    @objc private func openRegionTranslate() {
+        beginCaptureTranslate(target: nil, fromMenu: true)
     }
 
     @objc private func captureFullScreen() {
