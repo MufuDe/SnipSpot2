@@ -19,6 +19,14 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.5.1 追加
+
+| 文件 | 改动 |
+| --- | --- |
+| `macshot/UI/Overlay/OverlayView.swift` | 翻译操作条注册为 chrome：`hitTest` / `isOverlayChromeRoot` / `isPointOnChrome` / `mouseDown` 四处放行，鼠标在选区外也能点按钮 |
+| 同上 | `showTranslateActionBar()` 里补 `makeKeyAndOrderFront` + `makeFirstResponder(self)`，修「Esc 要先点一次」 |
+| 同上 | `layoutTranslateActionBar()` 贴底时翻到选区上方，x 方向 clamp 到屏幕内 |
+
 ## 0.5.0 追加
 
 | 位置 | 改动 |

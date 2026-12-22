@@ -1703,6 +1703,10 @@ class OverlayView: NSView {
             if let row = toolOptionsRowView, !row.isHidden, row.frame.contains(localPoint) {
                 return row.hitTest(convert(point, to: row.superview))
             }
+            // 翻译操作条贴在选区外面，得单独放行，否则点击会被当成「重开选区」
+            if let bar = translateActionBar, !bar.isHidden, bar.frame.contains(localPoint) {
+                return bar.hitTest(convert(point, to: bar.superview))
+            }
         }
         if let event = NSApp.currentEvent, shouldRouteTextEditorDoubleClickToCopy(event: event, at: point) {
             return self
@@ -1736,6 +1740,7 @@ class OverlayView: NSView {
     }
 
     private func isOverlayChromeRoot(_ view: NSView) -> Bool {
+        if let bar = translateActionBar, view === bar { return true }
         if let bottomStripView, view === bottomStripView { return true }
         if let rightStripView, view === rightStripView { return true }
         if let toolOptionsRowView, view === toolOptionsRowView { return true }
@@ -1761,6 +1766,7 @@ class OverlayView: NSView {
             if toolOptionsRowView?.isHidden == false, optionsRowRect.width > 1,
                optionsRowRect.contains(point) { return true }
         }
+        if let bar = translateActionBar, !bar.isHidden, bar.frame.contains(point) { return true }
         if updateCursorForChrome(at: point) { return true }
         if resolutionBoxRect != .zero && resolutionBoxRect.contains(point) { return true }
         if preSelectionPresetButton?.isHidden == false && preSelectionPresetButtonRect.contains(point) {
@@ -5902,6 +5908,9 @@ class OverlayView: NSView {
         bar.updateToggleTitle(showingOriginal: !translateStash.isEmpty)
         layoutTranslateActionBar()
         bar.isHidden = false
+        // 翻译是异步回来的，窗口可能已经不是 key，键盘（Esc）会漏到别的 app
+        if let w = window, !w.isKeyWindow { w.makeKeyAndOrderFront(nil) }
+        window?.makeFirstResponder(self)
     }
 
     func hideTranslateActionBar() {
@@ -6440,6 +6449,9 @@ class OverlayView: NSView {
         }
 
         // Note: toolbar strips and options row are routed by hitTest() — they never reach here
+        if let bar = translateActionBar, !bar.isHidden, bar.frame.contains(point) {
+            return   // 翻译操作条自己处理点击，别在这里开始新选区
+        }
         if preSelectionPresetButton?.isHidden == false && preSelectionPresetButtonRect.contains(point) {
             return
         }
