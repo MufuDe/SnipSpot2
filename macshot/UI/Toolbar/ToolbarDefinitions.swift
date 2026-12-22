@@ -45,6 +45,8 @@ enum ToolbarButtonAction {
     case webcam
     case recordSettings  // recording mode: open format/FPS/when-done popover
     case effects  // image effects (CIFilter adjustments + presets)
+    /// 横排工具条上的「更多操作」：控制右侧竖排工具条的显示 / 隐藏
+    case toggleRightToolbar
 }
 
 struct ToolbarButton {
@@ -57,6 +59,8 @@ struct ToolbarButton {
     var bgColor: NSColor? = nil  // for color swatches
     var badgeText: String? = nil  // 色块右下角的小数字（1–9，对应键盘选色）
     var hasContextMenu: Bool = false  // draw small corner triangle to indicate right-click options
+    /// 分隔条（一条细线），用来把工具条上的不同分组隔开。占据一个窄槽位，不可点击。
+    var isDivider: Bool = false
 }
 
 enum ToolbarCustomAction: Int {
@@ -88,8 +92,9 @@ enum ToolbarCustomAction: Int {
         return actions
     }
 
+    /// 图像处理类动作：现在挂在右侧竖排工具条底部（以前在横排工具条的尾巴上）
     static var bottomToolbarActions: [ToolbarCustomAction] {
-        [.invertColors, .effects, .beautify, .removeBackground]
+        []
     }
 
     static var rightToolbarActions: [ToolbarCustomAction] {
@@ -97,7 +102,9 @@ enum ToolbarCustomAction: Int {
         #if !OFFLINE
         actions.append(.upload)
         #endif
-        actions.append(contentsOf: [.pin, .ocr, .translate, .scrollCapture, .record])
+        actions.append(contentsOf: [.ocr, .translate, .scrollCapture, .record])
+        // 竖排工具条底部单独一组：反转颜色 / 调整 / 美化 / 移除背景
+        actions.append(contentsOf: [.invertColors, .effects, .beautify, .removeBackground])
         return actions
     }
 
@@ -110,7 +117,10 @@ enum ToolbarCustomAction: Int {
         #if !OFFLINE
         actions.append(.upload)
         #endif
-        actions.append(contentsOf: [.pin, .ocr, .autoRedact, .translate, .record, .scrollCapture, .share])
+        actions.append(contentsOf: [
+            .ocr, .autoRedact, .translate, .record, .scrollCapture, .share,
+            .invertColors, .effects, .beautify, .removeBackground,
+        ])
         return actions
     }
 
@@ -407,12 +417,34 @@ class ToolbarLayout {
     static func bottomButtons(
         selectedTool: AnnotationTool?, selectedColor: NSColor, beautifyEnabled: Bool = false,
         beautifyStyleIndex: Int = 0, hasAnnotations: Bool = false, isRecording: Bool = false,
-        effectsActive: Bool = false
+        effectsActive: Bool = false, isEditorMode: Bool = false
     ) -> [ToolbarButton] {
         // Hide the bottom bar entirely while recording
         if isRecording { return [] }
 
         var buttons: [ToolbarButton] = []
+
+        // ── 输出 / 会话操作组（从右侧竖排工具条搬过来的那五个）──
+        // 取消、移动选区在编辑窗口里没有意义，按原逻辑不出现。
+        if !isEditorMode {
+            buttons.append(
+                ToolbarButton(action: .cancel, sfSymbol: "xmark", tooltip: L("Cancel")))
+            buttons.append(
+                ToolbarButton(
+                    action: .moveSelection, sfSymbol: "arrow.up.and.down.and.arrow.left.and.right",
+                    tooltip: L("Move Selection")))
+        }
+        buttons.append(
+            ToolbarButton(action: .copy, sfSymbol: "doc.on.doc", tooltip: L("Copy")))
+        var saveBtn = ToolbarButton(
+            action: .save, sfSymbol: "square.and.arrow.down.fill",
+            tooltip: ToolbarLayout.saveTooltip
+        )
+        saveBtn.hasContextMenu = true
+        buttons.append(saveBtn)
+        buttons.append(ToolbarButton(action: .pin, sfSymbol: "pin.fill", tooltip: L("Pin")))
+        // 竖条：把「输出操作」和「标注工具」分开
+        buttons.append(ToolbarButton.divider())
 
         // Get enabled tools from UserDefaults — migrate: only add tools that are brand-new.
         // Track introduced tools in `knownToolRawValues` so user-disabled tools are never re-enabled.
@@ -511,7 +543,33 @@ class ToolbarLayout {
             }
         }
 
+        // 末尾「更多操作」：控制右侧竖排工具条的显示 / 隐藏（默认隐藏）
+        if !isEditorMode {
+            buttons.append(ToolbarButton.divider())
+            var moreBtn = ToolbarButton(
+                action: .toggleRightToolbar, sfSymbol: "ellipsis.circle",
+                tooltip: L("More Actions"))
+            moreBtn.isSelected = rightToolbarVisible
+            buttons.append(moreBtn)
+        }
+
         return buttons
+    }
+
+    /// 右侧竖排工具条是否展开（默认收起，靠横排的「更多操作」唤出）。
+    static var rightToolbarVisible: Bool {
+        get { UserDefaults.standard.object(forKey: "rightToolbarVisible") as? Bool ?? false }
+        set { UserDefaults.standard.set(newValue, forKey: "rightToolbarVisible") }
+    }
+
+    /// 保存按钮的提示文案，横排工具条和其他地方共用。
+    static var saveTooltip: String {
+        switch SaveActionPreference.current {
+        case .saveToFolder:
+            return "\(L("Save to")) \(URL(fileURLWithPath: SaveDirectoryAccess.displayPath).lastPathComponent)"
+        case .askWhereToSave:
+            return L("Ask where to save")
+        }
     }
 
     // Right toolbar items (output actions + cancel + delay)
@@ -590,39 +648,23 @@ class ToolbarLayout {
 
         let enabledActions = ToolbarActionPreferences.enabledRawValuesAfterMigration()
 
-        // Cancel, move-selection, editor — not shown in editor window
+        // 取消 / 移动选区 / 拷贝 / 保存 / 固定在 0.4.3 搬到了横排工具条，
+        // 竖排只保留「在新窗口里编辑」这个入口。
         if !isEditorMode {
-            buttons.append(
-                ToolbarButton(action: .cancel, sfSymbol: "xmark", tooltip: L("Cancel")))
-            buttons.append(
-                ToolbarButton(
-                    action: .moveSelection, sfSymbol: "arrow.up.and.down.and.arrow.left.and.right",
-                    tooltip: L("Move Selection")))
             buttons.append(
                 ToolbarButton(
                     action: .detach, sfSymbol: "arrow.up.forward.app",
                     tooltip: L("Open in Editor Window")))
+            buttons.append(ToolbarButton.divider())
         }
-        // Copy and save are always present
-        buttons.append(
-            ToolbarButton(action: .copy, sfSymbol: "doc.on.doc", tooltip: L("Copy")))
-        let saveTooltip: String = {
-            switch SaveActionPreference.current {
-            case .saveToFolder:
-                return "\(L("Save to")) \(URL(fileURLWithPath: SaveDirectoryAccess.displayPath).lastPathComponent)"
-            case .askWhereToSave:
-                return L("Ask where to save")
-            }
-        }()
-        var saveBtn = ToolbarButton(
-            action: .save, sfSymbol: "square.and.arrow.down.fill",
-            tooltip: saveTooltip
-        )
-        saveBtn.hasContextMenu = true
-        buttons.append(saveBtn)
 
         for action in ToolbarCustomAction.rightToolbarActions {
             guard ToolbarActionPreferences.isEnabled(action, in: enabledActions) else { continue }
+            // 图像处理那一组（反转 / 调整 / 美化 / 移除背景）单独隔开
+            if action == .invertColors, !buttons.isEmpty,
+               buttons.last?.isDivider != true {
+                buttons.append(ToolbarButton.divider())
+            }
             if let button = action.makeToolbarButton(
                 translateEnabled: translateEnabled,
                 isRecording: isRecording,
@@ -633,5 +675,12 @@ class ToolbarLayout {
         }
 
         return buttons
+    }
+}
+
+extension ToolbarButton {
+    /// 分组用的细线占位项。
+    static func divider() -> ToolbarButton {
+        ToolbarButton(action: .sizeDisplay, sfSymbol: nil, tooltip: "", isDivider: true)
     }
 }

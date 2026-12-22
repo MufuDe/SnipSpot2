@@ -5626,13 +5626,20 @@ class OverlayView: NSView {
             selectedTool: startsInSelectionMoveMode ? nil : currentTool, selectedColor: currentColor,
             beautifyEnabled: beautifyEnabled, beautifyStyleIndex: beautifyStyleIndex,
             hasAnnotations: movableAnnotations, isRecording: isRecording,
-            effectsActive: effectsActive
+            effectsActive: effectsActive, isEditorMode: isEditorMode
         )
         if showBeautifyInOptionsRow {
             for i in bottomButtons.indices {
                 if case .tool = bottomButtons[i].action {
                     bottomButtons[i].isSelected = false
                 } else if case .beautify = bottomButtons[i].action {
+                    bottomButtons[i].isSelected = true
+                }
+            }
+        }
+        if startsInSelectionMoveMode {
+            for i in bottomButtons.indices {
+                if case .moveSelection = bottomButtons[i].action {
                     bottomButtons[i].isSelected = true
                 }
             }
@@ -5664,7 +5671,7 @@ class OverlayView: NSView {
         }
 
         // Update existing buttons if count matches, rebuild only if structure changed
-        if bottomStripView?.buttonViews.count == bottomButtons.count && bottomStripView?.buttonViews.count ?? 0 > 0 {
+        if bottomStripView?.itemViews.count == bottomButtons.count && bottomStripView?.itemViews.count ?? 0 > 0 {
             bottomStripView?.updateState(from: bottomButtons)
         } else {
             bottomStripView?.setButtons(bottomButtons)
@@ -5676,7 +5683,7 @@ class OverlayView: NSView {
                 self?.handleToolbarButtonHover(action, hovered: hovered, strip: self?.bottomStripView)
             }
         }
-        if rightStripView?.buttonViews.count == rightButtons.count && rightStripView?.buttonViews.count ?? 0 > 0 {
+        if rightStripView?.itemViews.count == rightButtons.count && rightStripView?.itemViews.count ?? 0 > 0 {
             rightStripView?.updateState(from: rightButtons)
         } else {
             rightStripView?.setButtons(rightButtons)
@@ -5726,7 +5733,9 @@ class OverlayView: NSView {
         let visible = showToolbars && state == .selected && !isScrollCapturing
         let bottomHasButtons = bottomStrip.buttonViews.count > 0 && !bottomToolbarHiddenBySetting
         bottomStrip.isHidden = !visible || !bottomHasButtons
-        let rightHasButtons = rightStrip.buttonViews.count > 0
+        // 右侧竖排工具条默认收起，由横排的「更多操作」开合；录制模式始终展示。
+        let rightExpanded = ToolbarLayout.rightToolbarVisible || isRecording
+        let rightHasButtons = rightStrip.buttonViews.count > 0 && rightExpanded
         rightStrip.isHidden = !visible || !rightHasButtons
         toolOptionsRowView?.isHidden = !visible || !toolHasOptionsRow || !bottomHasButtons
         guard visible else {
@@ -8785,13 +8794,36 @@ class OverlayView: NSView {
             bottomStripView?.updateState(from: bottomButtons)
             // Schedule button redraw on next run loop iteration so it happens after
             // the overlay's own draw pass (which can paint over button subviews).
-            if idx < (bottomStripView?.buttonViews.count ?? 0) {
-                let buttonView = bottomStripView?.buttonViews[idx]
-                DispatchQueue.main.async {
-                    buttonView?.needsDisplay = true
-                }
+            let buttonView = bottomStripView?.buttonViews.first {
+                if case .color = $0.action { return true } else { return false }
+            }
+            DispatchQueue.main.async {
+                buttonView?.needsDisplay = true
             }
         }
+    }
+
+    /// 弹层的锚点：在两个工具条里找对应按钮；竖排收起时退回「更多操作」。
+    private func toolbarAnchorView(for action: ToolbarButtonAction) -> NSView? {
+        let match: (ToolbarButtonView) -> Bool = { "\($0.action)" == "\(action)" }
+        if let bv = bottomStripView?.buttonViews.first(where: match) { return bv }
+        if let bv = rightStripView?.buttonViews.first(where: match), rightStripView?.isHidden != true {
+            return bv
+        }
+        return bottomStripView?.buttonViews.first {
+            if case .toggleRightToolbar = $0.action { return true }
+            return false
+        }
+    }
+
+    /// 「移动选区」按钮现在在横排工具条上；编辑窗口等情况可能退回竖排。
+    private func moveButtonView() -> ToolbarButtonView? {
+        let match: (ToolbarButtonView) -> Bool = {
+            if case .moveSelection = $0.action { return true }
+            return false
+        }
+        if let bv = bottomStripView?.buttonViews.first(where: match) { return bv }
+        return rightStripView?.buttonViews.first(where: match)
     }
 
     func handleToolbarAction(_ action: ToolbarButtonAction, mousePoint: NSPoint = .zero) {
@@ -8824,15 +8856,16 @@ class OverlayView: NSView {
             showColorPickerPopover(target: .drawColor, anchorView: colorBtn)
         case .sizeDisplay:
             break
+        case .toggleRightToolbar:
+            ToolbarLayout.rightToolbarVisible.toggle()
+            rebuildToolbarLayout()
+            needsDisplay = true
         case .adjustSelection:
             autoAdjustSelection()
         case .moveSelection:
             guard let win = window else { break }
             isToolbarMoveDragActive = true
-            var moveButton = rightStripView?.buttonViews.first {
-                if case .moveSelection = $0.action { return true }
-                return false
-            }
+            var moveButton = moveButtonView()
             setToolbarHoverSuppressed(true)
             clearToolbarHoverState(suppressUntilMouseMoved: true, clearPressed: false)
             // Moving breaks window snap — revert to normal beautify mode
@@ -8842,10 +8875,7 @@ class OverlayView: NSView {
                 snappedWindowImage = nil
                 rebuildToolbarLayout()
                 setToolbarHoverSuppressed(true)
-                moveButton = rightStripView?.buttonViews.first {
-                    if case .moveSelection = $0.action { return true }
-                    return false
-                }
+                moveButton = moveButtonView()
             }
             moveButton?.isPressed = true
             moveButton?.needsDisplay = true
@@ -8932,7 +8962,7 @@ class OverlayView: NSView {
             #endif
         case .share:
             // Show share picker anchored to the share button, then dismiss on selection
-            let shareBtn = rightStripView?.buttonViews.first { if case .share = $0.action { return true }; return false }
+            let shareBtn = toolbarAnchorView(for: .share)
             overlayDelegate?.overlayViewDidRequestShare(anchorView: shareBtn)
         case .pin:
             overlayDelegate?.overlayViewDidRequestPin()
@@ -8947,7 +8977,7 @@ class OverlayView: NSView {
         case .invertColors:
             invertImageColors()
         case .effects:
-            let btn = bottomStripView?.buttonViews.first { if case .effects = $0.action { return true }; return false }
+            let btn = toolbarAnchorView(for: .effects)
             showEffectsPopover(anchorView: btn)
         case .beautify:
             commitTextFieldIfNeeded()

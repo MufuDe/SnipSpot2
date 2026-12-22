@@ -1004,6 +1004,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         HotkeyManager.applyMenuShortcut(for: .togglePins, to: togglePinsItem)
         menu.addItem(togglePinsItem)
 
+        // 贴图阴影的全局开关：单张贴图自己设过的，以单张为准。
+        let pinShadowItem = NSMenuItem(
+            title: L("Pin Shadow"), action: #selector(togglePinShadowGlobal), keyEquivalent: "")
+        pinShadowItem.target = self
+        pinShadowItem.image = NSImage(
+            systemSymbolName: "square.on.square.dashed", accessibilityDescription: nil)
+        pinShadowItem.state = PinWindowController.shadowDefault ? .on : .off
+        menu.addItem(pinShadowItem)
+
         let pauseItem = NSMenuItem(title: L("Pause All Shortcuts"), action: #selector(toggleHotkeysPaused), keyEquivalent: "")
         pauseItem.target = self
         pauseItem.image = NSImage(systemSymbolName: "keyboard.slash", accessibilityDescription: nil)
@@ -1314,6 +1323,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         guard prepareToStartCapture() else { return }
         pendingCaptureAndCopyMode = true
         startCapture(fromMenu: fromMenu)
+    }
+
+    /// 贴图阴影的全局默认值。已有的贴图里，没被单独设置过的跟随这个开关。
+    @objc private func togglePinShadowGlobal() {
+        let on = !PinWindowController.shadowDefault
+        PinWindowController.shadowDefault = on
+        for pin in pinControllers { pin.applyGlobalShadow(on) }
+        rebuildStatusBarMenu()
     }
 
     /// 显示 / 隐藏所有贴图（SnipSpot 的 ⇧F3）。隐藏只 orderOut，贴图和内容都还在。

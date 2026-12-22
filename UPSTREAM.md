@@ -19,6 +19,22 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.4.3 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `ToolbarDefinitions.bottomButtons` | 横排工具条最前面新增一组会话/输出按钮：取消、移动选区、拷贝、保存、固定（贴图），后面跟一条竖分隔线，再排标注工具 |
+| `ToolbarDefinitions.bottomButtons`（尾部） | 新增「更多操作」按钮（`toggleRightToolbar`），前面也有一条竖分隔线；点一下开合右侧竖排工具条 |
+| `ToolbarLayout.rightToolbarVisible` | 竖排工具条的显隐状态，存 `UserDefaults`，**默认收起** |
+| `ToolbarDefinitions.rightToolbarActions` | 竖排顶部只留「在新窗口里编辑」+ 一条横分隔线；底部新增一组「反转颜色 / 调整 / 美化 / 移除背景」，前面同样一条横分隔线（这四项以前挂在横排尾巴上） |
+| `ToolbarButton.isDivider` + `ToolbarStripView.ToolbarDividerView` | 分组分隔条：横排里画竖线、竖排里画横线，占 9pt 槽位，不参与点击；`ToolbarStripView` 用 `itemViews` 统一排布与计数 |
+| `OverlayView.toolbarAnchorView(for:)` | 调整/分享这类弹层原来锚在固定按钮上；竖排收起时退回「更多操作」按钮，弹层不会飘到角落 |
+| `SettingsWindowController` | 「横排工具条动作」分组为空时整段不再显示（否则只剩标题和一个空网格） |
+| `PinWindowController` 右键菜单 | 原来硬编码英文（Copy to Clipboard / Save As... / Close），改成走 `L()`，中文下是「拷贝 / 存储为... / 关闭」 |
+| `PinWindowController` 阴影 | 新增单张阴影开关（右键「显示阴影」），并记成单张覆盖；`pinShadowEnabled` 是全局默认 |
+| `AppDelegate` 状态菜单 | 新增「贴图阴影」全局开关：切换后所有**没被单独设置过**的贴图跟着变，单张设置过的保持自己的选择 |
+| `OverlayWindowController.installPinEdit` | 合成贴图时按贴图当前窗口尺寸拉伸绘制 —— 缩放过（如 133%）的贴图进编辑，看到的就是屏幕上那一版，确认后也不会跳回 1:1 |
+
 ## 0.4.2 追加
 
 | 位置 | 改动 |
