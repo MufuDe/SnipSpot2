@@ -12,7 +12,11 @@ enum PinPlacement: Int, CaseIterable {
 
     static var current: PinPlacement {
         get {
-            PinPlacement(rawValue: UserDefaults.standard.integer(forKey: userDefaultsKey)) ?? .screenCenter
+            // 默认贴回原来的位置（SnipSpot 的手感）；想要居中到设置里改。
+            // 注意不能只靠 integer(forKey:) 判默认值——键不存在时它返回 0，
+            // 正好等于 screenCenter，默认值就永远轮不到。
+            guard UserDefaults.standard.object(forKey: userDefaultsKey) != nil else { return .captureLocation }
+            return PinPlacement(rawValue: UserDefaults.standard.integer(forKey: userDefaultsKey)) ?? .captureLocation
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: userDefaultsKey)
@@ -412,13 +416,14 @@ private class PinView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let path = NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6)
+        // 贴图就是原来那块矩形，不做圆角
+        let path = NSBezierPath(rect: bounds)
         path.addClip()
         image.draw(in: bounds, from: .zero, operation: .copy, fraction: 1.0)
 
         // Subtle border
         NSColor.white.withAlphaComponent(0.3).setStroke()
-        let border = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
+        let border = NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5))
         border.lineWidth = 1
         border.stroke()
     }

@@ -19,6 +19,19 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.4.0 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `OverlayView.applyPaletteColorByDigit` | 数字键 1–9 选调色板颜色：有选中标注改选中的，否则改最后一个标注，画布空着只影响下一笔；改标注前打快照进撤销栈 |
+| `OverlayView.nudgeStrokeWidth` | `[` / `]` 步进 ±1pt（1–30），选中标注时同时改它们；走 `pushPropertyChangeUndo`，可 ⌘Z |
+| 键位判定 | 用物理键码（`[`=33、`]`=30、数字 18/19/20/21/23/22/26/28/25）而不是字符 —— 中文输入法下 `]` 会变成 `】`，字符比较会失效（实测踩到） |
+| `ToolOptionsRowView.refreshStrokeValue` | 键盘调粗细后只刷滑块和「Npt」标签，不重建整行（不抢焦点、不闪） |
+| 冲突规则 | 数字键先让给工具单键；量尺工具的 1/2 横竖预览保留 |
+| `PinWindowController.draw` | 贴图去掉 6pt 圆角：直角裁切 + 直角细边 |
+| `PinPlacement.current` | 默认值从「屏幕中心」改为「原截图位置」；注意不能用 `integer(forKey:)` 判默认（键缺失时返回 0 = screenCenter） |
+| zh-Hans / zh-Hant | 补上 0.3.0 三个新菜单项的译文 |
+
 ## 0.3.0 追加
 
 | 位置 | 改动 |

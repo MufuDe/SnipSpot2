@@ -103,6 +103,18 @@ class ToolOptionsRowView: NSView {
         }
     }
 
+    /// 键盘调粗细后，把滑块和数值标签刷到最新值（不重建整行，免得焦点跳走）。
+    func refreshStrokeValue() {
+        guard let ov = overlayView else { return }
+        guard let tool = editingAnnotation?.tool ?? currentTool,
+              let slider = subviews.compactMap({ $0 as? NSSlider }).first(where: { $0.tag == tool.rawValue }),
+              let label = viewWithTag(997) as? NSTextField else { return }
+        let value = editingAnnotation?.strokeWidth ?? ov.activeStrokeWidthForTool(tool)
+        let clamped = min(slider.maxValue, max(slider.minValue, Double(value)))
+        slider.doubleValue = clamped
+        label.stringValue = tool == .loupe ? "\(Int(clamped))" : "\(Int(clamped))pt"
+    }
+
     func clearEditingAnnotation() {
         commitEditingSnapshot()
         editingAnnotation = nil
