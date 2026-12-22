@@ -7,6 +7,9 @@ class ToolOptionsRowView: NSView {
     weak var overlayView: OverlayView?
     /// 参数条开头的颜色方块（重建时重新挂上，颜色变化时刷它的底色）。
     weak var colorSwatchView: OptionsColorSwatchView?
+    /// 取色器参数条上的色块和色值文字
+    weak var samplerSwatch: OptionsColorSwatchView?
+    weak var samplerHexLabel: NSTextField?
     private(set) var currentTool: AnnotationTool?
     /// When set, the options row edits this annotation's properties instead of global tool state.
     private(set) var editingAnnotation: Annotation?
@@ -153,6 +156,14 @@ class ToolOptionsRowView: NSView {
             let totalW = max(curX + padding, 200)
             contentWidth = totalW
             frame.size = NSSize(width: totalW, height: rowHeight)
+            return
+        }
+
+        // ── 取色器：显示刚吸到的色值，加「复制」「存入色板」 ──
+        if tool == .colorSampler {
+            curX = addColorSamplerReadout(at: curX, ov: ov)
+            contentWidth = max(curX + padding, 200)
+            frame.size = NSSize(width: contentWidth, height: rowHeight)
             return
         }
 
@@ -2160,7 +2171,7 @@ extension ToolOptionsRowView {
         swatch.wantsLayer = true
         swatch.layer?.cornerRadius = 5
         swatch.layer?.borderWidth = 1
-        swatch.layer?.borderColor = NSColor.white.withAlphaComponent(0.35).cgColor
+        swatch.layer?.borderColor = NSColor(white: 0.5, alpha: 0.65).cgColor
         swatch.layer?.backgroundColor = ov.currentColor.cgColor
         swatch.onClick = { [weak ov, weak swatch] in
             guard let ov else { return }
@@ -2183,5 +2194,121 @@ extension ToolOptionsRowView {
             curX += dotSize + 3
         }
         return curX + 1
+    }
+}
+
+// MARK: - 取色器参数条
+
+/// 取色器参数条上的小胶囊按钮（复制 / 存入色板）。
+final class OptionsPillButtonView: NSView {
+    var title: String = "" {
+        didSet { label.stringValue = title; needsLayout = true }
+    }
+    var onClick: (() -> Void)?
+    private let label = NSTextField(labelWithString: "")
+
+    init(title: String) {
+        super.init(frame: .zero)
+        self.title = title
+        wantsLayer = true
+        layer?.cornerRadius = 5
+        layer?.backgroundColor = NSColor.white.withAlphaComponent(0.1).cgColor
+        label.stringValue = title
+        label.font = NSFont.systemFont(ofSize: 11, weight: .medium)
+        label.textColor = .white
+        label.alignment = .center
+        addSubview(label)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        let size = (title as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .medium)])
+        label.frame = NSRect(
+            x: 0, y: (bounds.height - size.height) / 2, width: bounds.width, height: size.height)
+    }
+
+    /// 按文字长度算宽度，右侧留一点内边距。
+    static func width(for title: String) -> CGFloat {
+        let size = (title as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .medium)])
+        return ceil(size.width) + 20
+    }
+
+    override func mouseDown(with event: NSEvent) { onClick?() }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+}
+
+extension ToolOptionsRowView {
+    static func hexString(for color: NSColor) -> String {
+        guard let rgb = color.usingColorSpace(.sRGB) else { return "#000000" }
+        return String(
+            format: "#%02X%02X%02X",
+            Int((rgb.redComponent * 255).rounded()),
+            Int((rgb.greenComponent * 255).rounded()),
+            Int((rgb.blueComponent * 255).rounded()))
+    }
+
+    fileprivate func addColorSamplerReadout(at x: CGFloat, ov: OverlayView) -> CGFloat {
+        var curX = x
+        let swatchSize: CGFloat = 20
+        let swatch = OptionsColorSwatchView(frame: NSRect(
+            x: curX, y: (34 - swatchSize) / 2, width: swatchSize, height: swatchSize))
+        swatch.wantsLayer = true
+        swatch.layer?.cornerRadius = 5
+        swatch.layer?.borderWidth = 1
+        swatch.layer?.borderColor = NSColor(white: 0.5, alpha: 0.65).cgColor
+        let shown = ov.lastSampledColor ?? ov.currentColor
+        swatch.layer?.backgroundColor = shown.cgColor
+        swatch.onClick = { [weak ov, weak swatch] in
+            guard let ov else { return }
+            ov.showColorPickerPopover(target: .drawColor, anchorView: swatch)
+        }
+        addSubview(swatch)
+        samplerSwatch = swatch
+        curX += swatchSize + 6
+
+        let hexLabel = NSTextField(labelWithString: ov.lastSampledHex ?? Self.hexString(for: ov.currentColor))
+        hexLabel.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .medium)
+        hexLabel.textColor = .white
+        hexLabel.frame = NSRect(x: curX, y: (34 - 16) / 2, width: 68, height: 16)
+        addSubview(hexLabel)
+        samplerHexLabel = hexLabel
+        curX += 68 + 8
+        curX = addSeparator(at: curX)
+
+        let copyTitle = L("Copy")
+        let copyBtn = OptionsPillButtonView(title: copyTitle)
+        copyBtn.frame = NSRect(
+            x: curX, y: (34 - 22) / 2, width: OptionsPillButtonView.width(for: copyTitle), height: 22)
+        copyBtn.onClick = { [weak ov] in ov?.copySampledHexToPasteboard() }
+        addSubview(copyBtn)
+        curX += copyBtn.frame.width + 6
+
+        let saveTitle = L("Save to Palette")
+        let saveBtn = OptionsPillButtonView(title: saveTitle)
+        saveBtn.frame = NSRect(
+            x: curX, y: (34 - 22) / 2, width: OptionsPillButtonView.width(for: saveTitle), height: 22)
+        saveBtn.onClick = { [weak ov] in ov?.stashSampledColorToPalette() }
+        addSubview(saveBtn)
+        curX += saveBtn.frame.width + 8
+
+        let hint = NSTextField(labelWithString: L("Drag to sample · Right-click copies"))
+        hint.font = NSFont.systemFont(ofSize: 10, weight: .regular)
+        hint.textColor = NSColor.white.withAlphaComponent(0.45)
+        let hintWidth = (hint.stringValue as NSString).size(withAttributes: [.font: hint.font as Any]).width
+        hint.frame = NSRect(x: curX, y: (34 - 14) / 2, width: ceil(hintWidth) + 2, height: 14)
+        addSubview(hint)
+        curX += hint.frame.width
+        return curX
+    }
+
+    /// 取到新颜色后刷色块和色值文字（不重建整行）。
+    func updateSamplerReadout() {
+        guard let ov = overlayView else { return }
+        let shown = ov.lastSampledColor ?? ov.currentColor
+        samplerSwatch?.layer?.backgroundColor = shown.cgColor
+        samplerHexLabel?.stringValue = ov.lastSampledHex ?? Self.hexString(for: shown)
     }
 }

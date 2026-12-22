@@ -706,6 +706,9 @@ class OverlayView: NSView {
     var drawingCursorPoint: NSPoint = .zero
     private var smartMarkerLineHeight: CGFloat?  // detected text line height at cursor (smart marker)
     private var colorSamplerPoint: NSPoint = .zero  // canvas space, for color picker tool
+    /// 最近一次取色器吸到的颜色，参数条上显示它（没吸过就是空）。
+    private(set) var lastSampledColor: NSColor?
+    private(set) var lastSampledHex: String?
     private var colorSamplerBitmap: NSBitmapImageRep?  // cached bitmap for fast pixel sampling
     // Auto-measure preview (live while holding 1 or 2 key)
     private var autoMeasurePreview: Annotation?  // temporary, drawn but not in annotations[]
@@ -3700,7 +3703,7 @@ class OverlayView: NSView {
         }
         switch currentTool {
         case .pencil, .line, .arrow, .rectangle, .ellipse, .marker, .number, .loupe, .measure,
-            .pixelate, .stamp, .highlight:
+            .pixelate, .stamp, .highlight, .colorSampler:
             return true
         case .text:
             return true
@@ -3743,6 +3746,52 @@ class OverlayView: NSView {
     // MARK: - Color Sampler Preview
 
     /// Sample the visible canvas color at `canvasPoint` and draw a live preview.
+    /// 取色器取色：左键点一下、或按住拖动连续取色都走这里。
+    /// silent = true 时（拖动过程中）不弹「已设为 XX」的提示，免得一直刷。
+    @discardableResult
+    func applyColorSampler(at canvasPoint: NSPoint, silent: Bool = false) -> Bool {
+        guard let result = sampleCanvasColor(at: canvasPoint) else { return false }
+        lastSampledColor = result.color
+        lastSampledHex = result.hex
+        currentColor = result.color
+        currentColorOpacity = 1.0
+        OverlayView.lastUsedOpacity = 1.0
+        UserDefaults.standard.set(1.0, forKey: "lastUsedColorOpacity")
+        // Also save to selected custom slot
+        if !silent, selectedColorSlot >= 0 && selectedColorSlot < customColors.count {
+            customColors[selectedColorSlot] = result.color.withAlphaComponent(1.0)
+            saveCustomColors()
+            // Advance to next slot for rapid collection
+            let nextSlot = selectedColorSlot + 1
+            if nextSlot < customColors.count { selectedColorSlot = nextSlot }
+        }
+        if !silent { showOverlayError(String(format: L("Set color %@"), result.hex)) }
+        toolOptionsRowView?.updateSamplerReadout()
+        needsDisplay = true
+        return true
+    }
+
+    /// 参数条上「复制」按钮：把最近吸到的色值（没有就用当前色）写进剪贴板。
+    func copySampledHexToPasteboard() {
+        let hex = lastSampledHex ?? ToolOptionsRowView.hexString(for: currentColor)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(hex, forType: .string)
+        showOverlayError(String(format: L("Copied %@"), hex))
+    }
+
+    /// 参数条上「存入色板」：把最近吸到的颜色塞进自定义色板的第一个空位。
+    func stashSampledColorToPalette() {
+        let color = (lastSampledColor ?? currentColor).withAlphaComponent(1.0)
+        if let empty = customColors.firstIndex(where: { $0 == nil }) {
+            customColors[empty] = color
+        } else {
+            customColors[0] = color
+        }
+        saveCustomColors()
+        toolOptionsRowView?.updateSamplerReadout()
+        showOverlayError(L("Saved to palette"))
+    }
+
     private func drawColorSamplerPreview(at canvasPoint: NSPoint) {
         guard let result = sampleCanvasColor(at: canvasPoint) else { return }
         let sampledColor = result.color
@@ -6445,6 +6494,14 @@ class OverlayView: NSView {
         if let pending = pendingDoubleClickCopy {
             guard hypot(point.x - pending.point.x, point.y - pending.point.y) > 3 else { return }
             convertPendingDoubleClickToDrag(pending)
+        }
+
+        // 取色器：按住拖动 = 连续取色，跟着画面走，松开就是最后一次的颜色
+        if state == .selected, currentTool == .colorSampler, !startsInSelectionMoveMode,
+           event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+        {
+            applyColorSampler(at: viewToCanvas(point), silent: true)
+            return
         }
 
         // Cancel long-press timer if the user moved more than 3px (they're drawing, not selecting)
@@ -9396,22 +9453,7 @@ class OverlayView: NSView {
         // Color sampler: click sets the current drawing color, no annotation created.
         // Note: point is already in canvas space (converted by caller).
         if currentTool == .colorSampler {
-            if let result = sampleCanvasColor(at: point) {
-                currentColor = result.color
-                currentColorOpacity = 1.0
-                OverlayView.lastUsedOpacity = 1.0
-                UserDefaults.standard.set(1.0, forKey: "lastUsedColorOpacity")
-                // Also save to selected custom slot
-                if selectedColorSlot >= 0 && selectedColorSlot < customColors.count {
-                    customColors[selectedColorSlot] = result.color.withAlphaComponent(1.0)
-                    saveCustomColors()
-                    // Advance to next slot for rapid collection
-                    let nextSlot = selectedColorSlot + 1
-                    if nextSlot < customColors.count { selectedColorSlot = nextSlot }
-                }
-                showOverlayError(String(format: L("Set color %@"), result.hex))
-                needsDisplay = true
-            }
+            applyColorSampler(at: point)
             return
         }
 
@@ -11139,6 +11181,8 @@ class OverlayView: NSView {
         loupeCursorPoint = .zero
         colorSamplerPoint = .zero
         colorSamplerBitmap = nil
+        lastSampledColor = nil
+        lastSampledHex = nil
         overlayErrorTimer?.invalidate()
         overlayErrorTimer = nil
         overlayErrorMessage = nil

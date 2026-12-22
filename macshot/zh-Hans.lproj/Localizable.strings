@@ -938,3 +938,6 @@
 "Show Shadow" = "显示阴影";
 "Pin Shadow" = "贴图阴影";
 "More Actions" = "更多操作";
+"Save to Palette" = "存入色板";
+"Drag to sample · Right-click copies" = "按住拖动取色 · 右键复制";
+"Saved to palette" = "已存入色板";

@@ -19,6 +19,16 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.4.5 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `OverlayView.toolHasOptionsRow` | 取色器（`.colorSampler`）也有了参数条 —— 以前它是唯一吸了色没地方看的工具 |
+| `OverlayView.applyColorSampler` | 取色逻辑从 `mouseDown` 里抽成方法，加 `silent`：拖动过程中不弹「已设为 XX」提示，只刷参数条；同时记 `lastSampledColor/Hex` |
+| `OverlayView.mouseDragged` | 取色器按住拖动 = 连续取色（带修饰键时仍走原来的拖选/拖动逻辑） |
+| `ToolOptionsRowView.addColorSamplerReadout` | 取色器参数条：色块 + Hex + 「拷贝」「存入色板」+ 操作提示；`updateSamplerReadout()` 原地刷新不走重建 |
+| `OverlayView.copySampledHexToPasteboard` / `stashSampledColorToPalette` | 复制色值到剪贴板 / 存进自定义色板第一个空位（满了覆盖第 1 格） |
+
 ## 0.4.4 追加
 
 | 位置 | 改动 |
