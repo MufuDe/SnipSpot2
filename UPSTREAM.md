@@ -19,6 +19,18 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.4.8 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `tools/build.sh` | **签名身份修正**：原来写的 `"SnipSpot Local Signing"` 本机不存在，`codesign` 静默失败 → 产物全是 ad-hoc 签名，cdhash 每次编译都变，TCC 授权随之失效（「权限给了却截不了图」的真凶）。改为本机唯一的 `"IceLite Local Signing"` 后 designated requirement 落在证书上，跨构建稳定 |
+| `macshot/AppDelegate.swift` | 状态栏菜单新增「翻译」（受 `showTranslateInMenu` 控制）；`registerAll` 传入取色器回调 |
+| `macshot/UI/Windows/SettingsWindowController.swift` | 捕获页新增「在菜单里显示翻译」勾选，切换即时重建菜单 |
+| `macshot/Services/HotkeyManager.swift` | 新增取色器快捷键槽位，默认 ⌃⌥C |
+| `macshot/Services/TranslationService.swift` | 翻译改三端点链式兜底（clients5 → gtx → MyMemory）并记住可用端点，避开 gtx 在 app 内稳定 429；目标语言改为跟随系统语言 |
+| `macshot/UI/Toolbar/ToolOptionsRowView.swift` | 取色器参数条的色值改成可点击输入框 `OptionsHexField`，手打 `#RRGGBB` 回车即设为当前色；编辑期间暂停悬停回写 |
+| `macshot/UI/Overlay/OverlayView.swift` | 新增 `applyHexColorFromOptionsRow(_:)`：解析手打色值 → 设当前色；有选中标注改选中，否则改最后一笔（可撤销） |
+
 ## 0.4.7 追加
 
 | 位置 | 改动 |

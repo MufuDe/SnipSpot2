@@ -35,7 +35,14 @@ enum TranslationService {
     // MARK: - Target language
 
     static var targetLanguage: String {
-        get { UserDefaults.standard.string(forKey: "translateTargetLang") ?? "en" }
+        get {
+            if let saved = UserDefaults.standard.string(forKey: "translateTargetLang"), !saved.isEmpty {
+                return saved
+            }
+            // 没设置过就跟着系统语言走：中文系统默认翻成简体中文，别默认成英文
+            let systemLang = Locale.preferredLanguages.first ?? "en"
+            return systemLang.hasPrefix("zh") ? "zh-CN" : "en"
+        }
         set { UserDefaults.standard.set(newValue, forKey: "translateTargetLang") }
     }
 
@@ -205,40 +212,137 @@ enum TranslationService {
         targetLang: String,
         completion: @escaping (Result<String, Error>) -> Void
     ) {
-        var components = URLComponents(string: "https://translate.googleapis.com/translate_a/single")!
-        components.queryItems = [
-            URLQueryItem(name: "client", value: "gtx"),
-            URLQueryItem(name: "sl",     value: "auto"),
-            URLQueryItem(name: "tl",     value: targetLang),
-            URLQueryItem(name: "dt",     value: "t"),
-            URLQueryItem(name: "q",      value: text),
+        // 三个端点依次兜底：官方 gtx 端点经常 429（实测直接回 HTML「Sorry...」），
+        // 先走 dict-chrome-ex（更轻、不容易被限流），再退 gtx，最后退 MyMemory。
+        // 记住上次成功的那个，下次直接用它，别每次都先撞一遍失败端点。
+        let attempts: [(host: String, path: String, extra: [URLQueryItem], name: String)] = [
+            ("clients5.google.com", "/translate_a/t",
+             [URLQueryItem(name: "client", value: "dict-chrome-ex")], "clients5"),
+            ("translate.googleapis.com", "/translate_a/single",
+             [URLQueryItem(name: "client", value: "gtx"), URLQueryItem(name: "dt", value: "t")], "gtx"),
+        ]
+        let ordered = attempts.filter { $0.name == Self.preferredGoogleEndpoint }
+            + attempts.filter { $0.name != Self.preferredGoogleEndpoint }
+
+        func attemptGoogle(_ index: Int, firstError: Error?) {
+            guard index < ordered.count else {
+                requestMyMemory(text: text, targetLang: targetLang) { result in
+                    switch result {
+                    case .success:
+                        Self.preferredGoogleEndpoint = "mymemory"
+                        completion(result)
+                    case .failure:
+                        completion(firstError.map { .failure($0) } ?? result)
+                    }
+                }
+                return
+            }
+            let attempt = ordered[index]
+            requestGoogleEndpoint(
+                host: attempt.host, path: attempt.path, extra: attempt.extra,
+                text: text, targetLang: targetLang
+            ) { result in
+                switch result {
+                case .success:
+                    Self.preferredGoogleEndpoint = attempt.name
+                    completion(result)
+                case .failure(let error):
+                    attemptGoogle(index + 1, firstError: firstError ?? error)
+                }
+            }
+        }
+        if Self.preferredGoogleEndpoint == "mymemory" {
+            requestMyMemory(text: text, targetLang: targetLang) { result in
+                if case .success = result { completion(result); return }
+                attemptGoogle(0, firstError: nil)
+            }
+            return
+        }
+        attemptGoogle(0, firstError: nil)
+    }
+
+    /// 上次成功的翻译端点（进程内记忆，省掉每次都先撞 429）。
+    private static var preferredGoogleEndpoint = "clients5"
+
+    /// Google 的两种返回结构：`[[["译文","原文",...]],...]` 和 `[["译文","源语言"]]`。
+    private static func requestGoogleEndpoint(
+        host: String,
+        path: String,
+        extra: [URLQueryItem],
+        text: String,
+        targetLang: String,
+        completion: @escaping (Result<String, Error>) -> Void
+    ) {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = host
+        components.path = path
+        components.queryItems = extra + [
+            URLQueryItem(name: "sl", value: "auto"),
+            URLQueryItem(name: "tl", value: targetLang),
+            URLQueryItem(name: "q", value: text),
         ]
         guard let url = components.url else {
             completion(.failure(TranslationError.badURL))
             return
         }
-
         var request = URLRequest(url: url)
         request.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 10
-
         URLSession.shared.dataTask(with: request) { data, response, error in
-            if let error = error {
-                completion(.failure(error))
-                return
-            }
-            guard let data = data else {
-                completion(.failure(TranslationError.noData))
-                return
-            }
-            guard let json = try? JSONSerialization.jsonObject(with: data) as? [Any],
-                  let outer = json.first as? [[Any]] else {
+            if let error { completion(.failure(error)); return }
+            guard let data else { completion(.failure(TranslationError.noData)); return }
+            let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+            guard status == 200,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [Any] else {
+                let head = String(data: data.prefix(120), encoding: .utf8) ?? "<binary>"
+                NSLog("SnipSpotTranslate: %@ status=%d head=%@", host, status, head)
                 completion(.failure(TranslationError.parseError))
                 return
             }
-            let translated = outer.compactMap { $0.first as? String }.joined()
+            var pieces: [String] = []
+            if let outer = json.first as? [[Any]] {
+                pieces = outer.compactMap { $0.first as? String }
+            } else if let flat = json as? [[Any]] {
+                pieces = flat.compactMap { $0.first as? String }
+            }
+            let translated = pieces.joined()
             guard !translated.isEmpty else {
                 completion(.failure(TranslationError.emptyResult))
+                return
+            }
+            completion(.success(translated))
+        }.resume()
+    }
+
+    /// MyMemory 免费接口：国内可达，作为最后兜底。
+    private static func requestMyMemory(
+        text: String,
+        targetLang: String,
+        completion: @escaping (Result<String, Error>) -> Void
+    ) {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        let source = recognizer.dominantLanguage?.rawValue ?? "en"
+        var components = URLComponents(string: "https://api.mymemory.translated.net/get")!
+        components.queryItems = [
+            URLQueryItem(name: "q", value: text),
+            URLQueryItem(name: "langpair", value: "\(source)|\(targetLang)"),
+        ]
+        guard let url = components.url else {
+            completion(.failure(TranslationError.badURL))
+            return
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 10
+        URLSession.shared.dataTask(with: request) { data, _, error in
+            if let error { completion(.failure(error)); return }
+            guard let data,
+                  let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let responseData = root["responseData"] as? [String: Any],
+                  let translated = responseData["translatedText"] as? String,
+                  !translated.isEmpty else {
+                completion(.failure(TranslationError.parseError))
                 return
             }
             completion(.success(translated))
