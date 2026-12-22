@@ -971,3 +971,10 @@
 "Copy both" = "複製雙語";
 
 "Both, one line" = "雙語連排";
+
+// 0.5.2 改字面板
+"Edit text" = "改字";
+"Edit translation" = "修改譯文";
+"Original: " = "原文：";
+"Done" = "確定";
+"Cancel" = "取消";

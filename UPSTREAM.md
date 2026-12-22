@@ -19,6 +19,14 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.5.2 追加
+
+| 文件 | 改动 |
+| --- | --- |
+| `macshot/UI/Overlay/TranslateEditSheet.swift`（新增） | 改字面板：标题 + 原文预览 + NSTextView + 取消/确定；Esc 放弃、Cmd+Return 提交 |
+| `macshot/UI/Overlay/TranslateActionBar.swift` | 新增 `onEdit` 与「改字」按钮，排在「只看原文」后面 |
+| `macshot/UI/Overlay/OverlayView.swift` | `showTranslateEditSheet()` / `closeTranslateEditSheet()` / `commitTranslateEdit()`；面板注册为 chrome，且 **hitTest 必须排在操作条之前**（面板会压在条上）；改字后只替换「译文」段，原文段保留 |
+
 ## 0.5.1 追加
 
 | 文件 | 改动 |

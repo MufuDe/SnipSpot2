@@ -14,9 +14,11 @@ final class TranslateActionBar: NSView {
     var onHoldOriginal: ((Bool) -> Void)?   // true = 按下，false = 松开
     var onToggleOriginal: (() -> Void)?
     var onCopy: ((CopyKind) -> Void)?
+    var onEdit: (() -> Void)?
 
     private let holdButton = PressHoldButton()
     private let toggleButton = NSButton()
+    private let editButton = NSButton()
     private let copyButtons: [(button: NSButton, kind: CopyKind)] = {
         let specs: [(String, CopyKind)] = [
             (L("Copy translation"), .translation),
@@ -48,15 +50,20 @@ final class TranslateActionBar: NSView {
         toggleButton.target = self
         toggleButton.action = #selector(toggleTapped)
 
+        editButton.title = L("Edit text")
+        editButton.target = self
+        editButton.action = #selector(editTapped)
+
         addSubview(holdButton)
         addSubview(toggleButton)
+        addSubview(editButton)
         for (b, kind) in copyButtons {
             b.target = self
             b.action = #selector(copyTapped(_:))
             b.tag = tagFor(kind)
             addSubview(b)
         }
-        for b in ([holdButton, toggleButton] + copyButtons.map { $0.button }) {
+        for b in ([holdButton, toggleButton, editButton] + copyButtons.map { $0.button }) {
             style(b)
         }
         // 两组之间的竖线
@@ -136,6 +143,8 @@ final class TranslateActionBar: NSView {
         place(holdButton, width: textWidth(holdButton) + 4)
         x += 6
         place(toggleButton, width: textWidth(toggleButton) + 4)
+        x += 6
+        place(editButton, width: textWidth(editButton) + 4)
         x += 9
         separatorViews[0].frame = NSRect(x: x, y: 8, width: 1, height: h - 16)
         x += 9
@@ -161,6 +170,7 @@ final class TranslateActionBar: NSView {
         var w: CGFloat = 10
         w += textWidth(holdButton.attributedTitle.string) + 6
         w += textWidth(toggleButton.attributedTitle.string)
+        w += 6 + textWidth(editButton.attributedTitle.string)
         w += 9 + 1 + 9
         for (btn, _) in copyButtons {
             w += textWidth(btn.attributedTitle.string) + 4
@@ -172,6 +182,8 @@ final class TranslateActionBar: NSView {
     @objc private func toggleTapped() { onToggleOriginal?() }
 
     @objc private func copyTapped(_ sender: NSButton) { onCopy?(kindFor(sender.tag)) }
+
+    @objc private func editTapped() { onEdit?() }
 }
 
 /// 按住生效、松开还原的按钮。

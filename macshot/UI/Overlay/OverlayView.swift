@@ -1703,6 +1703,10 @@ class OverlayView: NSView {
             if let row = toolOptionsRowView, !row.isHidden, row.frame.contains(localPoint) {
                 return row.hitTest(convert(point, to: row.superview))
             }
+            // 改字面板可能压在操作条上，必须先判它
+            if let sheet = translateEditSheet, !sheet.isHidden, sheet.frame.contains(localPoint) {
+                return sheet.hitTest(convert(point, to: sheet.superview))
+            }
             // 翻译操作条贴在选区外面，得单独放行，否则点击会被当成「重开选区」
             if let bar = translateActionBar, !bar.isHidden, bar.frame.contains(localPoint) {
                 return bar.hitTest(convert(point, to: bar.superview))
@@ -1741,6 +1745,8 @@ class OverlayView: NSView {
 
     private func isOverlayChromeRoot(_ view: NSView) -> Bool {
         if let bar = translateActionBar, view === bar { return true }
+        if let sheet = translateEditSheet, view === sheet { return true }
+        if isTranslateSheetVisible, let sheet = translateEditSheet, view.isDescendant(of: sheet) { return true }
         if let bottomStripView, view === bottomStripView { return true }
         if let rightStripView, view === rightStripView { return true }
         if let toolOptionsRowView, view === toolOptionsRowView { return true }
@@ -1767,6 +1773,7 @@ class OverlayView: NSView {
                optionsRowRect.contains(point) { return true }
         }
         if let bar = translateActionBar, !bar.isHidden, bar.frame.contains(point) { return true }
+        if let sheet = translateEditSheet, !sheet.isHidden, sheet.frame.contains(point) { return true }
         if updateCursorForChrome(at: point) { return true }
         if resolutionBoxRect != .zero && resolutionBoxRect.contains(point) { return true }
         if preSelectionPresetButton?.isHidden == false && preSelectionPresetButtonRect.contains(point) {
@@ -5875,6 +5882,11 @@ class OverlayView: NSView {
     var translateStash: [Annotation] = []
     private var translateRestoreAfterHold = false
 
+    /// 「改字」面板 + 正在改的那条译注
+    private var translateEditSheet: TranslateEditSheet?
+    private var translateEditTarget: Annotation?
+    private var isTranslateSheetVisible: Bool { translateEditSheet?.isHidden == false }
+
     /// 翻译完成后把操作条贴在选区下方；显示/隐藏两种状态都走这里。
     func showTranslateActionBar() {
         guard annotations.contains(where: { $0.tool == .translateOverlay }) else {
@@ -5901,6 +5913,9 @@ class OverlayView: NSView {
             }
             bar.onCopy = { [weak self] kind in
                 self?.copyTranslatedText(kind)
+            }
+            bar.onEdit = { [weak self] in
+                self?.showTranslateEditSheet()
             }
             addSubview(bar)
             translateActionBar = bar
@@ -5987,6 +6002,64 @@ class OverlayView: NSView {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
+    }
+
+    // MARK: - 改字面板
+
+    /// 操作条上的「改字」：选中的译注优先，没选就取最上面那条。
+    func showTranslateEditSheet() {
+        let all = annotations + translateStash
+        let visibleTranslate = annotations.filter { $0.tool == .translateOverlay }
+        let target = (selectedAnnotation?.tool == .translateOverlay ? selectedAnnotation : nil)
+            ?? visibleTranslate.first
+            ?? translateStash.first(where: { $0.tool == .translateOverlay })
+        guard let ann = target, all.contains(where: { $0 === ann }) else { return }
+
+        let parts = (ann.text ?? "").components(separatedBy: TranslationService.originalSeparator)
+        let sheet: TranslateEditSheet
+        if let existing = translateEditSheet {
+            sheet = existing
+        } else {
+            sheet = TranslateEditSheet()
+            sheet.onCommit = { [weak self] text in self?.commitTranslateEdit(text) }
+            sheet.onCancel = { [weak self] in self?.closeTranslateEditSheet() }
+            addSubview(sheet)
+            translateEditSheet = sheet
+        }
+        sheet.configure(original: parts.count > 1 ? parts[1] : "", translation: parts.first ?? "")
+        sheet.isHidden = false
+        let size = sheet.preferredSize
+        var origin = NSPoint(x: selectionRect.midX - size.width / 2,
+                             y: selectionRect.midY - size.height / 2)
+        origin.x = max(8, min(origin.x, bounds.width - size.width - 8))
+        origin.y = max(8, min(origin.y, bounds.height - size.height - 8))
+        sheet.frame = NSRect(origin: origin, size: size)
+        sheet.needsLayout = true
+        translateEditTarget = ann
+        window?.makeKeyAndOrderFront(nil)
+        sheet.focus()
+        needsDisplay = true
+    }
+
+    func closeTranslateEditSheet() {
+        translateEditSheet?.isHidden = true
+        translateEditTarget = nil
+        window?.makeFirstResponder(self)
+        needsDisplay = true
+    }
+
+    private func commitTranslateEdit(_ text: String) {
+        defer { closeTranslateEditSheet() }
+        guard let ann = translateEditTarget else { return }
+        let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else { return }
+        let parts = (ann.text ?? "").components(separatedBy: TranslationService.originalSeparator)
+        let original = parts.count > 1 ? parts[1] : ""
+        ann.text = original.isEmpty
+            ? cleaned
+            : cleaned + TranslationService.originalSeparator + original
+        cachedCompositedImage = nil
+        needsDisplay = true
     }
 
     private func repositionToolbars() {
@@ -6449,6 +6522,13 @@ class OverlayView: NSView {
         }
 
         // Note: toolbar strips and options row are routed by hitTest() — they never reach here
+        if let sheet = translateEditSheet, !sheet.isHidden {
+            if sheet.frame.contains(point) {
+                return   // 改字面板自己处理点击
+            }
+            closeTranslateEditSheet()   // 点面板外面＝放弃修改
+            return
+        }
         if let bar = translateActionBar, !bar.isHidden, bar.frame.contains(point) {
             return   // 翻译操作条自己处理点击，别在这里开始新选区
         }
@@ -10216,6 +10296,10 @@ class OverlayView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
+        if isTranslateSheetVisible, event.keyCode == 53 {   // Esc 只关改字面板
+            closeTranslateEditSheet()
+            return
+        }
         if isRecognizingText {
             if event.keyCode == 53 {  // Escape abandons the OCR run
                 overlayDelegate?.overlayViewDidCancel()
@@ -11427,6 +11511,7 @@ class OverlayView: NSView {
         autoTranslateOverlayLang = nil
         translateSessionHidesToolbars = false
         translateStash.removeAll()
+        closeTranslateEditSheet()
         translateActionBar?.removeFromSuperview()
         translateActionBar = nil
         autoQuickSaveMode = false
