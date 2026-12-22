@@ -19,6 +19,15 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.5.3 追加
+
+| 文件 | 改动 |
+| --- | --- |
+| `macshot/Services/TranslateBlockLayout.swift`（新增） | 译注块排版：宽度按单行文字量撑开（封顶视图宽），高度按换行后的实际需求，撑高的块把下面顺延；顶边不动 |
+| `macshot/UI/Overlay/OverlayView+Popovers.swift` | 翻译完成后 `TranslateBlockLayout.fit(anns, maxWidth: bounds.width - 12)` |
+| `macshot/UI/Overlay/OverlayView.swift` | 改字提交后同样重排（字数变了块跟着长大）；新增 `translateMachineText` 记录机器译文与 `restoreTranslateEdit()` |
+| `macshot/UI/Overlay/TranslateEditSheet.swift` | 左下角「复原」按钮（已是机器译文时置灰），点击＝写回机器译文并关闭 |
+
 ## 0.5.2 追加
 
 | 文件 | 改动 |
