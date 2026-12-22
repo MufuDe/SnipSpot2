@@ -174,6 +174,41 @@ class ColorPickerView: NSView, NSTextFieldDelegate {
         layoutHexField()
     }
 
+    // MARK: - Preset digit badges
+
+    /// 色块右下角的小数字，告诉用户「主键盘按几能选到这个色」。
+    /// 底色按色块自己的明度反着来（深色块配亮牌子、浅色块配暗牌子），
+    /// 再叠一圈反差描边，所以白、黄、黑这些极端色块上数字也不糊。
+    private func drawPresetDigitBadge(_ digit: Int, in swatch: NSRect, swatchColor: NSColor) {
+        let d: CGFloat = 9
+        let badge = NSRect(x: swatch.maxX - d - 1, y: swatch.minY + 1, width: d, height: d)
+
+        let rgb = swatchColor.usingColorSpace(.sRGB) ?? .black
+        // Rec. 709 相对亮度，0（黑）…1（白）
+        let lum = 0.2126 * rgb.redComponent + 0.7152 * rgb.greenComponent + 0.0722 * rgb.blueComponent
+        let darkSwatch = lum < 0.55
+        let badgeFill = darkSwatch ? NSColor(white: 1, alpha: 0.92) : NSColor(white: 0.08, alpha: 0.85)
+        let digitColor = darkSwatch ? NSColor(white: 0.08, alpha: 1) : NSColor(white: 1, alpha: 1)
+
+        badgeFill.setFill()
+        NSBezierPath(ovalIn: badge).fill()
+
+        let path = NSBezierPath(ovalIn: badge.insetBy(dx: 0.5, dy: 0.5))
+        path.lineWidth = 0.5
+        (darkSwatch ? NSColor(white: 0, alpha: 0.35) : NSColor(white: 1, alpha: 0.45)).setStroke()
+        path.stroke()
+
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 6.5, weight: .bold),
+            .foregroundColor: digitColor,
+        ]
+        let text = "\(digit)" as NSString
+        let size = text.size(withAttributes: attrs)
+        text.draw(at: NSPoint(x: badge.midX - size.width / 2,
+                              y: badge.midY - size.height / 2 + 0.5),
+                  withAttributes: attrs)
+    }
+
     // MARK: - Drawing
 
     override func draw(_ dirtyRect: NSRect) {
@@ -200,6 +235,11 @@ class ColorPickerView: NSView, NSTextFieldDelegate {
                     let border = NSBezierPath(roundedRect: r.insetBy(dx: -1, dy: -1), xRadius: 5, yRadius: 5)
                     border.lineWidth = 2
                     border.stroke()
+                }
+
+                // 数字角标：前 9 个色块标出 1–9，对应截图时直接按主键盘数字选色。
+                if i < 9 {
+                    drawPresetDigitBadge(i + 1, in: r, swatchColor: color)
                 }
             }
             cursorY -= CGFloat(presetRows) * (swatchSize + padding)

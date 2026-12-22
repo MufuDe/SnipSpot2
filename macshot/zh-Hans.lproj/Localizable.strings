@@ -283,7 +283,7 @@
 "Save action:" = "保存操作:";
 "Save to default folder" = "保存到默认文件夹";
 "Ask where to save" = "询问保存位置";
-"Disable shadow outside selection" = "禁用选区外的阴影";
+"Disable shadow outside selection" = "选区外不压暗（直接露出桌面）";
 "Show shortcuts in tooltips" = "在工具提示中显示快捷键";
 "OCR Capture:" = "OCR 捕获:";
 "OCR & QR Capture:" = "OCR & QR 捕获:";
