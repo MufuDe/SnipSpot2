@@ -945,3 +945,15 @@
 "Click to copy · Esc to cancel" = "點一下複製 · Esc 退出";
 "Show Translate in the menu" = "在選單裡顯示翻譯";
 "Click to type a hex color" = "點一下輸入色值";
+
+"Auto detect translate direction (Chinese → English / English → Chinese)" = "自動判斷翻譯方向（中 → 英 / 英 → 中）";
+
+"Tight" = "貼合";
+
+"Normal" = "普通";
+
+"Roomy" = "寬鬆";
+
+"Translation density:" = "譯文密度：";
+
+"Keep original text in small print under the translation" = "譯文下方用小字保留原文";

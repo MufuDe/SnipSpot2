@@ -747,6 +747,8 @@ class OverlayView: NSView {
 
     var isTranslating: Bool = false
     var translateEnabled: Bool = false
+    /// 从菜单栏「翻译」进来的这一轮：不用标注工具，工具条默认折叠，别挡着译文
+    private var translateSessionHidesToolbars = false
 
     /// Set while OCR runs on the selection. Shows a spinner over the selection
     /// and holds every input except Escape, so a click, double-click or Return
@@ -5867,6 +5869,7 @@ class OverlayView: NSView {
         rightStrip.passesThrough = isEditorMode
 
         let visible = showToolbars && state == .selected && !isScrollCapturing
+            && !translateSessionHidesToolbars
         let bottomHasButtons = bottomStrip.buttonViews.count > 0 && !bottomToolbarHiddenBySetting
         bottomStrip.isHidden = !visible || !bottomHasButtons
         // 右侧竖排工具条默认收起，由横排的「更多操作」开合；录制模式始终展示。
@@ -7580,6 +7583,9 @@ class OverlayView: NSView {
             // Mirror the interactive Translate tool's state so the toolbar button
             // shows as active and the language picker re-translates on change.
             translateEnabled = true
+            // 这一轮只为翻译：工具条默认折叠，别压住刚盖上去的译文
+            translateSessionHidesToolbars = true
+            rebuildToolbarLayout()
             performTranslate(targetLang: lang)
         }
         // Auto-trigger quick save if triggered from "Quick Capture"
@@ -10542,13 +10548,13 @@ class OverlayView: NSView {
                 }
                 for e in batch { annotations.removeAll { $0 === e.annotation } }
                 if ann.tool == .number { numberCounter = max(0, numberCounter - batch.count) }
-                if ann.tool == .translateOverlay { translateEnabled = false; rebuildToolbarLayout() }
+                if ann.tool == .translateOverlay { translateEnabled = false; translateSessionHidesToolbars = false; rebuildToolbarLayout() }
                 redoStack.append(contentsOf: batch)
                 clearHoverIfNeeded(batch.map { $0.annotation })
             } else {
                 annotations.removeAll { $0 === ann }
                 if ann.tool == .number { numberCounter = max(0, numberCounter - 1) }
-                if ann.tool == .translateOverlay { translateEnabled = false; rebuildToolbarLayout() }
+                if ann.tool == .translateOverlay { translateEnabled = false; translateSessionHidesToolbars = false; rebuildToolbarLayout() }
                 redoStack.append(.added(ann))
                 clearHoverIfNeeded([ann])
             }
@@ -11288,6 +11294,7 @@ class OverlayView: NSView {
         autoOCRMode = false
         autoTranslateOverlayMode = false
         autoTranslateOverlayLang = nil
+        translateSessionHidesToolbars = false
         autoQuickSaveMode = false
         autoScrollCaptureMode = false
         autoConfirmMode = false

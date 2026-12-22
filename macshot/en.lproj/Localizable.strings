@@ -938,3 +938,15 @@
 "Click to copy · Esc to cancel" = "Click to copy · Esc to cancel";
 "Show Translate in the menu" = "Show Translate in the menu";
 "Click to type a hex color" = "Click to type a hex color";
+
+"Auto detect translate direction (Chinese → English / English → Chinese)" = "Auto detect translate direction (Chinese → English / English → Chinese)";
+
+"Tight" = "Tight";
+
+"Normal" = "Normal";
+
+"Roomy" = "Roomy";
+
+"Translation density:" = "Translation density:";
+
+"Keep original text in small print under the translation" = "Keep original text in small print under the translation";

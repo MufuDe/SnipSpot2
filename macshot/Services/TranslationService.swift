@@ -46,6 +46,103 @@ enum TranslationService {
         set { UserDefaults.standard.set(newValue, forKey: "translateTargetLang") }
     }
 
+    // MARK: - 自动判断方向 / 排版偏好
+
+    /// 自动判断翻译方向：源文是中文就翻成英文，其它语言翻成中文。默认开。
+    static var autoDirection: Bool {
+        get {
+            if UserDefaults.standard.object(forKey: "translateAutoDirection") == nil { return true }
+            return UserDefaults.standard.bool(forKey: "translateAutoDirection")
+        }
+        set { UserDefaults.standard.set(newValue, forKey: "translateAutoDirection") }
+    }
+
+    /// 译文密度：0 贴合 / 1 普通 / 2 宽松。决定盖在原文上的字号占块高的比例。
+    static var densityLevel: Int {
+        get { UserDefaults.standard.object(forKey: "translateDensity") as? Int ?? 1 }
+        set { UserDefaults.standard.set(newValue, forKey: "translateDensity") }
+    }
+
+    /// 字号系数（相对 OCR 块高度）。
+    static var densityFactor: CGFloat {
+        switch densityLevel {
+        case 0: return 0.76
+        case 2: return 0.52
+        default: return 0.64
+        }
+    }
+
+    /// 译文下方用小字保留原文。
+    static var keepOriginal: Bool {
+        get { UserDefaults.standard.bool(forKey: "translateKeepOriginal") }
+        set { UserDefaults.standard.set(newValue, forKey: "translateKeepOriginal") }
+    }
+
+    /// 译文与原文的分隔符（渲染时按它拆成两段排版）。
+    static let originalSeparator = "\u{001E}"
+
+    /// 识别一段文字的主要语言。
+    static func detectedLanguage(of text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(trimmed)
+        return recognizer.dominantLanguage?.rawValue
+    }
+
+    /// 这块文字该翻成什么语言：中文 → 英文；其它 → 中文。
+    static func autoTarget(for text: String) -> String {
+        let detected = detectedLanguage(of: text) ?? ""
+        if detected.hasPrefix("zh") { return "en" }
+        // 非中文原文一律翻成中文；用户明确存过中文变体就跟着走
+        let saved = UserDefaults.standard.string(forKey: "translateTargetLang") ?? ""
+        if saved.hasPrefix("zh") { return saved }
+        if saved.isEmpty || saved == "en" {
+            let sys = Locale.preferredLanguages.first ?? "en"
+            return sys.hasPrefix("zh-Hant") ? "zh-TW" : "zh-CN"
+        }
+        return "zh-CN"
+    }
+
+    /// 逐块自动判断方向后翻译（每块可能翻成不同语言）。
+    static func translateBatchAuto(
+        texts: [String],
+        completion: @escaping (Result<[String], Error>) -> Void
+    ) {
+        guard !texts.isEmpty else { completion(.success([])); return }
+        // Apple 端按语言成对加载语言包，没法一块一块换方向，退回固定目标语言
+        if #available(macOS 15.0, *), provider == .apple {
+            translateBatch(texts: texts, targetLang: targetLanguage, completion: completion)
+            return
+        }
+        var results = Array(repeating: "", count: texts.count)
+        let group = DispatchGroup()
+        var firstError: Error?
+        let lock = NSLock()
+
+        for (i, text) in texts.enumerated() {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { results[i] = text; continue }
+            let target = autoTarget(for: trimmed)
+            group.enter()
+            translateOneGoogle(text: trimmed, targetLang: target) { result in
+                lock.lock()
+                switch result {
+                case .success(let translated): results[i] = translated
+                case .failure(let error):
+                    if firstError == nil { firstError = error }
+                    results[i] = ""
+                }
+                lock.unlock()
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) {
+            if let error = firstError { completion(.failure(error)) }
+            else { completion(.success(results)) }
+        }
+    }
+
     static let availableLanguages: [(code: String, name: String)] = [
         ("en", "English"),
         ("es", "Spanish"),
