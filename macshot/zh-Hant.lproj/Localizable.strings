@@ -957,3 +957,17 @@
 "Translation density:" = "譯文密度：";
 
 "Keep original text in small print under the translation" = "譯文下方用小字保留原文";
+
+"Hold to see original" = "按住看原文";
+
+"Show only original" = "只看原文";
+
+"Show translation" = "看譯文";
+
+"Copy translation" = "複製譯文";
+
+"Translation, one line" = "譯文連排";
+
+"Copy both" = "複製雙語";
+
+"Both, one line" = "雙語連排";

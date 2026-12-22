@@ -39,11 +39,14 @@ enum TranslateOverlay {
                     return
                 }
 
-                let blocks = observations.compactMap { obs -> (text: String, box: CGRect)? in
+                let lines = observations.compactMap { obs -> (text: String, box: CGRect)? in
                     let t = obs.text.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !t.isEmpty else { return nil }
                     return (t, obs.boundingBox)
                 }
+                // 逐行替换会让框越换越小（英文换中文后字多、框还是原来那一行高），
+                // 所以先把相邻行并成段落再翻：框变高，字号自然跟着变大。
+                let blocks = mergeIntoParagraphs(lines)
 
                 let finish: (Result<[String], Error>) -> Void = { result in
                     switch result {
@@ -89,9 +92,8 @@ enum TranslateOverlay {
                                 endPoint: NSPoint(x: viewX + viewW, y: startY + drawH),
                                 color: bgColor, strokeWidth: 0
                             )
-                            ann.text = keepOriginal
-                                ? translated + TranslationService.originalSeparator + block.text
-                                : translated
+                            // 译文和原文始终都存下来：渲染只看设置，复制/对照随时可以用
+                            ann.text = translated + TranslationService.originalSeparator + block.text
                             ann.fontSize = max(7, viewH * density)
                             ann.groupID = groupID
                             annotations.append(ann)
@@ -110,6 +112,66 @@ enum TranslateOverlay {
                 }
             }
         }
+    }
+
+    // MARK: - 段落合并
+
+    /// 把 OCR 的逐行结果按「同一段」的规则并起来：垂直间距小、左边界接近就算同一段。
+    /// Vision 的 boundingBox 是左下原点、y 向上的归一化坐标。
+    private static func mergeIntoParagraphs(
+        _ lines: [(text: String, box: CGRect)]
+    ) -> [(text: String, box: CGRect)] {
+        guard lines.count > 1 else { return lines }
+
+        // 从上到下、从左到右
+        let sorted = lines.sorted {
+            if abs($0.box.midY - $1.box.midY) > $0.box.height * 0.5 {
+                return $0.box.midY > $1.box.midY
+            }
+            return $0.box.minX < $1.box.minX
+        }
+
+        var out: [(text: String, box: CGRect)] = []
+        var curText: [String] = []
+        var curBox: CGRect?
+        var curLang: String?
+
+        func flush() {
+            guard let b = curBox, !curText.isEmpty else { return }
+            out.append((curText.joined(separator: "\n"), b))
+            curText = []
+            curBox = nil
+            curLang = nil
+        }
+
+        for line in sorted {
+            let lang = TranslationService.detectedLanguage(of: line.text)
+                .map { String($0.prefix(2)) }
+            guard let b = curBox else {
+                curText = [line.text]
+                curBox = line.box
+                curLang = lang
+                continue
+            }
+            // 不同语言的行不合并：一段只能有一种目标语言，中英混排并在一起会翻乱
+            let sameLang = (lang == nil || curLang == nil || lang == curLang)
+            let gap = b.minY - line.box.maxY            // 行间距（y 向上）
+            let lineH = max(1, min(b.height, line.box.height))
+            let leftClose = abs(line.box.minX - b.minX) < lineH * 1.2
+            let noOverlap = line.box.maxY <= b.maxY + lineH * 0.3
+            if sameLang, gap >= -lineH * 0.3, gap < lineH * 0.85, leftClose, noOverlap {
+                curText.append(line.text)
+                curBox = b.union(line.box)
+                if curLang == nil { curLang = lang }
+            } else {
+                flush()
+                curText = [line.text]
+                curBox = line.box
+                curLang = lang
+            }
+        }
+        flush()
+        return out
     }
 
     // MARK: - Helpers

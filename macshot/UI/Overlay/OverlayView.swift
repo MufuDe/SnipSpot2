@@ -5861,6 +5861,125 @@ class OverlayView: NSView {
     }
 
     /// Reposition toolbar strips based on current selection/bounds. Cheap — safe to call from draw().
+    // MARK: - 翻译操作条
+
+    private var translateActionBar: TranslateActionBar?
+
+    /// 从菜单栏「翻译」进来的这一轮：不用标注工具，工具条默认折叠，别挡着译文
+    var translateStash: [Annotation] = []
+    private var translateRestoreAfterHold = false
+
+    /// 翻译完成后把操作条贴在选区下方；显示/隐藏两种状态都走这里。
+    func showTranslateActionBar() {
+        guard annotations.contains(where: { $0.tool == .translateOverlay }) else {
+            hideTranslateActionBar()
+            return
+        }
+        let bar: TranslateActionBar
+        if let existing = translateActionBar {
+            bar = existing
+        } else {
+            bar = TranslateActionBar()
+            bar.onHoldOriginal = { [weak self] pressed in
+                guard let self = self else { return }
+                if pressed {
+                    self.translateRestoreAfterHold = !self.translateStash.isEmpty
+                    self.setTranslateShowOriginal(true)
+                } else if !self.translateRestoreAfterHold {
+                    self.setTranslateShowOriginal(false)
+                }
+            }
+            bar.onToggleOriginal = { [weak self] in
+                guard let self = self else { return }
+                self.setTranslateShowOriginal(self.translateStash.isEmpty)
+            }
+            bar.onCopy = { [weak self] kind in
+                self?.copyTranslatedText(kind)
+            }
+            addSubview(bar)
+            translateActionBar = bar
+        }
+        bar.updateToggleTitle(showingOriginal: !translateStash.isEmpty)
+        layoutTranslateActionBar()
+        bar.isHidden = false
+    }
+
+    func hideTranslateActionBar() {
+        translateActionBar?.isHidden = true
+    }
+
+    private func layoutTranslateActionBar() {
+        guard let bar = translateActionBar, !selectionRect.isEmpty else { return }
+        let size = bar.intrinsicContentSize
+        let gap: CGFloat = 10
+        var origin = NSPoint(x: selectionRect.midX - size.width / 2,
+                             y: selectionRect.minY - size.height - gap)
+        if origin.y < 8 {
+            origin.y = selectionRect.maxY + gap
+        }
+        origin.x = max(8, min(origin.x, bounds.width - size.width - 8))
+        bar.frame = NSRect(origin: origin, size: size)
+        bar.needsLayout = true
+        bar.layoutSubtreeIfNeeded()
+    }
+
+    /// 暂时把译文注释摘掉，露出底图原文。
+    func setTranslateShowOriginal(_ show: Bool) {
+        if show {
+            guard translateStash.isEmpty else { return }
+            translateStash = annotations.filter { $0.tool == .translateOverlay }
+            annotations.removeAll { $0.tool == .translateOverlay }
+        } else {
+            guard !translateStash.isEmpty else { return }
+            annotations.append(contentsOf: translateStash)
+            translateStash.removeAll()
+        }
+        cachedCompositedImage = nil
+        needsDisplay = true
+        translateActionBar?.updateToggleTitle(showingOriginal: !translateStash.isEmpty)
+    }
+
+    /// 当前这批译文的「译文/原文」配对（顺序＝从上到下）。
+    private func translatePairs() -> [(translated: String, original: String)] {
+        let source = translateStash.isEmpty
+            ? annotations.filter { $0.tool == .translateOverlay }
+            : translateStash
+        return source.map { ann in
+            let parts = (ann.text ?? "").components(separatedBy: TranslationService.originalSeparator)
+            return (parts.first ?? "", parts.count > 1 ? parts[1] : "")
+        }
+    }
+
+    /// 连排时中文直接接，拉丁文之间补空格。
+    private func flatSeparator(for text: String) -> String {
+        text.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) } ? "" : " "
+    }
+
+    private func copyTranslatedText(_ kind: TranslateActionBar.CopyKind) {
+        let pairs = translatePairs()
+        guard !pairs.isEmpty else { return }
+        let text: String
+        switch kind {
+        case .translation:
+            text = pairs.map { $0.translated }.joined(separator: "\n")
+        case .translationFlat:
+            text = pairs.map {
+                $0.translated.replacingOccurrences(of: "\n", with: flatSeparator(for: $0.translated))
+            }.joined(separator: flatSeparator(for: pairs[0].translated))
+        case .bilingual:
+            text = pairs.map { "\($0.original)\n\($0.translated)" }.joined(separator: "\n\n")
+        case .bilingualFlat:
+            text = pairs.map {
+                let o = $0.original.replacingOccurrences(of: "\n", with: flatSeparator(for: $0.original))
+                let t = $0.translated.replacingOccurrences(of: "\n", with: flatSeparator(for: $0.translated))
+                return "\(o)\(flatSeparator(for: $0.original))\(t)"
+            }.joined(separator: "\n")
+        }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(text, forType: .string)
+    }
+
     private func repositionToolbars() {
         guard let bottomStrip = bottomStripView, let rightStrip = rightStripView else { return }
 
@@ -11295,6 +11414,9 @@ class OverlayView: NSView {
         autoTranslateOverlayMode = false
         autoTranslateOverlayLang = nil
         translateSessionHidesToolbars = false
+        translateStash.removeAll()
+        translateActionBar?.removeFromSuperview()
+        translateActionBar = nil
         autoQuickSaveMode = false
         autoScrollCaptureMode = false
         autoConfirmMode = false

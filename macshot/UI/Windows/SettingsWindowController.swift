@@ -240,7 +240,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         sep.translatesAutoresizingMaskIntoConstraints = false
 
         // Footer labels
-        let madeBy = NSTextField(labelWithString: "\(L("Made by")) sw33tLie")
+        let madeBy = NSTextField(labelWithString: "\(L("Made by")) MufuDe")
         madeBy.font = NSFont.systemFont(ofSize: 11)
         madeBy.textColor = .secondaryLabelColor
         madeBy.translatesAutoresizingMaskIntoConstraints = false
@@ -1010,7 +1010,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.addArrangedSubview(indented(translateAutoDirectionCheckbox))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
-        stack.addArrangedSubview(indented(labeledRow(L("  Translation density:"), controls: [translateDensityPopup!])))
+        stack.addArrangedSubview(indented(labeledRow(L("Translation density:"), controls: [translateDensityPopup!])))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
         stack.addArrangedSubview(indented(translateKeepOriginalCheckbox))
