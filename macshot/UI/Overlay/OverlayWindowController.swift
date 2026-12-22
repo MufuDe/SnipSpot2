@@ -103,6 +103,10 @@ class OverlayWindowController {
     /// Frontmost app when the capture started (for the `{app}` filename token).
     var capturedAppName: String?
 
+    /// 非空表示这次 overlay 是在「编辑这张贴图」：确认时把合成结果写回贴图，
+    /// 不进剪贴板、不进历史；Esc 取消则贴图原样不动。
+    weak var pinEditTarget: PinWindowController?
+
     /// App a capture belongs to: the owner of a snapped window, nil for a
     /// whole-display selection, otherwise the app that was frontmost when the
     /// capture started. Call before `dismiss()`, which resets the selection.
@@ -323,6 +327,23 @@ class OverlayWindowController {
         overlayView?.applySelection(rect)
     }
 
+    /// 贴图编辑：把贴图自己的画面叠进全屏截图的那块矩形里，让选区里看到的
+    /// 就是贴图本身（而不是贴图底下的桌面），再按贴图的位置落下选区。
+    func installPinEdit(pinImage: NSImage, localRect: NSRect, target: PinWindowController) {
+        guard let view = overlayView else { return }
+        pinEditTarget = target
+        let base = view.screenshotImage
+        let composed = NSImage(size: view.bounds.size, flipped: false) { _ in
+            base?.draw(in: view.bounds, from: .zero, operation: .copy, fraction: 1.0)
+            pinImage.draw(in: localRect, from: .zero, operation: .sourceOver, fraction: 1.0)
+            return true
+        }
+        view.captureSourceImage = composed
+        view.screenshotImage = composed
+        view.applySelection(localRect)
+        view.needsDisplay = true
+    }
+
     func clearSelection() {
         overlayView?.clearSelection()
     }
@@ -448,6 +469,9 @@ class OverlayWindowController {
     /// composition cache survives `orderOut`).
     func dismiss() {
         sessionGeneration &+= 1
+        // 控制器是复用的：一次贴图编辑会话结束后必须清掉目标，
+        // 否则下一次普通截图会被误判成"编辑贴图"，把选区静默写回贴图。
+        pinEditTarget = nil
         overlayView?.reset()
         overlayView?.screenshotImage = nil
         overlayView?.captureSourceImage = nil
@@ -623,6 +647,15 @@ extension OverlayWindowController: OverlayViewDelegate {
     }
 
     func overlayViewDidConfirm() {
+        // 编辑贴图：把合成结果写回贴图，不进剪贴板、不进历史
+        if let target = pinEditTarget {
+            let image = overlayView?.captureSelectedRegion()
+            pinEditTarget = nil
+            dismiss()
+            if let image { target.replaceImage(image) }
+            overlayDelegate?.overlayDidCancel(self)
+            return
+        }
         // Snapshot post-processing config before dismissing (view will be torn down)
         let hasEffects = overlayView?.effectsActive ?? false
         let effectsCfg = overlayView?.effectsConfig ?? ImageEffectsConfig()

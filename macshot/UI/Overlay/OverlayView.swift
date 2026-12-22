@@ -8815,6 +8815,9 @@ class OverlayView: NSView {
         case .loupe:
             currentTool = .loupe
             needsDisplay = true
+        case .paletteColor(let index):
+            // 常驻色点：直接换色，不弹面板
+            applyPaletteColorByDigit(index + 1)
         case .color:
             if PopoverHelper.toggleClosedIfOpen() { break }
             let colorBtn = bottomStripView?.buttonViews.first { if case .color = $0.action { return true }; return false }

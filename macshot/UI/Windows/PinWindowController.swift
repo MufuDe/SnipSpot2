@@ -54,7 +54,7 @@ class PinWindowController {
 
     private var window: NSPanel?
     private var pinView: PinView?
-    private let image: NSImage
+    private var image: NSImage
     private let initialWindowSize: NSSize
     private static let minScale: CGFloat = 0.1
     private static let maxScale: CGFloat = 5.0
@@ -268,9 +268,24 @@ class PinWindowController {
         delegate?.pinWindowDidClose(self)
     }
 
+    /// 编辑贴图：不走独立编辑窗口，回到首次截图那套 overlay 取景框，
+    /// 工具条直接浮在贴图原位、选区外不遮罩。改完写回这张贴图本身。
     private func openInEditor() {
-        DetachedEditorWindowController.open(image: image)
-        close()
+        guard let app = NSApp.delegate as? AppDelegate else {
+            DetachedEditorWindowController.open(image: image)
+            return
+        }
+        app.beginEditingPin(self)
+    }
+
+    /// 编辑期间要用到的原始图像与它在屏幕上的位置。
+    var imageForEditing: NSImage { image }
+    var frameForEditing: NSRect { window?.frame ?? .zero }
+
+    /// 编辑确认后把新图写回贴图：窗口尺寸不变，只换内容。
+    func replaceImage(_ newImage: NSImage) {
+        image = newImage
+        pinView?.setImage(newImage)
     }
 }
 
@@ -298,7 +313,7 @@ private class PinView: NSView {
     var onZoom: ((CGFloat, NSPoint) -> Void)?
     var onResetZoom: (() -> Void)?
 
-    private let image: NSImage
+    private var image: NSImage
     private var closeButton: NSButton?
     private var editButton: NSButton?
     private var zoomLabel: NSTextField?
@@ -321,6 +336,11 @@ private class PinView: NSView {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    func setImage(_ newImage: NSImage) {
+        image = newImage
+        needsDisplay = true
     }
 
     private func makeOverlayButton(symbol: String, action: Selector) -> NSButton {

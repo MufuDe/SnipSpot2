@@ -65,6 +65,7 @@ class ToolbarStripView: NSView {
             bv.tintColor = data.tintColor
             bv.selectedTintColor = data.selectedTintColor
             bv.swatchColor = data.bgColor
+            bv.badgeText = data.badgeText
             bv.hasContextMenu = data.hasContextMenu
             bv.onClick = { [weak self] action in self?.onClick?(action) }
             bv.onRightClick = { [weak self] action, view in self?.onRightClick?(action, view) }
