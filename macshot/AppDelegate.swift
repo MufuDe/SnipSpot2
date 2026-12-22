@@ -1363,12 +1363,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         beginCaptureLastArea(fromMenu: false)
     }
 
+    /// 从贴图上的「编辑」按钮进来：不开独立编辑窗口，直接起一次 overlay，
+    /// 把贴图原位当成选区，工具条直接浮在上面。
+    func beginEditingPin(_ pin: PinWindowController) {
+        guard prepareToStartCapture() else { return }
+        pendingPinEdit = pin
+        pendingRestoreLastArea = false
+        startCapture(fromMenu: false)
+    }
+
     private func beginCaptureLastArea(fromMenu: Bool) {
         guard prepareToStartCapture() else { return }
         pendingRestoreLastArea = true
         startCapture(fromMenu: fromMenu)
     }
     private var pendingRestoreLastArea: Bool = false
+    /// 正在编辑的那张贴图。非空时这次 overlay 会落在贴图原位，确认后写回贴图。
+    private var pendingPinEdit: PinWindowController?
 
     @objc private func recordArea() {
         beginRecordArea(fromMenu: true)
@@ -1837,6 +1848,24 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             startRunloopBeacon()
         }
         applyPendingRestoredSelectionIfNeeded()
+        applyPendingPinEditIfNeeded()
+    }
+
+    /// 把贴图编辑的选区落到贴图所在的那块屏幕上。
+    private func applyPendingPinEditIfNeeded() {
+        guard let pin = pendingPinEdit else { return }
+        pendingPinEdit = nil
+        let frame = pin.frameForEditing
+        guard frame.width >= 1, frame.height >= 1 else { return }
+        guard let controller = overlayControllers.first(where: { $0.screen.frame.intersects(frame) }),
+              let screen = Optional(controller.screen) else { return }
+        // 贴图可能跨屏；按它所在屏幕做局部坐标裁剪，避免选区跑到屏幕外
+        let localRect = NSRect(x: frame.minX - screen.frame.minX,
+                               y: frame.minY - screen.frame.minY,
+                               width: frame.width, height: frame.height)
+        let clipped = localRect.intersection(NSRect(origin: .zero, size: screen.frame.size))
+        guard clipped.width >= 1, clipped.height >= 1 else { return }
+        controller.installPinEdit(pinImage: pin.imageForEditing, localRect: clipped, target: pin)
     }
 
     private var runloopBeaconTimer: Timer?

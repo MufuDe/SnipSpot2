@@ -19,6 +19,19 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.4.2 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `PinWindowController.openInEditor` | 贴图「编辑」不再开独立编辑窗口，改为调用 `AppDelegate.beginEditingPin` 走截图 overlay：工具条浮在原位、选区就是贴图本身、选区外不遮罩，和首次截图完全同一套交互 |
+| `OverlayWindowController.installPinEdit` | 把贴图画进全屏截图的对应矩形，再把该矩形设为初始选区；`pinEditTarget` 非空即表示本次是「编辑贴图」会话 |
+| `OverlayWindowController.overlayViewDidConfirm` | 命中贴图编辑分支时只做 `captureSelectedRegion()` + 写回贴图，**不进剪贴板、不进历史**，确认后贴图位置尺寸不变、只换内容 |
+| `OverlayWindowController.dismiss` | 会话结束时清空 `pinEditTarget`。overlay 控制器是按屏复用的，不清会在下一次普通截图里被误判成「编辑贴图」，把选区静默写回贴图 |
+| `AppDelegate.applyPendingPinEditIfNeeded` | 起 overlay 后按贴图窗口 frame 找相交屏幕、换算局部坐标并取交裁剪，再装进对应控制器 |
+| `ToolbarDefinitions.bottomButtons` | 颜色按钮后面常驻前 6 个预设色点（`paletteColor`），带 1–9 角标文案，点一下等于按对应数字键选色 |
+| `ToolbarButtonView.drawBadge` / `ToolbarStripView.setButtons` | 色点右下角画数字牌（9.5pt 圆牌、7 号字、明度反转 + 描边）；`setButtons` 首次构建也要传 `badgeText`，否则只有 `updateState` 路径有角标 |
+| `OverlayView.handleToolbarAction` | 新增 `.paletteColor(index)` → `applyPaletteColorByDigit`，有选中标注改选中，否则改最后一个标注 |
+
 ## 0.4.1 追加
 
 | 位置 | 改动 |

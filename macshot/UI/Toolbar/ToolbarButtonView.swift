@@ -10,6 +10,8 @@ class ToolbarButtonView: NSView {
     var tintColor: NSColor = ToolbarLayout.iconColor { didSet { cachedIcon = nil; cachedIconIsOn = nil; needsDisplay = true } }
     var selectedTintColor: NSColor? { didSet { cachedIcon = nil; cachedIconIsOn = nil; needsDisplay = true } }
     var swatchColor: NSColor? { didSet { needsDisplay = true } }
+    /// 色块右下角的数字角标（1–9 选色提示）
+    var badgeText: String? { didSet { needsDisplay = true } }
     var hasContextMenu: Bool = false
     /// Mic input level (0–1). When > 0, draws a green fill from the bottom of the button.
     var micLevel: Float = 0 { didSet { if abs(oldValue - micLevel) > 0.005 { needsDisplay = true } } }
@@ -57,6 +59,7 @@ class ToolbarButtonView: NSView {
         tintColor = data.tintColor
         selectedTintColor = data.selectedTintColor
         swatchColor = data.bgColor
+        badgeText = data.badgeText
         sfSymbol = data.sfSymbol
         tooltipText = data.tooltip
         hasContextMenu = data.hasContextMenu
@@ -112,6 +115,7 @@ class ToolbarButtonView: NSView {
             let border = NSBezierPath(roundedRect: r, xRadius: 4, yRadius: 4)
             border.lineWidth = 0.5
             border.stroke()
+            if let badge = badgeText { drawBadge(badge, swatch: swatch, in: r) }
             return
         }
 
@@ -169,6 +173,30 @@ class ToolbarButtonView: NSView {
             ToolbarLayout.iconColor.withAlphaComponent(0.4).setFill()
             path.fill()
         }
+    }
+
+    /// 色块右下角的小数字：底色按色块明度反转，白/黄/黑上也读得清。
+    private func drawBadge(_ text: String, swatch: NSColor, in swatchRect: NSRect) {
+        let d: CGFloat = 9.5
+        let badge = NSRect(x: swatchRect.maxX - d + 1, y: swatchRect.minY - 1, width: d, height: d)
+        let rgb = swatch.usingColorSpace(.sRGB) ?? .black
+        let lum = 0.2126 * rgb.redComponent + 0.7152 * rgb.greenComponent + 0.0722 * rgb.blueComponent
+        let darkSwatch = lum < 0.55
+        (darkSwatch ? NSColor(white: 1, alpha: 0.92) : NSColor(white: 0.08, alpha: 0.86)).setFill()
+        NSBezierPath(ovalIn: badge).fill()
+        (darkSwatch ? NSColor(white: 0, alpha: 0.35) : NSColor(white: 1, alpha: 0.45)).setStroke()
+        let ring = NSBezierPath(ovalIn: badge.insetBy(dx: 0.5, dy: 0.5))
+        ring.lineWidth = 0.5
+        ring.stroke()
+
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 7, weight: .bold),
+            .foregroundColor: darkSwatch ? NSColor(white: 0.08, alpha: 1) : NSColor(white: 1, alpha: 1),
+        ]
+        let str = text as NSString
+        let size = str.size(withAttributes: attrs)
+        str.draw(at: NSPoint(x: badge.midX - size.width / 2, y: badge.midY - size.height / 2 + 0.5),
+                 withAttributes: attrs)
     }
 
     // MARK: - Events

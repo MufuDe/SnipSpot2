@@ -10,6 +10,8 @@ extension Notification.Name {
 enum ToolbarButtonAction {
     case tool(AnnotationTool)
     case color
+    /// 工具条上的常驻色点：index 是调色板里的下标（0 起），点一下直接换色。
+    case paletteColor(Int)
     case sizeDisplay
     case undo
     case redo
@@ -53,6 +55,7 @@ struct ToolbarButton {
     var tintColor: NSColor = ToolbarLayout.iconColor
     var selectedTintColor: NSColor? = nil  // optional status tint that remains visible while selected
     var bgColor: NSColor? = nil  // for color swatches
+    var badgeText: String? = nil  // 色块右下角的小数字（1–9，对应键盘选色）
     var hasContextMenu: Bool = false  // draw small corner triangle to indicate right-click options
 }
 
@@ -475,6 +478,18 @@ class ToolbarLayout {
         var colorBtn = ToolbarButton(action: .color, sfSymbol: nil, tooltip: L("Color"))
         colorBtn.bgColor = selectedColor
         buttons.append(colorBtn)
+
+        // 常驻色点：调色板前 6 个，点一下直接换色，不用先弹颜色面板。
+        // 右下角的数字和主键盘 1–9 选色是同一套顺序。
+        let palette = PresetColorPalette.colors
+        for i in 0..<min(6, palette.count) {
+            var dot = ToolbarButton(
+                action: .paletteColor(i), sfSymbol: nil,
+                tooltip: "\(L("Color")) \(i + 1)")
+            dot.bgColor = palette[i]
+            dot.badgeText = "\(i + 1)"
+            buttons.append(dot)
+        }
 
         // Undo / Redo
         buttons.append(
