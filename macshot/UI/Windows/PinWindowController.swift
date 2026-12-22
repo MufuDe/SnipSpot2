@@ -88,7 +88,7 @@ class PinWindowController {
         panel.level = .floating
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = Self.shadowDefault
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
         panel.isReleasedWhenClosed = false
@@ -103,6 +103,9 @@ class PinWindowController {
         view.onClose = { [weak self] in
             self?.close()
         }
+        view.onToggleShadow = { [weak self] in
+            self?.toggleShadow()
+        }
         view.onEdit = { [weak self] in
             self?.openInEditor()
         }
@@ -113,6 +116,7 @@ class PinWindowController {
             self?.resetZoom()
         }
 
+        view.shadowShown = Self.shadowDefault
         panel.contentView = view
         self.window = panel
         self.pinView = view
@@ -287,6 +291,37 @@ class PinWindowController {
         image = newImage
         pinView?.setImage(newImage)
     }
+
+    // MARK: - 阴影
+
+    /// 全局默认（状态菜单里那个开关）。新建贴图沿用它。
+    static var shadowDefault: Bool {
+        get { UserDefaults.standard.object(forKey: "pinShadowEnabled") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "pinShadowEnabled") }
+    }
+
+    /// 这张贴图自己被单独设置过阴影，就不再跟随全局。
+    private var shadowOverride: Bool?
+
+    var showsShadow: Bool { window?.hasShadow ?? Self.shadowDefault }
+
+    /// 用户在这张贴图上手动切换阴影：记为单张覆盖。
+    func toggleShadow() {
+        setShadow(!showsShadow, isOverride: true)
+    }
+
+    func setShadow(_ on: Bool, isOverride: Bool) {
+        if isOverride { shadowOverride = on }
+        window?.hasShadow = on
+        pinView?.shadowShown = on
+    }
+
+    /// 全局开关变化时调用：只有没被单独设置过的贴图才跟随。
+    func applyGlobalShadow(_ on: Bool) {
+        guard shadowOverride == nil else { return }
+        window?.hasShadow = on
+        pinView?.shadowShown = on
+    }
 }
 
 // MARK: - Pin Panel (receives gesture events without activating the app)
@@ -310,6 +345,9 @@ private class PinView: NSView {
 
     var onClose: (() -> Void)?
     var onEdit: (() -> Void)?
+    var onToggleShadow: (() -> Void)?
+    /// 当前这张贴图有没有阴影（右键菜单里打勾用）
+    var shadowShown = true
     var onZoom: ((CGFloat, NSPoint) -> Void)?
     var onResetZoom: (() -> Void)?
 
@@ -451,14 +489,22 @@ private class PinView: NSView {
     // Right-click context menu
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
-        menu.addItem(withTitle: "Copy to Clipboard", action: #selector(copyImage), keyEquivalent: "c")
-        menu.addItem(withTitle: "Save As...", action: #selector(saveImage), keyEquivalent: "s")
+        menu.addItem(withTitle: L("Copy"), action: #selector(copyImage), keyEquivalent: "c")
+        menu.addItem(withTitle: L("Save As..."), action: #selector(saveImage), keyEquivalent: "s")
         menu.addItem(NSMenuItem.separator())
-        menu.addItem(withTitle: "Close", action: #selector(closeClicked), keyEquivalent: "")
+        let shadowItem = menu.addItem(
+            withTitle: L("Show Shadow"), action: #selector(toggleShadowClicked), keyEquivalent: "")
+        shadowItem.state = shadowShown ? .on : .off
+        menu.addItem(NSMenuItem.separator())
+        menu.addItem(withTitle: L("Close"), action: #selector(closeClicked), keyEquivalent: "")
         for item in menu.items {
             item.target = self
         }
         return menu
+    }
+
+    @objc private func toggleShadowClicked() {
+        onToggleShadow?()
     }
 
     @objc private func copyImage() {

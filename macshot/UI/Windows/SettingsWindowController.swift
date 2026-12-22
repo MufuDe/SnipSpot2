@@ -1779,24 +1779,27 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.setCustomSpacing(20, after: stack.arrangedSubviews.last!)
 
         // ── Bottom Toolbar Actions ───────────────────────────
-        stack.addArrangedSubview(sectionHeader(L("Bottom Toolbar Actions")))
-        stack.setCustomSpacing(4, after: stack.arrangedSubviews.last!)
-
-        let noteB = NSTextField(labelWithString: L("Hidden actions are removed from the bottom toolbar."))
-        noteB.font = NSFont.systemFont(ofSize: 11)
-        noteB.textColor = .secondaryLabelColor
-        stack.addArrangedSubview(noteB)
-        stack.setCustomSpacing(10, after: stack.arrangedSubviews.last!)
-
+        // 0.4.3 起横排工具条不再挂图像处理类动作，这一组为空时整段不显示。
+        let enabledActions = UserDefaults.standard.array(forKey: "enabledActions") as? [Int]
         let bottomActionItems = ToolbarCustomAction.bottomSettingsActions.map {
             (tag: $0.rawValue, label: $0.settingsLabel)
         }
-        let enabledActions = UserDefaults.standard.array(forKey: "enabledActions") as? [Int]
-        let bottomActionsGrid = makeToggleGrid(items: bottomActionItems,
-                                               defaultsKey: "enabledActions", enabledValues: enabledActions)
-        stack.addArrangedSubview(bottomActionsGrid)
-        bottomActionsGrid.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40).isActive = true
-        stack.setCustomSpacing(20, after: stack.arrangedSubviews.last!)
+        if !bottomActionItems.isEmpty {
+            stack.addArrangedSubview(sectionHeader(L("Bottom Toolbar Actions")))
+            stack.setCustomSpacing(4, after: stack.arrangedSubviews.last!)
+
+            let noteB = NSTextField(labelWithString: L("Hidden actions are removed from the bottom toolbar."))
+            noteB.font = NSFont.systemFont(ofSize: 11)
+            noteB.textColor = .secondaryLabelColor
+            stack.addArrangedSubview(noteB)
+            stack.setCustomSpacing(10, after: stack.arrangedSubviews.last!)
+
+            let bottomActionsGrid = makeToggleGrid(items: bottomActionItems,
+                                                   defaultsKey: "enabledActions", enabledValues: enabledActions)
+            stack.addArrangedSubview(bottomActionsGrid)
+            bottomActionsGrid.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40).isActive = true
+            stack.setCustomSpacing(20, after: stack.arrangedSubviews.last!)
+        }
 
         // ── Right Toolbar Actions ────────────────────────────
         stack.addArrangedSubview(sectionHeader(L("Right Toolbar Actions")))

@@ -329,13 +329,14 @@ class OverlayWindowController {
 
     /// 贴图编辑：把贴图自己的画面叠进全屏截图的那块矩形里，让选区里看到的
     /// 就是贴图本身（而不是贴图底下的桌面），再按贴图的位置落下选区。
+    /// 贴图被缩放过时，按当前窗口尺寸拉伸绘制 —— 编辑看到的就是屏幕上的样子。
     func installPinEdit(pinImage: NSImage, localRect: NSRect, target: PinWindowController) {
         guard let view = overlayView else { return }
         pinEditTarget = target
         let base = view.screenshotImage
         let composed = NSImage(size: view.bounds.size, flipped: false) { _ in
             base?.draw(in: view.bounds, from: .zero, operation: .copy, fraction: 1.0)
-            pinImage.draw(in: localRect, from: .zero, operation: .sourceOver, fraction: 1.0)
+            pinImage.draw(in: localRect)
             return true
         }
         view.captureSourceImage = composed
