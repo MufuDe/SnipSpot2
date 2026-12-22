@@ -483,11 +483,7 @@ class ToolbarLayout {
             (.text, "_custom.text", L("Text")),
             (.number, "1.circle.fill", L("Number")),
             (.pixelate, "_custom.checkerboard", L("Censor (Pixelate / Blur / Solid)")),
-            (.highlight, "sun.max", L("Highlight (Spotlight)")),
             (.loupe, "magnifyingglass", L("Magnify (Loupe)")),
-            (.stamp, "face.smiling", L("Stamp / Emoji")),
-            (.colorSampler, "eyedropper", L("Color Picker")),
-            (.measure, "ruler", L("Measure")),
         ]
 
         for (tool, symbol, tip) in tools {
@@ -504,23 +500,6 @@ class ToolbarLayout {
                 break
             }
             buttons.append(btn)
-        }
-
-        // Color button
-        var colorBtn = ToolbarButton(action: .color, sfSymbol: nil, tooltip: L("Color"))
-        colorBtn.bgColor = selectedColor
-        buttons.append(colorBtn)
-
-        // 常驻色点：调色板前 6 个，点一下直接换色，不用先弹颜色面板。
-        // 右下角的数字和主键盘 1–9 选色是同一套顺序。
-        let palette = PresetColorPalette.colors
-        for i in 0..<min(6, palette.count) {
-            var dot = ToolbarButton(
-                action: .paletteColor(i), sfSymbol: nil,
-                tooltip: "\(L("Color")) \(i + 1)")
-            dot.bgColor = palette[i]
-            dot.badgeText = "\(i + 1)"
-            buttons.append(dot)
         }
 
         // Undo / Redo
@@ -671,6 +650,22 @@ class ToolbarLayout {
                 isEditorMode: isEditorMode
             ) {
                 buttons.append(button)
+            }
+        }
+
+        // 聚光 / 表情 / 取色器 / 测量：从横排搬过来，单独一组
+        if !isRecording {
+            buttons.append(ToolbarButton.divider())
+            let extraTools: [(AnnotationTool, String, String)] = [
+                (.highlight, "sun.max", L("Highlight (Spotlight)")),
+                (.stamp, "face.smiling", L("Stamp / Emoji")),
+                (.colorSampler, "eyedropper", L("Color Picker")),
+                (.measure, "ruler", L("Measure")),
+            ]
+            let enabledRawValues = UserDefaults.standard.array(forKey: "enabledTools") as? [Int]
+            for (tool, symbol, tip) in extraTools {
+                if let enabledRawValues, !enabledRawValues.contains(tool.rawValue) { continue }
+                buttons.append(ToolbarButton(action: .tool(tool), sfSymbol: symbol, tooltip: tip))
             }
         }
 

@@ -19,6 +19,17 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.4.4 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `ToolbarDefinitions.bottomButtons` | 聚光 / 表情 / 取色器 / 测量 从横排搬到右侧竖排，单独一组（前面一条横分隔线）；横排只留常用的标注工具 |
+| `ToolbarDefinitions.bottomButtons`（颜色） | 横排那 6 个常驻色点 + 颜色按钮删除 —— 颜色是工具属性，不是全局属性 |
+| `ToolOptionsRowView.rebuild(for:)` | 用得到颜色的工具（铅笔/直线/箭头/矩形/椭圆/记号笔/文字/序号/放大镜/马赛克/聚光）在参数条最前面出现「当前色方块 + 6 个预设色点」，点色点等于按数字键 1–6；`updateSwatchColors()` 会跟着刷新方块底色 |
+| `OverlayWindowController` 窗口不透明度 | `installScreenshot` 原来无条件把窗口设成 `isOpaque = true` + 黑底；这才是「选区外一片死黑/冻结」的真凶。现在按「禁用选区外的阴影」设置决定：开着就保持透明窗口 |
+| `ScreenshotOverlayRootView.setPreviewMask` | 冻结帧预览层按选区加遮罩：选区里是冻结帧，选区外直接是活的桌面（视频、动画都在动） |
+| `OverlayView.draw` | 选区描边外圈加 1px 淡投影 + 内侧 1px 半透明白描边，不压暗时边界也清楚 |
+
 ## 0.4.3 追加
 
 | 位置 | 改动 |
