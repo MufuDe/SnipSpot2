@@ -928,3 +928,9 @@
 "Return to stack when editor closes" = "关闭编辑器后返回堆叠";
 "  Click on preview:" = "  点击预览:";
 "  When opened in Editor:" = "  在编辑器中打开时:";
+
+"Capture & Copy" = "截屏并复制";
+
+"Show / Hide Pins" = "显示 / 隐藏贴图";
+
+"Pause All Shortcuts" = "暂停所有快捷键";

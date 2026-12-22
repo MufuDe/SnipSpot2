@@ -9018,6 +9018,56 @@ class OverlayView: NSView {
         cachedCompositedImage = nil
     }
 
+    // MARK: - 参数条键盘联动（SnipSpot 手感）
+
+    /// 主键盘数字行的物理键码 → 1…9。用键码而不是字符，输入法激活时也认。
+    static let digitKeyCodeMap: [UInt16: Int] = [
+        18: 1, 19: 2, 20: 3, 21: 4, 23: 5, 22: 6, 26: 7, 28: 8, 25: 9,
+    ]
+
+    /// 数字键 1–9 直接点调色板：有选中标注先改选中的，否则改画布上最后一个标注，
+    /// 画布还空着就只影响下一笔（跟 SnipSpot 的规则一致）。
+    @discardableResult
+    func applyPaletteColorByDigit(_ digit: Int) -> Bool {
+        let palette = PresetColorPalette.colors
+        guard digit >= 1, digit <= min(9, palette.count) else { return false }
+        let picked = palette[digit - 1]
+        currentColor = picked
+        if !selectedAnnotations.isEmpty {
+            applyColorToSelectedAnnotation()
+        } else if let last = annotations.last(where: { $0.isMovable && $0.tool != .measure }) {
+            let snapshot = last.clone()
+            last.color = opacityAppliedColor(for: last.tool)
+            pushPropertyChangeUndo(annotation: last, snapshot: snapshot)
+        }
+        toolOptionsRowView?.updateSwatchColors()
+        cachedCompositedImage = nil
+        needsDisplay = true
+        return true
+    }
+
+    /// `[` / `]` 步进粗细：选中标注时改选中的那一笔，否则改下一笔的默认值。
+    /// 参数条上的滑块和数值标签跟着动，避免"键按了但条上没变"。
+    func nudgeStrokeWidth(by delta: CGFloat) {
+        let tool = selectedAnnotation?.tool ?? currentTool
+        guard [.pencil, .line, .arrow, .rectangle, .ellipse, .marker, .number, .loupe].contains(tool) else { return }
+        let current = activeStrokeWidthForTool(tool)
+        let stepped = min(30, max(1, current + delta))
+        guard abs(stepped - current) > 0.01 else { return }
+
+        if !selectedAnnotations.isEmpty {
+            for ann in selectedAnnotations {
+                let snapshot = ann.clone()
+                ann.strokeWidth = stepped
+                pushPropertyChangeUndo(annotation: ann, snapshot: snapshot)
+            }
+        }
+        setActiveStrokeWidth(stepped, for: tool)
+        toolOptionsRowView?.refreshStrokeValue()
+        cachedCompositedImage = nil
+        needsDisplay = true
+    }
+
     private func applyColorToSelectedAnnotation() {
         guard !selectedAnnotations.isEmpty else { return }
         for ann in selectedAnnotations {
@@ -10041,6 +10091,33 @@ class OverlayView: NSView {
                         handleToolbarAction(action)
                     }
                     return
+                }
+            }
+            // 参数条键盘联动：[ ] 调粗细，1–9 选调色板颜色。
+            // 放在工具单键之后，用户把某个数字绑成工具时仍以工具为准。
+            if state == .selected && textEditView == nil
+                && !event.modifierFlags.contains(.command)
+                && !event.modifierFlags.contains(.option)
+                && !event.modifierFlags.contains(.control)
+                && self.window != nil
+            {
+                let chars = KeyboardShortcutMatcher.toolCharacters(for: event)
+                let ch = event.charactersIgnoringModifiers ?? ""
+                let charIsToolShortcut = chars.contains { ToolShortcutManager.lookupAction(for: $0) != nil }
+                _ = ch
+                // 按物理键码判断，不走字符：中文输入法激活时 `]` 会变成全角 `】`，
+                // 字符比较直接失效（实测踩到过）。
+                if !charIsToolShortcut {
+                    switch event.keyCode {
+                    case 33: nudgeStrokeWidth(by: -1); return   // [
+                    case 30: nudgeStrokeWidth(by: 1); return    // ]
+                    default: break
+                    }
+                    if let digit = Self.digitKeyCodeMap[event.keyCode] {
+                        // 量尺工具的 1 / 2 已经用作横竖预览，不抢色
+                        if currentTool == .measure && (digit == 1 || digit == 2) { break }
+                        if applyPaletteColorByDigit(digit) { return }
+                    }
                 }
             }
             if event.modifierFlags.contains(.command) {
