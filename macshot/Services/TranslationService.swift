@@ -66,9 +66,9 @@ enum TranslationService {
     /// 字号系数（相对 OCR 块高度）。
     static var densityFactor: CGFloat {
         switch densityLevel {
-        case 0: return 0.76
-        case 2: return 0.52
-        default: return 0.64
+        case 0: return 0.86
+        case 2: return 0.60
+        default: return 0.74
         }
     }
 

@@ -19,6 +19,16 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.5.0 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `macshot/UI/Windows/SettingsWindowController.swift` | 左下角署名从上游作者 `sw33tLie` 改为 `MufuDe`（上游署名保留在「关于」页）；修掉「译文密度」标签因 key 带前导空格而不翻译的问题 |
+| `macshot/Services/TranslationOverlay.swift` | 新增 `mergeIntoParagraphs`：OCR 逐行结果按「行距小 + 左边界齐 + 同语言」并成段落再翻，框变高、字号跟着变大；每条注释始终存「译文 + U+001E + 原文」 |
+| `macshot/Services/TranslationService.swift` | 密度系数上调到 0.86 / 0.74 / 0.60 |
+| `macshot/UI/Overlay/TranslateActionBar.swift` | 新增：翻译后贴在选区下方的操作条 —— 按住看原文 / 只看原文（可切回）/ 复制译文 / 译文连排 / 复制双语 / 双语连排 |
+| `macshot/UI/Overlay/OverlayView.swift` | 操作条的显示、定位、暂存译文（`translateStash`）与剪贴板写入 |
+
 ## 0.4.9 追加
 
 | 位置 | 改动 |

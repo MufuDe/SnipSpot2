@@ -605,11 +605,13 @@ extension OverlayView {
             completion: { [weak self] anns in
                 guard let self = self else { return }
                 self.isTranslating = false
+                self.translateStash.removeAll()
                 self.annotations.removeAll { $0.tool == .translateOverlay }
                 self.annotations.append(contentsOf: anns)
                 self.undoStack.append(contentsOf: anns.map { .added($0) })
                 self.redoStack.removeAll()
                 self.needsDisplay = true
+                self.showTranslateActionBar()
             }
         )
     }
