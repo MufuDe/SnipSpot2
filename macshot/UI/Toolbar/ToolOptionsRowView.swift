@@ -5,6 +5,8 @@ import Cocoa
 class ToolOptionsRowView: NSView {
 
     weak var overlayView: OverlayView?
+    /// 参数条开头的颜色方块（重建时重新挂上，颜色变化时刷它的底色）。
+    weak var colorSwatchView: OptionsColorSwatchView?
     private(set) var currentTool: AnnotationTool?
     /// When set, the options row edits this annotation's properties instead of global tool state.
     private(set) var editingAnnotation: Annotation?
@@ -84,6 +86,8 @@ class ToolOptionsRowView: NSView {
     /// Update color swatches in-place without rebuilding the entire row.
     func updateSwatchColors() {
         guard let ov = overlayView else { return }
+        // 参数条开头的颜色色块
+        colorSwatchView?.layer?.backgroundColor = ov.currentColor.cgColor
         // Text background swatch (tag 975)
         if let swatch = viewWithTag(975) {
             swatch.layer?.backgroundColor = ov.textEditor.bgColor.cgColor
@@ -150,6 +154,16 @@ class ToolOptionsRowView: NSView {
             contentWidth = totalW
             frame.size = NSSize(width: totalW, height: rowHeight)
             return
+        }
+
+        // ── 颜色：颜色是工具属性，不再放全局工具条，跟着工具的参数条走 ──
+        let colorTools: [AnnotationTool] = [
+            .pencil, .line, .arrow, .rectangle, .ellipse, .marker,
+            .text, .number, .loupe, .pixelate, .highlight,
+        ]
+        if colorTools.contains(tool) {
+            curX = addColorControls(at: curX, ov: ov)
+            curX = addSeparator(at: curX)
         }
 
         // ── Stroke width slider (most drawing tools) ──
@@ -2105,4 +2119,69 @@ private class ToggleHandler: NSObject {
     let action: (Bool) -> Void
     init(action: @escaping (Bool) -> Void) { self.action = action }
     @objc func toggled(_ sender: NSButton) { action(sender.state == .on) }
+}
+
+
+// MARK: - 参数条上的颜色控件
+
+/// 参数条最前面那个显示当前颜色的方块，点一下弹颜色面板。
+final class OptionsColorSwatchView: NSView {
+    var onClick: (() -> Void)?
+    override func mouseDown(with event: NSEvent) { onClick?() }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+}
+
+/// 参数条上的预设色点，点一下直接换色（对应主键盘 1–9 的顺序）。
+final class OptionsColorDotView: NSView {
+    var onClick: (() -> Void)?
+    var swatchColor: NSColor = .white {
+        didSet { needsDisplay = true }
+    }
+    override func mouseDown(with event: NSEvent) { onClick?() }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+    override func draw(_ dirtyRect: NSRect) {
+        let r = bounds.insetBy(dx: 1, dy: 1)
+        let path = NSBezierPath(roundedRect: r, xRadius: 4, yRadius: 4)
+        swatchColor.setFill()
+        path.fill()
+        NSColor.white.withAlphaComponent(0.18).setStroke()
+        path.lineWidth = 1
+        path.stroke()
+    }
+}
+
+extension ToolOptionsRowView {
+    /// 颜色控制：当前色方块 + 前 6 个预设色点。只给用得到颜色的工具加。
+    fileprivate func addColorControls(at x: CGFloat, ov: OverlayView) -> CGFloat {
+        var curX = x
+        let swatchSize: CGFloat = 20
+        let swatch = OptionsColorSwatchView(frame: NSRect(
+            x: curX, y: (34 - swatchSize) / 2, width: swatchSize, height: swatchSize))
+        swatch.wantsLayer = true
+        swatch.layer?.cornerRadius = 5
+        swatch.layer?.borderWidth = 1
+        swatch.layer?.borderColor = NSColor.white.withAlphaComponent(0.35).cgColor
+        swatch.layer?.backgroundColor = ov.currentColor.cgColor
+        swatch.onClick = { [weak ov, weak swatch] in
+            guard let ov else { return }
+            ov.showColorPickerPopover(target: .drawColor, anchorView: swatch)
+        }
+        addSubview(swatch)
+        colorSwatchView = swatch
+        curX += swatchSize + 5
+
+        let palette = PresetColorPalette.colors
+        let dotSize: CGFloat = 14
+        for i in 0..<min(6, palette.count) {
+            let dot = OptionsColorDotView(frame: NSRect(
+                x: curX, y: (34 - dotSize) / 2, width: dotSize, height: dotSize))
+            dot.swatchColor = palette[i]
+            dot.onClick = { [weak ov] in
+                ov?.applyPaletteColorByDigit(i + 1)
+            }
+            addSubview(dot)
+            curX += dotSize + 3
+        }
+        return curX + 1
+    }
 }

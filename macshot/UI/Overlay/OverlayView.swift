@@ -156,6 +156,10 @@ class OverlayView: NSView {
     }
     var captureSourceImage: NSImage?
     var externalScreenshotPreviewUpdater: ((CGImage?) -> Void)?
+    /// 选区外的实时性：外部预览层默认铺满整屏（冻结画面），这里按选区给它开口，
+    /// 只有选区里是冻结帧，外面是活的桌面。
+    var externalPreviewMaskUpdater: ((NSRect?) -> Void)?
+    private var externalPreviewMaskRect: NSRect?
     var usesExternalScreenshotPreview = false {
         didSet { needsDisplay = true }
     }
@@ -1931,6 +1935,16 @@ class OverlayView: NSView {
 
         guard let context = NSGraphicsContext.current else { return }
 
+        // 选区外要看到活的桌面：给外部预览层按选区开口，只有选区里是冻结帧。
+        if usesExternalScreenshotPreview, !isEditorMode {
+            let wanted: NSRect? = (selectionOutsideShadowDisabled && state != .idle
+                && selectionRect.width >= 1 && selectionRect.height >= 1) ? selectionRect : nil
+            if wanted != externalPreviewMaskRect {
+                externalPreviewMaskRect = wanted
+                externalPreviewMaskUpdater?(wanted)
+            }
+        }
+
         // In editor mode: dark background, draw image centered at natural size (no stretch).
         // selectionRect stays at (0, 0, imgW, imgH) — annotations always use image-relative coords.
         if isEditorMode {
@@ -2353,6 +2367,19 @@ class OverlayView: NSView {
             if shouldDrawSelectionBorder()
                 && !showBeautifyPreview && !showEffectsPreview
             {
+                // 1px 内描边 + 一圈极淡的外投影：选区外不压暗时也能一眼看清边界
+                if !isScrollCapturing {
+                    let shadowPath = NSBezierPath(rect: selectionRect.insetBy(dx: -1, dy: -1))
+                    shadowPath.lineWidth = 1.5
+                    NSColor.black.withAlphaComponent(0.22).setStroke()
+                    shadowPath.stroke()
+
+                    let innerPath = NSBezierPath(rect: selectionRect.insetBy(dx: 0.5, dy: 0.5))
+                    innerPath.lineWidth = 1
+                    NSColor.white.withAlphaComponent(0.5).setStroke()
+                    innerPath.stroke()
+                }
+
                 let borderPath = NSBezierPath(rect: selectionRect)
                 borderPath.lineWidth = isScrollCapturing ? 2.5 : 2.0
                 (isScrollCapturing ? NSColor.systemRed : ToolbarLayout.accentColor).setStroke()
@@ -8801,6 +8828,8 @@ class OverlayView: NSView {
                 buttonView?.needsDisplay = true
             }
         }
+        // 颜色已经挪到各工具的参数条里，那里也要跟着刷
+        toolOptionsRowView?.updateSwatchColors()
     }
 
     /// 弹层的锚点：在两个工具条里找对应按钮；竖排收起时退回「更多操作」。

@@ -56,7 +56,29 @@ private final class ScreenshotOverlayRootView: NSView {
 
     func clearScreenshotPreview() {
         previewLayer.contents = nil
+        previewLayer.mask = nil
+        maskedRect = nil
         overlayView.usesExternalScreenshotPreview = false
+    }
+
+    /// 冻结帧只留在选区里：给预览层加一个矩形遮罩，选区外露出实时桌面。
+    /// 传 nil 表示取消遮罩（整屏冻结，老的压暗模式）。
+    private var maskedRect: NSRect?
+
+    func setPreviewMask(_ rect: NSRect?) {
+        guard rect != maskedRect else { return }
+        maskedRect = rect
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if let rect {
+            let mask = CALayer()
+            mask.frame = rect
+            mask.backgroundColor = NSColor.white.cgColor
+            previewLayer.mask = mask
+        } else {
+            previewLayer.mask = nil
+        }
+        CATransaction.commit()
     }
 }
 
@@ -218,6 +240,11 @@ class OverlayWindowController {
         let rootView = ScreenshotOverlayRootView(
             frame: NSRect(origin: .zero, size: screen.frame.size),
             overlayView: view)
+        view.externalPreviewMaskUpdater = { [weak rootView] rect in
+            DispatchQueue.main.async {
+                rootView?.setPreviewMask(rect)
+            }
+        }
         view.externalScreenshotPreviewUpdater = { [weak rootView] cgImage in
             if let cgImage {
                 rootView?.setScreenshotPreviewImage(cgImage)
@@ -232,6 +259,12 @@ class OverlayWindowController {
         self.overlayView = view
     }
 
+    /// 选区外要露实时桌面（设置项，默认开）。开着时窗口必须保持透明，
+    /// 否则 AppKit 会在冻结帧预览层下面铺一层纯黑，选区外就变成死黑一片。
+    private var keepsOutsideLive: Bool {
+        UserDefaults.standard.object(forKey: "disableSelectionOutsideShadow") as? Bool ?? true
+    }
+
     /// Install the screenshot into the overlay's backing layer. Once set, the
     /// window becomes opaque (dark dim) and the overlay can render annotations.
     private func installScreenshot(_ image: CGImage) {
@@ -239,8 +272,8 @@ class OverlayWindowController {
         overlayView?.captureSourceImage = nsImage
         overlayView?.screenshotImage = nsImage
         rootView?.setScreenshotPreviewImage(image)
-        overlayWindow?.isOpaque = true
-        overlayWindow?.backgroundColor = .black
+        overlayWindow?.isOpaque = !keepsOutsideLive
+        overlayWindow?.backgroundColor = keepsOutsideLive ? .clear : .black
     }
 
     /// Show the overlay. Becomes key + first responder immediately. If a
@@ -445,8 +478,8 @@ class OverlayWindowController {
             if let img = overlayView?.captureSourceImage,
                let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) {
                 rootView?.setScreenshotPreviewImage(cg)
-                overlayWindow?.isOpaque = true
-                overlayWindow?.backgroundColor = .black
+                overlayWindow?.isOpaque = !keepsOutsideLive
+                overlayWindow?.backgroundColor = keepsOutsideLive ? .clear : .black
             }
         }
         overlayView?.scrollCaptureStripCount = stripCount
