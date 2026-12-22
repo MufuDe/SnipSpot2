@@ -891,12 +891,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         }
     }
 
-    private func rebuildStatusBarMenu() {
+    func rebuildStatusBarMenu() {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
         for itemID in CaptureMenuItemID.orderedItems() {
             menu.addItem(makeCaptureMenuItem(itemID))
+        }
+
+        // 独立取色器：不截图、不框选区，点一下复制色值。可在设置里关掉。
+        if UserDefaults.standard.object(forKey: "showColorPickerInMenu") as? Bool ?? true {
+            let pickerItem = NSMenuItem(
+                title: L("Color Picker"), action: #selector(openStandaloneColorPicker),
+                keyEquivalent: "")
+            pickerItem.target = self
+            pickerItem.image = NSImage(systemSymbolName: "eyedropper", accessibilityDescription: nil)
+            pickerItem.keepImageVisible()
+            menu.addItem(pickerItem)
         }
 
         // Capture Delay submenu
@@ -1243,6 +1254,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private func beginCaptureArea(fromMenu: Bool) {
         guard prepareToStartCapture() else { return }
         startCapture(fromMenu: fromMenu)
+    }
+
+    /// 状态菜单里的「取色器」：开一个全屏取色层，不产生任何截图。
+    @objc private func openStandaloneColorPicker() {
+        StandaloneColorPicker.shared.show()
     }
 
     @objc private func captureFullScreen() {
