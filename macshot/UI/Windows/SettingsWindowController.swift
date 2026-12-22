@@ -99,6 +99,9 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var hideCaptureInstructionsCheckbox: NSButton!
     private var showColorPickerInMenuCheckbox: NSButton!
     private var showTranslateInMenuCheckbox: NSButton!
+    private var translateAutoDirectionCheckbox: NSButton!
+    private var translateDensityPopup: NSPopUpButton!
+    private var translateKeepOriginalCheckbox: NSButton!
     private var disableSelectionShadowCheckbox: NSButton!
     private var filenameTemplateField: NSTextField!
     private var filenameTemplatePreview: NSTextField!
@@ -844,6 +847,16 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         showTranslateInMenuCheckbox = NSButton(
             checkboxWithTitle: L("Show Translate in the menu"),
             target: self, action: #selector(showTranslateInMenuChanged(_:)))
+        translateAutoDirectionCheckbox = NSButton(
+            checkboxWithTitle: L("Auto detect translate direction (Chinese → English / English → Chinese)"),
+            target: self, action: #selector(translateAutoDirectionChanged(_:)))
+        translateDensityPopup = NSPopUpButton()
+        translateDensityPopup.addItems(withTitles: [L("Tight"), L("Normal"), L("Roomy")])
+        translateDensityPopup.target = self
+        translateDensityPopup.action = #selector(translateDensityChanged(_:))
+        translateKeepOriginalCheckbox = NSButton(
+            checkboxWithTitle: L("Keep original text in small print under the translation"),
+            target: self, action: #selector(translateKeepOriginalChanged(_:)))
         disableSelectionShadowCheckbox = NSButton(checkboxWithTitle: L("Disable shadow outside selection"), target: self, action: #selector(disableSelectionShadowChanged(_:)))
         filenameTemplateField = NSTextField()
         filenameTemplateField.placeholderString = FilenameFormatter.defaultTemplate
@@ -992,6 +1005,15 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
         stack.addArrangedSubview(indented(showTranslateInMenuCheckbox))
+        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
+
+        stack.addArrangedSubview(indented(translateAutoDirectionCheckbox))
+        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
+
+        stack.addArrangedSubview(indented(labeledRow(L("  Translation density:"), controls: [translateDensityPopup!])))
+        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
+
+        stack.addArrangedSubview(indented(translateKeepOriginalCheckbox))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
         stack.addArrangedSubview(indented(disableSelectionShadowCheckbox))
@@ -2879,6 +2901,9 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             (UserDefaults.standard.object(forKey: "showColorPickerInMenu") as? Bool ?? true) ? .on : .off
         showTranslateInMenuCheckbox.state =
             (UserDefaults.standard.object(forKey: "showTranslateInMenu") as? Bool ?? true) ? .on : .off
+        translateAutoDirectionCheckbox.state = TranslationService.autoDirection ? .on : .off
+        translateDensityPopup.selectItem(at: min(2, max(0, TranslationService.densityLevel)))
+        translateKeepOriginalCheckbox.state = TranslationService.keepOriginal ? .on : .off
         disableSelectionShadowCheckbox.state = (UserDefaults.standard.object(forKey: "disableSelectionOutsideShadow") as? Bool ?? true) ? .on : .off
         filenameTemplateField.stringValue = UserDefaults.standard.string(forKey: FilenameFormatter.userDefaultsKey) ?? FilenameFormatter.defaultTemplate
         updateFilenamePreview()
@@ -3540,6 +3565,18 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     @objc private func showTranslateInMenuChanged(_ sender: NSButton) {
         UserDefaults.standard.set(sender.state == .on, forKey: "showTranslateInMenu")
         (NSApp.delegate as? AppDelegate)?.rebuildStatusBarMenu()
+    }
+
+    @objc private func translateAutoDirectionChanged(_ sender: NSButton) {
+        TranslationService.autoDirection = sender.state == .on
+    }
+
+    @objc private func translateDensityChanged(_ sender: NSPopUpButton) {
+        TranslationService.densityLevel = max(0, sender.indexOfSelectedItem)
+    }
+
+    @objc private func translateKeepOriginalChanged(_ sender: NSButton) {
+        TranslationService.keepOriginal = sender.state == .on
     }
 
     @objc private func showColorPickerInMenuChanged(_ sender: NSButton) {

@@ -45,14 +45,15 @@ enum TranslateOverlay {
                     return (t, obs.boundingBox)
                 }
 
-                TranslationService.translateBatch(texts: blocks.map { $0.text }, targetLang: targetLang) { result in
+                let finish: (Result<[String], Error>) -> Void = { result in
                     switch result {
                     case .failure(let error):
-                        onError("Translation failed: \(error.localizedDescription)")
-
+                        DispatchQueue.main.async { onError("Translation failed: \(error.localizedDescription)") }
                     case .success(let translations):
                         var annotations: [Annotation] = []
                         let groupID = UUID()
+                        let density = TranslationService.densityFactor
+                        let keepOriginal = TranslationService.keepOriginal
 
                         for (i, block) in blocks.enumerated() {
                             guard i < translations.count else { continue }
@@ -64,7 +65,16 @@ enum TranslateOverlay {
                             let viewX = selectionRect.origin.x + box.origin.x * selectionRect.width - padding
                             let viewY = selectionRect.origin.y + box.origin.y * selectionRect.height - padding
                             let viewW = box.width * selectionRect.width + padding * 2
-                            let viewH = box.height * selectionRect.height + padding * 2
+                            var viewH = box.height * selectionRect.height + padding * 2
+                            // 保留原文时把块往下撑一段（顶边不动、底边下沉），
+                            // 用来看下那行小字原文；字号仍按原始块高算，不会变小
+                            var startY = viewY
+                            var drawH = viewH
+                            if keepOriginal {
+                                let extra = viewH * 0.8
+                                startY -= extra
+                                drawH += extra
+                            }
 
                             let bgColor = sampleAverageColor(in: cgImage, region: CGRect(
                                 x: box.origin.x * CGFloat(cgImage.width),
@@ -75,18 +85,28 @@ enum TranslateOverlay {
 
                             let ann = Annotation(
                                 tool: .translateOverlay,
-                                startPoint: NSPoint(x: viewX, y: viewY),
-                                endPoint: NSPoint(x: viewX + viewW, y: viewY + viewH),
+                                startPoint: NSPoint(x: viewX, y: startY),
+                                endPoint: NSPoint(x: viewX + viewW, y: startY + drawH),
                                 color: bgColor, strokeWidth: 0
                             )
-                            ann.text = translated
-                            ann.fontSize = max(8, viewH * 0.65)
+                            ann.text = keepOriginal
+                                ? translated + TranslationService.originalSeparator + block.text
+                                : translated
+                            ann.fontSize = max(7, viewH * density)
                             ann.groupID = groupID
                             annotations.append(ann)
                         }
 
                         DispatchQueue.main.async { completion(annotations) }
                     }
+                }
+
+                let texts = blocks.map { $0.text }
+                if TranslationService.autoDirection {
+                    // 自动判断：中文块翻英文，其它语言的块翻中文
+                    TranslationService.translateBatchAuto(texts: texts, completion: finish)
+                } else {
+                    TranslationService.translateBatch(texts: texts, targetLang: targetLang, completion: finish)
                 }
             }
         }

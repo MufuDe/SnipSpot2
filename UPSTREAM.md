@@ -19,6 +19,16 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.4.9 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `macshot/UI/Overlay/OverlayView.swift` | 从菜单栏「翻译」进来的一轮默认折叠工具条（`translateSessionHidesToolbars`），不挡译文；撤销译文即恢复 |
+| `macshot/Services/TranslationService.swift` | 逐块检测语言：中文块翻英文、其它语言翻中文（`translateBatchAuto` / `autoTarget`）；新增密度档位 `densityLevel`、保留原文 `keepOriginal`、分隔符 U+001E |
+| `macshot/Services/TranslationOverlay.swift` | 走自动方向；译文密度按档位算字号；保留原文时把块底边下沉 0.8 倍块高放那行小字 |
+| `macshot/Model/Annotation.swift` | `drawTranslateOverlay` 支持两段式：译文 + 更小更淡的原文；`components(separatedBy:)` 拆分 |
+| `macshot/UI/Windows/SettingsWindowController.swift` | 捕获页新增「自动判断翻译方向」「译文密度」（贴合/普通/宽松）「保留原文」三项 |
+
 ## 0.4.8 追加
 
 | 位置 | 改动 |

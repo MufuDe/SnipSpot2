@@ -2585,14 +2585,31 @@ class Annotation {
         let availW = rect.width - hPad * 2
         let availH = rect.height - vPad * 2
 
+        // 可选：译文下方用小字保留原文（TranslateOverlay 用 U+001E 分隔两段）
+        let parts = translatedText.components(separatedBy: TranslationService.originalSeparator)
+        let mainText = parts.first ?? translatedText
+        let originalText = parts.count > 1 ? parts[1] : nil
+
         var fs = max(8, fontSize)
         var attrStr: NSAttributedString
         repeat {
             let font = NSFont.systemFont(ofSize: fs, weight: .medium)
-            attrStr = NSAttributedString(string: translatedText, attributes: [
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.lineBreakMode = .byWordWrapping
+            paragraph.lineSpacing = 1
+            let composed = NSMutableAttributedString(string: mainText, attributes: [
                 .font: font,
                 .foregroundColor: textColor,
+                .paragraphStyle: paragraph,
             ])
+            if let originalText, !originalText.isEmpty {
+                composed.append(NSAttributedString(string: "\n" + originalText, attributes: [
+                    .font: NSFont.systemFont(ofSize: max(7, fs * 0.6), weight: .regular),
+                    .foregroundColor: textColor.withAlphaComponent(0.62),
+                    .paragraphStyle: paragraph,
+                ]))
+            }
+            attrStr = composed
             let needed = attrStr.boundingRect(
                 with: NSSize(width: availW, height: .greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin, .usesFontLeading]
