@@ -97,6 +97,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var overlayPointerDisplayOnlyCheckbox: NSButton!
     private var doubleClickToCopyCheckbox: NSButton!
     private var hideCaptureInstructionsCheckbox: NSButton!
+    private var showColorPickerInMenuCheckbox: NSButton!
     private var disableSelectionShadowCheckbox: NSButton!
     private var filenameTemplateField: NSTextField!
     private var filenameTemplatePreview: NSTextField!
@@ -836,6 +837,9 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             action: #selector(overlayPointerDisplayOnlyChanged(_:)))
         doubleClickToCopyCheckbox = NSButton(checkboxWithTitle: L("Double-click selection to copy"), target: self, action: #selector(doubleClickToCopyChanged(_:)))
         hideCaptureInstructionsCheckbox = NSButton(checkboxWithTitle: L("Hide capture instructions"), target: self, action: #selector(hideCaptureInstructionsChanged(_:)))
+        showColorPickerInMenuCheckbox = NSButton(
+            checkboxWithTitle: L("Show Color Picker in the menu"),
+            target: self, action: #selector(showColorPickerInMenuChanged(_:)))
         disableSelectionShadowCheckbox = NSButton(checkboxWithTitle: L("Disable shadow outside selection"), target: self, action: #selector(disableSelectionShadowChanged(_:)))
         filenameTemplateField = NSTextField()
         filenameTemplateField.placeholderString = FilenameFormatter.defaultTemplate
@@ -978,6 +982,9 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
         stack.addArrangedSubview(indented(hideCaptureInstructionsCheckbox))
+        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
+
+        stack.addArrangedSubview(indented(showColorPickerInMenuCheckbox))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
         stack.addArrangedSubview(indented(disableSelectionShadowCheckbox))
@@ -2861,6 +2868,8 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         overlayPointerDisplayOnlyCheckbox.state = OverlayDisplayScope.pointerDisplayOnly ? .on : .off
         doubleClickToCopyCheckbox.state = (UserDefaults.standard.object(forKey: "doubleClickToCopy") as? Bool ?? true) ? .on : .off
         hideCaptureInstructionsCheckbox.state = UserDefaults.standard.bool(forKey: "hideCaptureInstructions") ? .on : .off
+        showColorPickerInMenuCheckbox.state =
+            (UserDefaults.standard.object(forKey: "showColorPickerInMenu") as? Bool ?? true) ? .on : .off
         disableSelectionShadowCheckbox.state = (UserDefaults.standard.object(forKey: "disableSelectionOutsideShadow") as? Bool ?? true) ? .on : .off
         filenameTemplateField.stringValue = UserDefaults.standard.string(forKey: FilenameFormatter.userDefaultsKey) ?? FilenameFormatter.defaultTemplate
         updateFilenamePreview()
@@ -3517,6 +3526,11 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     }
     @objc private func hideBottomToolbarChanged(_ sender: NSButton) {
         UserDefaults.standard.set(sender.state == .on, forKey: OverlayView.hideBottomToolbarKey)
+    }
+
+    @objc private func showColorPickerInMenuChanged(_ sender: NSButton) {
+        UserDefaults.standard.set(sender.state == .on, forKey: "showColorPickerInMenu")
+        (NSApp.delegate as? AppDelegate)?.rebuildStatusBarMenu()
     }
 
     @objc private func hideCaptureInstructionsChanged(_ sender: NSButton) {

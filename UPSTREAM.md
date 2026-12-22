@@ -19,6 +19,18 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.4.7 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `UI/Overlay/StandaloneColorPicker.swift`（新增） | 独立取色器：不截图、不框选区，每块屏幕一个透明 `NSPanel`（层级 257），直接读窗口下方的实时像素；放大镜 + 十字线 + 色值胶囊，点一下复制并退出，右键 / Esc 取消 |
+| `StandaloneColorPicker.pollMouse` | 60Hz 定时器读硬件鼠标位置来驱动刷新 —— `mouseMoved` 送给非激活面板并不可靠，实测会「十字线和放大镜停在打开瞬间的位置」 |
+| `StandaloneColorPicker` 退出 | 关掉后把焦点还给打开前的那个前台 App，别让用户莫名停在空的 SnipSpot2 上 |
+| `AppDelegate.rebuildStatusBarMenu` | 菜单里插一项「取色器」（`eyedropper`），受 `showColorPickerInMenu` 控制，默认开；`rebuildStatusBarMenu` 从 `private` 放开以便设置里即时重建 |
+| `SettingsWindowController` 捕获页 | 新增「在菜单里显示取色器」勾选，切换后立刻重建菜单 |
+| `PixelReader` / `NSColor(hexString:)` | 单像素读取与 `#RRGGBB` 解析抽成公共工具 |
+| 语言包 | `Show Color Picker in the menu`、`Click to copy · Esc to cancel` |
+
 ## 0.4.6 追加
 
 | 位置 | 改动 |

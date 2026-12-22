@@ -941,3 +941,5 @@
 "Save to Palette" = "存入色板";
 "Drag to sample · Right-click copies" = "按住拖动取色 · 右键复制";
 "Saved to palette" = "已存入色板";
+"Show Color Picker in the menu" = "在菜单里显示取色器";
+"Click to copy · Esc to cancel" = "点一下复制 · Esc 退出";
