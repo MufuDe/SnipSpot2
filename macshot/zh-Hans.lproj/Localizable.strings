@@ -1007,3 +1007,15 @@
 "Move Screenshot: off" = "移动截图：已关闭";
 "Move Selection (unavailable after moving the image)" = "移动选区（画面已移动，不可用）";
 "The image has been moved - \"Move Selection\" is disabled" = "画面已经挪过，移动选区不可用";
+
+// 0.6.4 更新检查
+"A new version is available" = "发现新版本";
+"Current version %@, latest version %@." = "当前 %@，最新 %@。";
+"This is a pre-release build." = "这是测试版构建。";
+"Open Release Page" = "打开发布页";
+"Later" = "稍后";
+"You're up to date" = "已是最新版本";
+"Current version %@ is the newest release." = "当前 %@ 就是最新版本。";
+"Couldn't check for updates" = "检查更新失败";
+"Download" = "下载";
+"Release Notes" = "发布说明";
