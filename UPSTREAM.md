@@ -19,6 +19,12 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.6.2 追加
+
+- 「移动截图」语义改成**整块搬**：框和框里的画面一起挪，框外背景完全不动。实现是 `stampFrame(base:dx:dy:)` —— 底图原样铺满，只把「原框那块内容」按同样位移贴回新框位置，所以不会出现背景跟着飘、也不会累积重采样。
+- 为此 `selectionRect` 的 `private(set)` 放开，`screenshotMoveStartRect` 记住起手矩形用于裁剪和边界钳制。
+- 补齐中文：`Move Screenshot`/`Move Screenshot: drag to move frame and image`/`Move Screenshot: off` 三条在 `zh-Hans.lproj/Localizable.strings`（新 key 忘了加译文会直接回落英文）。
+
 ## 0.6.1 追加
 
 | 位置 | 改动 |

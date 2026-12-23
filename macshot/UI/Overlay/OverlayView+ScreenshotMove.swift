@@ -1,9 +1,10 @@
 import Cocoa
 
-/// 移动截图：选区框不动，只把冻结帧里的画面内容挪一挪。
-/// 跟「移动选区」互补 —— 前者挑内容，后者挪框。
-/// 实现上是把内容按位移重新合成为一张新底图（只换选区内部），
-/// 这样绘制、导出、OCR/翻译取图全都沿用原路径，不用到处加偏移。
+/// 移动截图：框和框里的画面当成一整块搬走。
+/// 跟「移动选区」的区别 —— 移动选区是框在冻结画面上滑，内容会换；
+/// 这里是内容跟着框一起走，看到的还是原来那几张图。
+/// 做法：底图整体按位移重画（框外的部分用原画面兜住，不留透明），
+/// 同时把 selectionRect 平移同样的距离，于是框和内容严丝合缝地一起动。
 extension OverlayView {
 
     func toggleMoveScreenshotMode() {
@@ -12,50 +13,60 @@ extension OverlayView {
         rebuildToolbarLayout()
         repositionToolbars()
         needsDisplay = true
-        showOverlayToast(moveScreenshotMode ? L("Move Screenshot: drag inside the frame")
+        showOverlayToast(moveScreenshotMode ? L("Move Screenshot: drag to move frame and image")
                                             : L("Move Screenshot: off"))
     }
 
     func beginScreenshotMove(at p: NSPoint) {
         guard state == .selected, let image = screenshotImage else { return }
         screenshotMoveStartImage = image
+        screenshotMoveStartRect = selectionRect
         screenshotMoveStartPoint = p
         screenshotMoveTick = .distantPast
         NSCursor.closedHand.set()
     }
 
     func updateScreenshotMove(to p: NSPoint) {
-        guard let start = screenshotMoveStartImage, let origin = screenshotMoveStartPoint else { return }
+        guard let start = screenshotMoveStartImage,
+              let origin = screenshotMoveStartPoint else { return }
         let now = Date()
         if now.timeIntervalSince(screenshotMoveTick) < 0.033 { return }   // ~30fps，别把主线程拖死
         screenshotMoveTick = now
-        let dx = (p.x - origin.x).rounded()
-        let dy = (p.y - origin.y).rounded()
+
+        var dx = (p.x - origin.x).rounded()
+        var dy = (p.y - origin.y).rounded()
+        // 别让整块跑出屏幕
+        let base = screenshotMoveStartRect
+        dx = max(-base.minX, min(dx, bounds.width - base.maxX))
+        dy = max(-base.minY, min(dy, bounds.height - base.maxY))
         guard dx != 0 || dy != 0 else { return }
-        applyScreenshotShift(base: start, dx: dx, dy: dy)
+
+        selectionRect = base.offsetBy(dx: dx, dy: dy)
+        stampFrame(base: start, dx: dx, dy: dy)
+        repositionToolbars()
     }
 
     func endScreenshotMove() {
         screenshotMoveStartImage = nil
+        screenshotMoveStartRect = .zero
         screenshotMoveStartPoint = nil
         NSCursor.openHand.set()
         needsDisplay = true
     }
 
-    /// 以拖拽起点的底图为基准重新合成（不累积重采样，画质不会越拖越糊）
-    private func applyScreenshotShift(base: NSImage, dx: CGFloat, dy: CGFloat) {
+    /// 以拖拽起点的底图为基准重新合成（不累积重采样，画质不会越拖越糊）。
+    /// 底图原样铺满，只把「原框里那块内容」贴到框的新位置 ——
+    /// 于是整块（框+画面）在一起挪，框外的背景完全不动。
+    private func stampFrame(base: NSImage, dx: CGFloat, dy: CGFloat) {
         let size = base.size
-        let clip = selectionRect
-        let shifted = NSImage(size: size, flipped: false) { rect in
+        let src = screenshotMoveStartRect
+        let dest = src.offsetBy(dx: dx, dy: dy)
+        let out = NSImage(size: size, flipped: false) { rect in
             base.draw(in: rect, from: .zero, operation: .copy, fraction: 1.0)
-            NSGraphicsContext.saveGraphicsState()
-            NSBezierPath(rect: clip).setClip()
-            base.draw(in: NSRect(x: dx, y: dy, width: size.width, height: size.height),
-                      from: .zero, operation: .copy, fraction: 1.0)
-            NSGraphicsContext.restoreGraphicsState()
+            base.draw(in: dest, from: src, operation: .copy, fraction: 1.0)
             return true
         }
-        screenshotImage = shifted
+        screenshotImage = out
         cachedCompositedImage = nil
         needsDisplay = true
     }

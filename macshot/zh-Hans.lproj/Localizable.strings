@@ -1002,3 +1002,6 @@
 "Corrected - existing marks were cleared" = "已校正（原有标注已清空）";
 "The four points have no area - adjust a corner and try again" = "这四个点没有面积，挪一下角点再试";
 "Drag the 4 corners onto the document edges  ·  ⏎ Correct  ·  Esc Cancel" = "把四个角点拖到文档的四个角  ·  ⏎ 校正  ·  Esc 取消";
+"Move Screenshot" = "移动截图";
+"Move Screenshot: drag to move frame and image" = "移动截图：拖动整块，框和画面一起走";
+"Move Screenshot: off" = "移动截图：已关闭";
