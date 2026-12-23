@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.14**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.15**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -85,6 +85,17 @@ open -a SnipSpot2
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.15 已完成
+
+**「移动选区」不再变灰，直接改用「移动截图」**（用户：0.6.14 后两按钮职责重叠，有标注时点移动选区应该少一步选择）。
+
+- `rebuildToolbarLayout`：不再给 `.moveSelection` 置 `isDisabled`，只把 tooltip 换成新文案「移动选区（将自动改用移动截图）」。**注意坑**：右排 `rightButtons` 是在这段之后才由 `ToolbarLayout.rightButtons(...)` 重新赋值的，tooltip 必须打在赋值之后，否则被默认值覆盖（bottom 排没有这个问题）。
+- `handleToolbarAction(.moveSelection)` 与 `startKeyboardMoveSelection()`（空格）在 `moveSelectionUnavailableReason != nil` 时改调新方法 `enterMoveScreenshotModeRedirected()`：把 `moveScreenshotMode` 打开、重建工具栏、弹 toast「已改用「移动截图」：框、标注和画面一起走」。空格也一样，不再只弹一句「不可用」。
+- 已经处在「移动截图」里再点这个按钮 = 退出（`moveScreenshotMode.toggle()`，toast「移动截图：已关闭」），等价于再点一次那个按钮，避免「点了没反应只剩一句提示」。
+- 新增文案 `Move Selection (switches to Move Screenshot)`、`Switched to Move Screenshot: drag to move frame, annotations and image`，zh-Hans 与 zh-Hant 都写了。
+
+实测（选区 500,400→900,640 + 画一个红框）：点「移动选区」→「移动截图」按钮变紫、顶部弹中文 toast；再拖 860,560→790,490，像素量得选区 499,399→429,329、红框 557.5,427.5→487.5,357.5，两者都是 -70,-70（标注跟着走 = 确实走了移动截图语义）；再点一次「移动选区」→ 高亮消失 + toast「移动截图：已关闭」。
 
 ## 八、0.6.14 已完成
 

@@ -1008,6 +1008,9 @@
 "Move Selection (unavailable after moving the image)" = "移动选区（画面已移动，不可用）";
 "Move Selection (unavailable after editing)" = "移动选区（已添加标注，不可用）";
 "The image has been moved - \"Move Selection\" is disabled" = "画面已经挪过，移动选区不可用";
+"Move Selection (switches to Move Screenshot)" = "移动选区（将自动改用移动截图）";
+"Switched to Move Screenshot: drag to move frame, annotations and image" = "已改用「移动截图」：框、标注和画面一起走";
+
 
 // 0.6.4 更新检查
 "A new version is available" = "发现新版本";
