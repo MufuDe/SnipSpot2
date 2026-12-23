@@ -319,6 +319,7 @@ class OverlayView: NSView {
     private var startsInSelectionMoveMode: Bool {
         moveModeEnabledForCapture && !hasChosenCaptureTool
             && !isEditorMode && !isRecording && !isScrollCapturing
+            && !hasTranslateBlocks
     }
     var currentTool: AnnotationTool = {
         OverlayView.initialTool
@@ -1694,6 +1695,13 @@ class OverlayView: NSView {
         // here would compare coordinates in different spaces and cause false matches.
         if !isEditorMode {
             let localPoint = convert(point, from: superview)
+            // 改字面板和翻译操作条都贴在选区旁边、可能压在工具条上，必须先判
+            if let sheet = translateEditSheet, !sheet.isHidden, sheet.frame.contains(localPoint) {
+                return sheet.hitTest(convert(point, to: sheet.superview))
+            }
+            if let bar = translateActionBar, !bar.isHidden, bar.frame.contains(localPoint) {
+                return bar.hitTest(convert(point, to: bar.superview))
+            }
             if let strip = bottomStripView, !strip.isHidden, strip.frame.contains(localPoint) {
                 return strip.hitTest(convert(point, to: strip.superview))
             }
@@ -1702,14 +1710,6 @@ class OverlayView: NSView {
             }
             if let row = toolOptionsRowView, !row.isHidden, row.frame.contains(localPoint) {
                 return row.hitTest(convert(point, to: row.superview))
-            }
-            // 改字面板可能压在操作条上，必须先判它
-            if let sheet = translateEditSheet, !sheet.isHidden, sheet.frame.contains(localPoint) {
-                return sheet.hitTest(convert(point, to: sheet.superview))
-            }
-            // 翻译操作条贴在选区外面，得单独放行，否则点击会被当成「重开选区」
-            if let bar = translateActionBar, !bar.isHidden, bar.frame.contains(localPoint) {
-                return bar.hitTest(convert(point, to: bar.superview))
             }
         }
         if let event = NSApp.currentEvent, shouldRouteTextEditorDoubleClickToCopy(event: event, at: point) {
@@ -1934,7 +1934,12 @@ class OverlayView: NSView {
     func applyEditorTransform(to context: NSGraphicsContext) {}
 
     /// Override to control whether selection resize handles are active. Base returns true when not in editor mode or scroll capturing.
-    func shouldAllowSelectionResize() -> Bool { !isEditorMode && !isScrollCapturing }
+    func shouldAllowSelectionResize() -> Bool { !isEditorMode && !isScrollCapturing && !hasTranslateBlocks }
+
+    /// 翻译完成后选框交给译文块自己撑：不再拉手柄、不再拖动
+    private var hasTranslateBlocks: Bool {
+        annotations.contains { $0.tool == .translateOverlay } || !translateStash.isEmpty
+    }
 
     /// Override to control whether a new selection can be started. Base returns true when not recording and not in editor mode.
     func shouldAllowNewSelection() -> Bool { !isRecording && !isEditorMode }
@@ -2420,7 +2425,7 @@ class OverlayView: NSView {
             // called from layout/selection changes — not drawn here.
 
             // Resize handles (drawn even in recording setup mode, but not during scroll capture)
-            if state == .selected && !isEditorMode && !isScrollCapturing {
+            if state == .selected && !isEditorMode && !isScrollCapturing && !hasTranslateBlocks {
                 drawResizeHandles()
             }
 
@@ -5884,7 +5889,7 @@ class OverlayView: NSView {
 
     /// 「改字」面板 + 正在改的那条译注
     private var translateEditSheet: TranslateEditSheet?
-    private var translateEditTarget: Annotation?
+    private var translateEditTargets: [Annotation] = []
     /// 每条译注第一次打开改字面板时的机器译文（「复原」用）
     private var translateMachineText: [ObjectIdentifier: String] = [:]
     private var isTranslateSheetVisible: Bool { translateEditSheet?.isHidden == false }
@@ -6008,32 +6013,36 @@ class OverlayView: NSView {
 
     // MARK: - 改字面板
 
-    /// 操作条上的「改字」：选中的译注优先，没选就取最上面那条。
+    /// 操作条上的「改字」：选中了哪块就只改那块，没选就一次列出全部译文块。
     func showTranslateEditSheet() {
-        let all = annotations + translateStash
-        let visibleTranslate = annotations.filter { $0.tool == .translateOverlay }
-        let target = (selectedAnnotation?.tool == .translateOverlay ? selectedAnnotation : nil)
-            ?? visibleTranslate.first
-            ?? translateStash.first(where: { $0.tool == .translateOverlay })
-        guard let ann = target, all.contains(where: { $0 === ann }) else { return }
+        let visible = annotations.filter { $0.tool == .translateOverlay }
+        // 一次列出全部译文块（只列一块的话，多行翻译时用户根本改不到第二行）
+        var targets = visible
+        if targets.isEmpty { targets = translateStash.filter { $0.tool == .translateOverlay } }
+        guard !targets.isEmpty else { return }
 
-        let parts = (ann.text ?? "").components(separatedBy: TranslationService.originalSeparator)
         let sheet: TranslateEditSheet
         if let existing = translateEditSheet {
             sheet = existing
         } else {
             sheet = TranslateEditSheet()
-            sheet.onCommit = { [weak self] text in self?.commitTranslateEdit(text) }
+            sheet.onCommit = { [weak self] texts in self?.commitTranslateEdit(texts) }
             sheet.onCancel = { [weak self] in self?.closeTranslateEditSheet() }
             sheet.onRestore = { [weak self] in self?.restoreTranslateEdit() }
             addSubview(sheet)
             translateEditSheet = sheet
         }
-        let machine = translateMachineText[ObjectIdentifier(ann)] ?? (parts.first ?? "")
-        translateMachineText[ObjectIdentifier(ann)] = machine
-        sheet.configure(original: parts.count > 1 ? parts[1] : "",
-                        translation: parts.first ?? "",
-                        machineTranslation: machine)
+
+        let rows: [TranslateEditSheet.Row] = targets.map { ann in
+            let parts = (ann.text ?? "").components(separatedBy: TranslationService.originalSeparator)
+            let translation = parts.first ?? ""
+            let original = parts.count > 1 ? parts[1] : ""
+            let key = ObjectIdentifier(ann)
+            let machine = translateMachineText[key] ?? translation
+            translateMachineText[key] = machine
+            return TranslateEditSheet.Row(original: original, translation: translation, machine: machine)
+        }
+        sheet.configure(rows: rows)
         sheet.isHidden = false
         let size = sheet.preferredSize
         var origin = NSPoint(x: selectionRect.midX - size.width / 2,
@@ -6042,7 +6051,7 @@ class OverlayView: NSView {
         origin.y = max(8, min(origin.y, bounds.height - size.height - 8))
         sheet.frame = NSRect(origin: origin, size: size)
         sheet.needsLayout = true
-        translateEditTarget = ann
+        translateEditTargets = targets
         window?.makeKeyAndOrderFront(nil)
         sheet.focus()
         needsDisplay = true
@@ -6050,44 +6059,84 @@ class OverlayView: NSView {
 
     func closeTranslateEditSheet() {
         translateEditSheet?.isHidden = true
-        translateEditTarget = nil
+        translateEditTargets = []
         window?.makeFirstResponder(self)
         needsDisplay = true
     }
 
-    /// 复原：把译文换回机器翻译并直接写回画布。
+    /// 复原：这批块全部换回机器翻译并写回画布。
     private func restoreTranslateEdit() {
-        guard let ann = translateEditTarget,
-              let machine = translateMachineText[ObjectIdentifier(ann)] else {
-            closeTranslateEditSheet()
-            return
+        for ann in translateEditTargets {
+            guard let machine = translateMachineText[ObjectIdentifier(ann)] else { continue }
+            let parts = (ann.text ?? "").components(separatedBy: TranslationService.originalSeparator)
+            let original = parts.count > 1 ? parts[1] : ""
+            ann.text = original.isEmpty ? machine : machine + TranslationService.originalSeparator + original
         }
-        let parts = (ann.text ?? "").components(separatedBy: TranslationService.originalSeparator)
-        let original = parts.count > 1 ? parts[1] : ""
-        ann.text = original.isEmpty ? machine : machine + TranslationService.originalSeparator + original
         TranslateBlockLayout.fit(annotations + translateStash, maxWidth: bounds.width - 12)
         closeTranslateEditSheet()
+        expandSelectionToFitTranslateBlocks()
         cachedCompositedImage = nil
         needsDisplay = true
     }
 
-    private func commitTranslateEdit(_ text: String) {
+    private func commitTranslateEdit(_ texts: [String]) {
         defer { closeTranslateEditSheet() }
-        guard let ann = translateEditTarget else { return }
-        let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty else { return }
-        let parts = (ann.text ?? "").components(separatedBy: TranslationService.originalSeparator)
-        let original = parts.count > 1 ? parts[1] : ""
-        ann.text = original.isEmpty
-            ? cleaned
-            : cleaned + TranslationService.originalSeparator + original
-        // 字数变了，块跟着撑（撑高的话下面的块顺延）
+        guard !translateEditTargets.isEmpty else { return }
+        var changed = false
+        for (i, ann) in translateEditTargets.enumerated() {
+            guard i < texts.count else { break }
+            let cleaned = texts[i].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !cleaned.isEmpty else { continue }
+            let parts = (ann.text ?? "").components(separatedBy: TranslationService.originalSeparator)
+            let original = parts.count > 1 ? parts[1] : ""
+            let newText = original.isEmpty
+                ? cleaned
+                : cleaned + TranslationService.originalSeparator + original
+            if newText != (ann.text ?? "") {
+                ann.text = newText
+                changed = true
+            }
+        }
+        guard changed else { return }
+        // 字数变了，块跟着撑（撑高的话下面的块顺延），选框跟着放大
         TranslateBlockLayout.fit(annotations + translateStash, maxWidth: bounds.width - 12)
+        expandSelectionToFitTranslateBlocks()
         cachedCompositedImage = nil
         needsDisplay = true
+    }
+
+    /// 翻译前用户自己拉的那个框，后面所有「撑大/收回」都以它为基准
+    var translateBaseSelection: NSRect = .zero
+
+    /// 让选框尺寸跟着译文块走：不再是一个固定大小的裁剪框，而是刚好装下译文和原文。
+    func expandSelectionToFitTranslateBlocks() {
+        let blocks = annotations.filter { $0.tool == .translateOverlay }
+            + translateStash.filter { $0.tool == .translateOverlay }
+        guard !blocks.isEmpty else { return }
+        var union = translateBaseSelection.isEmpty ? selectionRect : translateBaseSelection
+        for ann in blocks {
+            union = union.union(ann.boundingRect.insetBy(dx: -3, dy: -3))
+        }
+        union = union.intersection(bounds)
+        guard union.width > 2, union.height > 2 else { return }
+        if abs(union.width - selectionRect.width) > 0.5 || abs(union.height - selectionRect.height) > 0.5
+            || abs(union.minX - selectionRect.minX) > 0.5 || abs(union.minY - selectionRect.minY) > 0.5 {
+            selectionRect = union
+            cachedCompositedImage = nil
+            needsDisplay = true
+            rebuildToolbarLayout()
+        }
     }
 
     private func repositionToolbars() {
+        // 选区被拖动/改大小后，翻译操作条要跟着走，否则按钮看着在、位置却对不上
+        if let bar = translateActionBar, !bar.isHidden {
+            if annotations.contains(where: { $0.tool == .translateOverlay }) || !translateStash.isEmpty {
+                layoutTranslateActionBar()
+            } else {
+                hideTranslateActionBar()
+            }
+        }
         guard let bottomStrip = bottomStripView, let rightStrip = rightStripView else { return }
 
         // In editor mode, let toolbar gap clicks pass through to the image beneath
@@ -11536,6 +11585,7 @@ class OverlayView: NSView {
         autoTranslateOverlayLang = nil
         translateSessionHidesToolbars = false
         translateStash.removeAll()
+        translateBaseSelection = .zero
         closeTranslateEditSheet()
         translateActionBar?.removeFromSuperview()
         translateActionBar = nil

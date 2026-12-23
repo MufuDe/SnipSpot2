@@ -94,6 +94,7 @@ enum TranslateOverlay {
                             )
                             // 译文和原文始终都存下来：渲染只看设置，复制/对照随时可以用
                             ann.text = translated + TranslationService.originalSeparator + block.text
+                            ann.translateBaseWidth = viewW
                             ann.fontSize = max(7, viewH * density)
                             ann.groupID = groupID
                             annotations.append(ann)

@@ -19,6 +19,17 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.5.5 追加
+
+| 文件 | 改动 |
+| --- | --- |
+| `macshot/UI/Overlay/OverlayView.swift` | `hasTranslateBlocks`：有译文块时 `shouldAllowSelectionResize()` 为假、不画手柄、不进选区拖动模式；新增 `translateBaseSelection`（翻译前用户拉的框）与 `expandSelectionToFitTranslateBlocks()`，翻译完成/改字/复原后按译文块并集重算 `selectionRect`；`hitTest` 里改字面板、操作条提到工具条之前（修「拖框后按钮点不动」）；`repositionToolbars()` 里重排操作条 |
+| `macshot/UI/Overlay/OverlayView+Popovers.swift` | `performTranslate` 记下 `translateBaseSelection`，翻译完成 `fit` 后撑选框 |
+| `macshot/UI/Overlay/TranslateEditSheet.swift` | 每块改成 `NSTextView`（多行、可滚动、按文字量给 3–6 行高度），一次列出全部译文块；Esc 放弃、⌘↩ 提交 |
+| `macshot/Services/TranslateBlockLayout.swift` | 宽度取 `max(单行文字宽, 原始 OCR 宽)` 并封顶视图宽；高度下界回到原始块高（含保留原文的 0.8 倍），字变短能缩回 |
+| `macshot/Model/Annotation.swift` | 新增 `translateBaseWidth`（原始 OCR 宽度），随拷贝一起复制 |
+| `macshot/Services/TranslationOverlay.swift` | 建块时写入 `translateBaseWidth` |
+
 ## 0.5.3 追加
 
 | 文件 | 改动 |

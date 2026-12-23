@@ -160,6 +160,8 @@ class Annotation {
     var isBold: Bool = false
     var isItalic: Bool = false
     var groupID: UUID?  // for batch undo (e.g. auto-redact)
+    /// 译注块的原始 OCR 宽度：自动撑宽时的下界，字变短了也不会缩得比原文还窄
+    var translateBaseWidth: CGFloat = 0
     var isUnderline: Bool = false
     var isStrikethrough: Bool = false
     var rotation: CGFloat = 0         // rotation angle in radians
@@ -335,6 +337,7 @@ class Annotation {
             bakedBlurNSImage = src.bakedBlurNSImage
             if bakedBlurNSImage == nil { bakePixelate() }
         }
+        translateBaseWidth = src.translateBaseWidth
         measureInPoints = src.measureInPoints
         measureCalibration = src.measureCalibration
         dimOpacity = src.dimOpacity
