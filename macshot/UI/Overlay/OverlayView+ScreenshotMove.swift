@@ -25,6 +25,9 @@ extension OverlayView {
         screenshotMoveTick = .distantPast
         screenshotMoveAppliedDx = 0
         screenshotMoveAppliedDy = 0
+        // 记下拖动前的样子，松手后整块入撤销栈（画面搬走了必须能撤回来）
+        screenshotMoveStartAnnotations = annotations.map { ($0, $0.clone()) }
+        screenshotMoveWasShifted = screenshotShifted
         NSCursor.closedHand.set()
     }
 
@@ -65,6 +68,15 @@ extension OverlayView {
     }
 
     func endScreenshotMove() {
+        // 真的挪了才记一步撤销；只是点一下没动就不该占一格
+        if let base = screenshotMoveStartImage, selectionRect != screenshotMoveStartRect {
+            undoStack.append(.screenshotMove(previousImage: base,
+                                            previousSelectionRect: screenshotMoveStartRect,
+                                            annotationSnapshots: screenshotMoveStartAnnotations,
+                                            wasShifted: screenshotMoveWasShifted))
+            redoStack.removeAll()
+        }
+        screenshotMoveStartAnnotations = []
         screenshotMoveAppliedDx = 0
         screenshotMoveAppliedDy = 0
         screenshotMoveStartImage = nil
