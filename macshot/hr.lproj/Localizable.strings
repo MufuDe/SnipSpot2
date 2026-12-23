@@ -486,7 +486,7 @@
 /* Editable projects */
 "Save Project" = "Spremi projekt";
 "Save Project As..." = "Spremi projekt kao...";
-"Save as Editable Project (⇧⌘S)" = "Spremi kao uredivi projekt (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Spremi kao uredivi projekt (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Sprema sliku tako da sve oznake ostaju uredive. Otvorite datoteku u aplikaciji SnipSpot2 za nastavak uređivanja.";
 "Choose an image or SnipSpot2 project to open in the editor" = "Odaberite sliku ili SnipSpot2 projekt za otvaranje u uređivaču";
 "Could not open “%@”" = "Nije moguće otvoriti „%@“";

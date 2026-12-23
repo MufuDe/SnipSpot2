@@ -486,7 +486,7 @@
 /* Project Files */
 "Save Project" = "Αποθήκευση έργου";
 "Save Project As..." = "Αποθήκευση έργου ως...";
-"Save as Editable Project (⇧⌘S)" = "Αποθήκευση ως επεξεργάσιμο έργο (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Αποθήκευση ως επεξεργάσιμο έργο (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Αποθηκεύει την εικόνα με όλες τις επισημάνσεις να παραμένουν επεξεργάσιμες. Ανοίξτε το αρχείο στο SnipSpot2 για να συνεχίσετε την επεξεργασία.";
 "Open..." = "Άνοιγμα...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Επιλέξτε μια εικόνα ή ένα έργο SnipSpot2 για άνοιγμα στον επεξεργαστή";

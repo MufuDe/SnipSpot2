@@ -486,7 +486,7 @@
 /* Project Files */
 "Save Project" = "প্রকল্প সংরক্ষণ";
 "Save Project As..." = "প্রকল্প এইরূপে সংরক্ষণ...";
-"Save as Editable Project (⇧⌘S)" = "সম্পাদনাযোগ্য প্রকল্প হিসেবে সংরক্ষণ (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "সম্পাদনাযোগ্য প্রকল্প হিসেবে সংরক্ষণ (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "প্রতিটি টীকা সম্পাদনাযোগ্য রেখে ছবিটি সংরক্ষণ করে। সম্পাদনা চালিয়ে যেতে ফাইলটি SnipSpot2-এ খুলুন।";
 "Open..." = "খুলুন...";
 "Choose an image or SnipSpot2 project to open in the editor" = "এডিটরে খোলার জন্য একটি ছবি বা SnipSpot2 প্রকল্প বেছে নিন";

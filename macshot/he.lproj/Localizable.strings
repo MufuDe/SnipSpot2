@@ -478,7 +478,7 @@
 /* Project Files */
 "Save Project" = "שמור פרויקט";
 "Save Project As..." = "שמור פרויקט בשם...";
-"Save as Editable Project (⇧⌘S)" = "שמור כפרויקט הניתן לעריכה (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "שמור כפרויקט הניתן לעריכה (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "שומר את התמונה כשכל ההערות נשארות ניתנות לעריכה. פתח את הקובץ ב-SnipSpot2 כדי להמשיך לערוך.";
 "Open..." = "פתח...";
 "Choose an image or SnipSpot2 project to open in the editor" = "בחר תמונה או פרויקט SnipSpot2 לפתיחה בעורך";

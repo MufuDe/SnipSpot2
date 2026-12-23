@@ -472,7 +472,7 @@
 /* Editable Project */
 "Save Project" = "存储项目";
 "Save Project As..." = "将项目存储为...";
-"Save as Editable Project (⇧⌘S)" = "存储为可编辑项目 (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "存储为可编辑项目 (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "存储图片并保持所有标注可编辑。在 SnipSpot2 中打开该文件即可继续编辑。";
 "Open..." = "打开...";
 "Choose an image or SnipSpot2 project to open in the editor" = "选择要在编辑器中打开的图片或 SnipSpot2 项目";

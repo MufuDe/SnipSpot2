@@ -474,7 +474,7 @@
 /* Editable projects */
 "Save Project" = "Guardar Projeto";
 "Save Project As..." = "Guardar Projeto Como...";
-"Save as Editable Project (⇧⌘S)" = "Guardar como Projeto Editável (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Guardar como Projeto Editável (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Guarda a imagem com todas as anotações ainda editáveis. Abra o ficheiro no SnipSpot2 para continuar a editar.";
 "Open..." = "Abrir...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Escolha uma imagem ou um projeto do SnipSpot2 para abrir no editor";

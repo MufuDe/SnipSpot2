@@ -483,7 +483,7 @@
 /* Editable Project */
 "Save Project" = "I-save ang Project";
 "Save Project As..." = "I-save ang Project Bilang...";
-"Save as Editable Project (⇧⌘S)" = "I-save bilang Project na Ma-e-edit (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "I-save bilang Project na Ma-e-edit (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Sine-save ang larawan nang nananatiling ma-e-edit ang bawat anotasyon. Buksan ang file sa SnipSpot2 upang magpatuloy sa pag-edit.";
 "Open..." = "Buksan...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Pumili ng larawan o SnipSpot2 project na bubuksan sa editor";

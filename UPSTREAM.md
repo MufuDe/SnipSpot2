@@ -19,6 +19,11 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.6.8 追加
+
+- 编辑器（独立窗口）里 ⌘S 原来什么都不做：菜单里只有 ⇧⌘S = 存储项目、⌥⇧⌘S = 存储为，跟 macOS「⌘S 保存 / ⇧⌘S 另存为」的惯例相反，用户按 ⌘S 会以为按钮坏了。改成 `存储项目 = ⌘S`、`将项目存储为… = ⇧⌘S`；顶栏按钮提示文案同步从「(⇧⌘S)」改成「(⌘S)」，40 套语言里的这处快捷键字样一并替换。
+- 截图 overlay 里的 ⌘S 仍是「存图片」（`OverlayView.keyDown`），语义没变。
+
 ## 0.6.7 追加
 
 - 主菜单原来是硬编码英文（`File` / `Edit` / `Close Window` / `Cut` / `Copy` / `Paste` / `Delete` / `Select All` / `About SnipSpot2` / `Quit macshot`），中文环境下回落到英文。全部改成 `L(...)`，`Quit macshot` 顺带改成 `Quit SnipSpot2`（品牌词之前的漏改）。

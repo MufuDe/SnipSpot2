@@ -478,7 +478,7 @@
 /* Project Files */
 "Save Project" = "ذخیره پروژه";
 "Save Project As..." = "ذخیره پروژه به عنوان...";
-"Save as Editable Project (⇧⌘S)" = "ذخیره به عنوان پروژه قابل ویرایش (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "ذخیره به عنوان پروژه قابل ویرایش (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "تصویر را با همه حاشیه‌نویسی‌ها به صورت قابل ویرایش ذخیره می‌کند. برای ادامه ویرایش، فایل را در SnipSpot2 باز کنید.";
 "Open..." = "باز کردن...";
 "Choose an image or SnipSpot2 project to open in the editor" = "یک تصویر یا پروژه SnipSpot2 را برای باز کردن در ویرایشگر انتخاب کنید";

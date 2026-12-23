@@ -478,7 +478,7 @@
 "Could not save the screenshot: %@" = "Kuvakaappausta ei voitu tallentaa: %@";
 "Save Project" = "Tallenna projekti";
 "Save Project As..." = "Tallenna projekti nimellä...";
-"Save as Editable Project (⇧⌘S)" = "Tallenna muokattavana projektina (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Tallenna muokattavana projektina (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Tallentaa kuvan niin, että kaikki merkinnät pysyvät muokattavina. Jatka muokkaamista avaamalla tiedosto SnipSpot2issa.";
 "Open..." = "Avaa...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Valitse kuva tai SnipSpot2-projekti avattavaksi editorissa";

@@ -483,7 +483,7 @@
 /* Editable Project */
 "Save Project" = "Lưu dự án";
 "Save Project As..." = "Lưu dự án thành...";
-"Save as Editable Project (⇧⌘S)" = "Lưu thành dự án có thể chỉnh sửa (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Lưu thành dự án có thể chỉnh sửa (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Lưu ảnh với mọi chú thích vẫn có thể chỉnh sửa. Mở tệp trong SnipSpot2 để tiếp tục chỉnh sửa.";
 "Open..." = "Mở...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Chọn ảnh hoặc dự án SnipSpot2 để mở trong trình chỉnh sửa";

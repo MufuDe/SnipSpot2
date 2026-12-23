@@ -473,7 +473,7 @@
 /* Editable projects */
 "Save Project" = "Bewaar project";
 "Save Project As..." = "Bewaar project als...";
-"Save as Editable Project (⇧⌘S)" = "Bewaar als bewerkbaar project (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Bewaar als bewerkbaar project (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Bewaart de afbeelding met alle annotaties nog bewerkbaar. Open het bestand in SnipSpot2 om verder te bewerken.";
 "Open..." = "Open...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Kies een afbeelding of SnipSpot2-project om te openen in de editor";
