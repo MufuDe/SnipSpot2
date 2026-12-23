@@ -105,6 +105,9 @@
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
+					<string>snipspot2</string>
+					<!-- 0.6.5 and earlier wrote .macshot; keep claiming it so old
+					     projects still open on double-click. -->
 					<string>macshot</string>
 				</array>
 			</dict>

@@ -2,7 +2,7 @@ import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 
-/// A standalone, editable macshot document (`.macshot`): the unannotated
+/// A standalone, editable SnipSpot2 document (`.snipspot2`): the unannotated
 /// image, every annotation as an editable object, the post-processing state
 /// (beautify, effects, measure scale) and a flattened copy. It is
 /// independent of capture history, so it can be archived, shared and reopened.
@@ -11,8 +11,17 @@ import UniformTypeIdentifiers
 /// PNG, annotations use the same JSON as editable history, and every field
 /// decodes leniently so newer and older builds can read each other's files.
 enum MacshotProjectFile {
-    nonisolated static let fileExtension = "macshot"
+    /// Projects saved by 0.6.6 and later. Everything else about the file
+    /// format is unchanged, so old builds' files still open.
+    nonisolated static let fileExtension = "snipspot2"
+    /// What 0.6.5 and earlier wrote. Still opened (and re-saved in place when
+    /// the editor was opened from such a file), so double-clicking an old
+    /// project keeps working.
+    nonisolated static let legacyFileExtension = "macshot"
     nonisolated static let typeIdentifier = "io.github.mufude.snipspot2.project"
+    /// The archive's internal format tag. Stays as it was: it identifies the
+    /// bytes on disk, not the file name, and changing it would make every
+    /// existing project unreadable.
     nonisolated static let formatIdentifier = "com.sw33tlie.macshot.project"
     /// Bumped only for changes an older build would misread. Files with a
     /// newer version still open when their required fields are readable.
@@ -25,7 +34,8 @@ enum MacshotProjectFile {
     }
 
     static func isProjectURL(_ url: URL) -> Bool {
-        url.pathExtension.lowercased() == fileExtension
+        let ext = url.pathExtension.lowercased()
+        return ext == fileExtension || ext == legacyFileExtension
     }
 
     /// Everything a save needs, owned by value and captured before any panel
@@ -236,7 +246,8 @@ enum MacshotProjectFile {
     }
 }
 
-/// The on-disk layout of a `.macshot` file. Field names are the file format:
+/// The on-disk layout of a project file (`.snipspot2`, or `.macshot` from
+/// 0.6.5 and earlier). Field names are the file format:
 /// add new optional fields freely, never rename or repurpose existing ones.
 nonisolated struct MacshotProjectArchive: Codable, Sendable {
     var format: String

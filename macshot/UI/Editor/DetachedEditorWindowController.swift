@@ -47,7 +47,7 @@ class DetachedEditorWindowController: NSObject, NSWindowDelegate {
     private var initialEditState: CaptureEditState?
     /// The output captured when a drag-out started; recorded only if a destination accepts it.
     private var pendingDragSave: HistorySave?
-    /// The `.macshot` project this editor was opened from or last saved to.
+    /// The project file (`.snipspot2`, or legacy `.macshot`) this editor was opened from or last saved to.
     /// Save Project writes back to it; Save & Close on quit does too.
     private var projectURL: URL? {
         didSet { updateWindowTitle() }
@@ -322,7 +322,7 @@ class DetachedEditorWindowController: NSObject, NSWindowDelegate {
         window.isDocumentEdited = projectURL != nil && isDirty()
     }
 
-    // MARK: - Editable project (.macshot)
+    // MARK: - Editable project (.snipspot2 / .macshot)
 
     @objc func saveMacshotProject(_ sender: Any?) {
         saveProject(choosingLocation: projectURL == nil)

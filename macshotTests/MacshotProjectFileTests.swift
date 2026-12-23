@@ -158,7 +158,7 @@ final class MacshotProjectFileTests: XCTestCase {
             .appendingPathComponent("macshot-project-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let url = directory.appendingPathComponent("Report.macshot")
+        let url = directory.appendingPathComponent("Report.\(MacshotProjectFile.fileExtension)")
         try Data("previous".utf8).write(to: url)
 
         let snapshot = try MacshotProjectFile.Snapshot(
@@ -177,5 +177,16 @@ final class MacshotProjectFileTests: XCTestCase {
         XCTAssertEqual(annotations.count, 3)
         XCTAssertTrue(MacshotProjectFile.isProjectURL(url))
         XCTAssertFalse(MacshotProjectFile.isProjectURL(directory.appendingPathComponent("a.png")))
+    }
+
+    func testProjectURLRecognizesNewAndLegacyExtensions() {
+        let directory = URL(fileURLWithPath: "/tmp")
+        XCTAssertTrue(MacshotProjectFile.isProjectURL(directory.appendingPathComponent("a.snipspot2")))
+        XCTAssertTrue(MacshotProjectFile.isProjectURL(directory.appendingPathComponent("a.SNIPSPOT2")))
+        // 0.6.5 and earlier wrote .macshot; those files must still open.
+        XCTAssertTrue(MacshotProjectFile.isProjectURL(directory.appendingPathComponent("a.macshot")))
+        XCTAssertTrue(MacshotProjectFile.isProjectURL(directory.appendingPathComponent("a.MacShot")))
+        XCTAssertFalse(MacshotProjectFile.isProjectURL(directory.appendingPathComponent("a.png")))
+        XCTAssertFalse(MacshotProjectFile.isProjectURL(directory.appendingPathComponent("snipspot2")))
     }
 }

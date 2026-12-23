@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.6**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -60,6 +60,9 @@ open -a SnipSpot2
 4. 全局 `tccutil reset ScreenCapture` 会把权限彻底搞丢，必须带 bundle id。
 5. 直连 GitHub Releases 在国内只有几百 B/s（实测 379 B/s），下载必须走镜像（`gh-proxy.com` 实测 3.3 MB/s）。
 6. macOS `zip` 打中文名会乱码，用 `ditto -c -k --sequesterRsrc` 或 `zip -r` 前先确认编码。
+7. SnipSpot2 是辅助型 App（无 Dock 图标），`osascript … activate` 抢不到前台，`keystroke` 会打到豆包那边。**界面自动化一律用 `System Events` 点菜单项**（`click menu item "存储项目" of menu 1 of menu bar item "File" of menu bar 1`），不要靠快捷键。
+8. 截图 overlay 窗口对 `screencapture` 不可见（sharingType），截出来的永远是桌面，别误判成「overlay 没起来」。编辑器窗口、保存面板是普通窗口，能截。
+9. `xcodebuild test` 跑不了：scheme `macshot` 没配 test action（`Scheme macshot is not currently configured for the test action`）。单测只能靠改完手测，别在这上面耗时间。
 
 ## 六、已经拍板的方向（不要再来回问）
 
@@ -67,11 +70,20 @@ open -a SnipSpot2
 | --- | --- |
 | App Sandbox | **去掉**（0.6.5 已做），为了能自更新；沙盒数据由 `SandboxMigration.swift` 一次性搬回 |
 | 更新机制 | 不走 Sparkle，直接查 GitHub Releases；应用内下载 + 自动替换 + 重启，直连慢自动切镜像 |
-| 磁盘扩展名 | `.macshot` → **`.snipspot2`**，读取端同时认旧扩展名（待做，见下） |
+| 磁盘扩展名 | `.macshot` → **`.snipspot2`**（0.6.6 已做），读取端同时认旧扩展名 |
 | 主仓 SnipSpot 1.x | **冻结**，SnipSpot2 是唯一主线；1.x 仓库只留一句「已冻结」说明 |
 
 ## 七、下一步待办（按优先级）
 
-1. **扩展名迁移**：`Info.plist` 的 `CFBundleDocumentTypes` / `UTExportedTypeDeclarations`、保存与打开的过滤条件改成 `.snipspot2`；读取端兼容 `.macshot`（双击旧工程要能打开、能重新编辑标注）。历史记录里存的路径不受影响。
-2. SnipSpot 1.x 仓库加「已冻结」说明（另一个仓，别在本仓改）。
-3. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+0. **主菜单还有英文残留**：`File` / `Edit` / `Close Window` 是硬编码英文（`AppDelegate.setupMainMenu`），没走 `L()`。用户对英文回落很敏感，下一版顺手补上（中文该是「文件 / 编辑 / 关闭窗口」）。
+1. SnipSpot 1.x 仓库加「已冻结」说明（另一个仓，别在本仓改）。
+2. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.6 已完成
+
+**扩展名迁移 `.macshot` → `.snipspot2`**：
+- `MacshotProjectFile.fileExtension = "snipspot2"`，新增 `legacyFileExtension = "macshot"`；`isProjectURL(_:)` 两个后缀都认。
+- `AppDelegate.handleOpenURLs` 原来用 `ext == fileExtension`，改成走 `isProjectURL`（否则双击旧文件会当成未知类型丢掉）。
+- `Info.plist` 的 `UTTypeTagSpecification` 同时登记两个后缀，同一个 UTI；`mdls` 实测新旧文件都是 `io.github.mufude.snipspot2.project`，`open xxx.macshot` 直接进本 App。
+- 文件内的 `formatIdentifier`（`com.sw33tlie.macshot.project`）**故意不动**；从旧文件打开后保存写回原 `.macshot`，不强行改名。
+- 实测：新存 → `~/Pictures/proj066.snipspot2`；旧 `.macshot` 加箭头后保存仍是原路径原后缀，重开箭头可继续编辑；另存默认名带 `.snipspot2`。

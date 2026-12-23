@@ -2754,7 +2754,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         }
     }
 
-    /// Open a `.macshot` project with every annotation editable. Decoding runs
+    /// Open a project file (`.snipspot2`, or legacy `.macshot`) with every annotation editable. Decoding runs
     /// off the main thread; a project whose annotations can't all be restored
     /// opens its flattened copy instead (and is not linked, so saving can't
     /// overwrite the original with the flattened version).
@@ -2910,7 +2910,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             // GIFs can be opened in either the image editor or the video
             // editor. Default to image editor (matches prior behavior) — users
             // wanting to trim a GIF use "Open Video..." explicitly.
-            if ext == MacshotProjectFile.fileExtension {
+            if MacshotProjectFile.isProjectURL(url) {
                 openProjectFile(url: url)
             } else if imageExtensions.contains(ext) {
                 openImageFile(url: url)
