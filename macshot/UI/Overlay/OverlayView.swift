@@ -799,6 +799,13 @@ class OverlayView: NSView {
     private var isToolbarMoveDragActive = false
     private var isKeyboardMoveSelectionActive = false
     private var keyboardMoveSelectionOffset: NSPoint = .zero
+    /// 移动模式的增量基准点（上一个鼠标位置）
+    private var keyboardMoveSelectionLastPoint: NSPoint = .zero
+    /// 移动模式是否为工具条按钮触发的「开关式」模式
+    private var moveSelectionIsSticky = false
+    /// 开关式模式下「正在按住拖动」的标志
+    private var isMoveModeDragging = false
+    private var moveDragLastPoint: NSPoint = .zero
     private var keyboardMoveSelectionShortcut: String = ""
 
     private var currentCanvasMousePoint: NSPoint? {
@@ -1304,7 +1311,11 @@ class OverlayView: NSView {
         }
 
         if isKeyboardMoveSelectionActive {
-            updateKeyboardMoveSelection(to: point, modifiers: event.modifierFlags)
+            // 开关式模式不跟手——否则从工具条按钮挪进选区的那一路位移
+            // 会把整块选区拖着跑（用户要的是「按下去拖」，不是「移一下就飞」）。
+            if !moveSelectionIsSticky || isMoveModeDragging {
+                updateKeyboardMoveSelection(to: point, modifiers: event.modifierFlags)
+            }
             updateCursorForPoint(point)
             return
         }
@@ -1547,6 +1558,12 @@ class OverlayView: NSView {
         // Chrome areas — arrow
         if isPointOnChrome(point) {
             NSCursor.arrow.set()
+            return
+        }
+
+        // 移动选区模式：选区内显示四向移动光标，让用户知道「现在是拖着整块走」。
+        if isKeyboardMoveSelectionActive {
+            if pointIsInSelection(point) { Self.moveCursor.set() } else { NSCursor.arrow.set() }
             return
         }
 
@@ -6935,6 +6952,23 @@ class OverlayView: NSView {
                 return
             }
 
+            // 移动选区模式（开关式）：选区内按下就开始拖着选区走，
+            // 松开不结束；点选区外或点别的工具才结束。
+            if isKeyboardMoveSelectionActive, moveSelectionIsSticky {
+                if pointIsInSelection(point) && !isPointOnChrome(point) {
+                    isMoveModeDragging = true
+                    moveDragLastPoint = point
+                    Self.moveCursor.set()
+                    return
+                }
+                endKeyboardMoveSelection()
+                return
+            }
+            if isKeyboardMoveSelectionActive {
+                endKeyboardMoveSelection()
+                return
+            }
+
             // Check handles (disabled in editor)
             if shouldAllowSelectionResize() {
                 let handle = hitTestHandle(at: point)
@@ -7009,6 +7043,21 @@ class OverlayView: NSView {
     override func mouseDragged(with event: NSEvent) {
         if isRecognizingText { return }
         let point = convert(event.locationInWindow, from: nil)
+        if isMoveModeDragging {
+            let last = moveDragLastPoint
+            moveDragLastPoint = point
+            var moved = selectionRect
+            moved.origin.x += point.x - last.x
+            moved.origin.y += point.y - last.y
+            selectionRect = clampedSelectionToBounds(boundarySnappedMovedRect(moved, modifiers: event.modifierFlags))
+            if webcamSetupPreview != nil { repositionWebcamSetupPreview() }
+            updateResolutionBox()
+            repositionToolbars()
+            showMoveDragTooltip(anchor: moveSelectionButtonView())
+            if moveSelectionIsSticky { updateMoveCursor() }
+            needsDisplay = true
+            return
+        }
         if quadMode {
             quadMouseDragged(to: point)
             return
@@ -7693,6 +7742,15 @@ class OverlayView: NSView {
 
     override func mouseUp(with event: NSEvent) {
         if isRecognizingText { return }
+        if isMoveModeDragging {
+            // 松开只是这次拖完，模式还在，可以接着拖、接着挪。
+            isMoveModeDragging = false
+            boundarySnapGuideX = nil
+            boundarySnapGuideY = nil
+            lastMouseUpAt = event.timestamp
+            updateMoveCursor()
+            return
+        }
         lastMouseUpAt = event.timestamp
         if quadMode {
             quadMouseUp()
@@ -8871,7 +8929,8 @@ class OverlayView: NSView {
     }
 
     private func showMoveDragTooltip(anchor moveButton: ToolbarButtonView?) {
-        hoveredTooltip = L("Release to finish")
+        // 开关式模式没有「松开就结束」这回事，别用那句提示误导用户。
+        hoveredTooltip = moveSelectionIsSticky ? L("Move Selection") : L("Release to finish")
         hoveredTooltipButtonView = moveButton
         needsDisplay = true
     }
@@ -8919,12 +8978,22 @@ class OverlayView: NSView {
 
     @discardableResult
     func startKeyboardMoveSelection() -> Bool {
+        // 空格触发的移动：松开空格就结束（老行为）
+        beginMoveSelectionMode(sticky: false)
+    }
+
+    /// 进入「移动选区」模式。
+    /// - Parameter sticky: true = 工具条按钮触发的开关模式，只有点到别的功能/
+    ///   点一下选区外/再点一次才退出；false = 按住空格触发的临时模式。
+    @discardableResult
+    func beginMoveSelectionMode(sticky: Bool) -> Bool {
         guard canStartKeyboardMoveSelection(), let win = window else { return false }
         var moveButton = moveSelectionButtonView()
 
         isKeyboardMoveSelectionActive = true
+        moveSelectionIsSticky = sticky
         isToolbarMoveDragActive = true
-        keyboardMoveSelectionShortcut = ToolShortcutManager.key(for: .moveSelection).lowercased()
+        keyboardMoveSelectionShortcut = sticky ? "" : ToolShortcutManager.key(for: .moveSelection).lowercased()
         setToolbarHoverSuppressed(true)
         clearToolbarHoverState(suppressUntilMouseMoved: true, clearPressed: false)
 
@@ -8937,36 +9006,96 @@ class OverlayView: NSView {
             moveButton = moveSelectionButtonView()
         }
 
-        let point = convert(win.mouseLocationOutsideOfEventStream, from: nil)
-        keyboardMoveSelectionOffset = NSPoint(
-            x: point.x - selectionRect.origin.x,
-            y: point.y - selectionRect.origin.y)
+        // 增量位移的基准点。老实现存的是「鼠标 - 选区原点」的偏移，
+        // 从工具条按钮起手时这个偏移很大，导致选区只能往右下推到屏幕边，
+        // 其余三个角永远够不到边界（鼠标先出屏了）。改存上一个鼠标点，
+        // 每帧按位移增量移动，四个方向都能一路推到边。
+        keyboardMoveSelectionLastPoint = convert(win.mouseLocationOutsideOfEventStream, from: nil)
 
         moveButton?.isPressed = true
         moveButton?.needsDisplay = true
         moveButton?.displayIfNeeded()
         showMoveDragTooltip(anchor: moveButton)
+        if sticky { updateMoveCursor() }
         needsDisplay = true
         return true
     }
 
     private func updateKeyboardMoveSelection(to point: NSPoint, modifiers: NSEvent.ModifierFlags) {
         guard isKeyboardMoveSelectionActive else { return }
+        let last = keyboardMoveSelectionLastPoint
+        keyboardMoveSelectionLastPoint = point
+        let dx = point.x - last.x
+        let dy = point.y - last.y
+        guard dx != 0 || dy != 0 else { return }
         var moved = selectionRect
-        moved.origin = NSPoint(
-            x: point.x - keyboardMoveSelectionOffset.x,
-            y: point.y - keyboardMoveSelectionOffset.y)
+        moved.origin.x += dx
+        moved.origin.y += dy
         selectionRect = clampedSelectionToBounds(boundarySnappedMovedRect(moved, modifiers: modifiers))
         if webcamSetupPreview != nil { repositionWebcamSetupPreview() }
         updateResolutionBox()
         repositionToolbars()
         showMoveDragTooltip(anchor: moveSelectionButtonView())
+        if moveSelectionIsSticky { updateMoveCursor() }
         needsDisplay = true
+    }
+
+    /// 四向移动光标：白线黑描边，十字＋四个箭头，和系统的「移动」手势一个意思。
+    static let moveCursor: NSCursor = {
+        let side: CGFloat = 20
+        let img = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
+            let c = side / 2
+            let tip: CGFloat = 1.0
+            let head: CGFloat = 3.4
+            let back: CGFloat = 3.2
+            func line(_ a: NSPoint, _ b: NSPoint) -> NSBezierPath {
+                let p = NSBezierPath()
+                p.move(to: a); p.line(to: b)
+                p.lineCapStyle = .round
+                p.lineJoinStyle = .round
+                return p
+            }
+            let cross = NSBezierPath()
+            cross.append(line(NSPoint(x: c, y: tip), NSPoint(x: c, y: side - tip)))
+            cross.append(line(NSPoint(x: tip, y: c), NSPoint(x: side - tip, y: c)))
+            let heads = NSBezierPath()
+            heads.append(line(NSPoint(x: c - head, y: side - tip - back), NSPoint(x: c, y: side - tip)))
+            heads.append(line(NSPoint(x: c, y: side - tip), NSPoint(x: c + head, y: side - tip - back)))
+            heads.append(line(NSPoint(x: c - head, y: tip + back), NSPoint(x: c, y: tip)))
+            heads.append(line(NSPoint(x: c, y: tip), NSPoint(x: c + head, y: tip + back)))
+            heads.append(line(NSPoint(x: tip + back, y: c - head), NSPoint(x: tip, y: c)))
+            heads.append(line(NSPoint(x: tip, y: c), NSPoint(x: tip + back, y: c + head)))
+            heads.append(line(NSPoint(x: side - tip - back, y: c - head), NSPoint(x: side - tip, y: c)))
+            heads.append(line(NSPoint(x: side - tip, y: c), NSPoint(x: side - tip - back, y: c + head)))
+            for (path, dark, light) in [(cross, CGFloat(4.0), CGFloat(2.0)), (heads, CGFloat(3.4), CGFloat(1.6))] {
+                path.lineWidth = dark
+                NSColor(white: 0.05, alpha: 1).setStroke()
+                path.stroke()
+                path.lineWidth = light
+                NSColor.white.setStroke()
+                path.stroke()
+            }
+            return true
+        }
+        return NSCursor(image: img, hotSpot: NSPoint(x: side / 2, y: side / 2))
+    }()
+
+    /// 移动模式下按指针位置切换光标：选区内是四向移动光标，出了选区是箭头。
+    private func updateMoveCursor() {
+        guard isKeyboardMoveSelectionActive, let win = window else { return }
+        let point = convert(win.mouseLocationOutsideOfEventStream, from: nil)
+        if isPointOnChrome(point) || !pointIsInSelection(point) {
+            NSCursor.arrow.set()
+        } else {
+            Self.moveCursor.set()
+        }
     }
 
     private func endKeyboardMoveSelection() {
         guard isKeyboardMoveSelectionActive else { return }
         isKeyboardMoveSelectionActive = false
+        moveSelectionIsSticky = false
+        isMoveModeDragging = false
         keyboardMoveSelectionShortcut = ""
         boundarySnapGuideX = nil
         boundarySnapGuideY = nil
@@ -8975,6 +9104,7 @@ class OverlayView: NSView {
         moveButton?.needsDisplay = true
         moveButton?.displayIfNeeded()
         clearToolbarHoverState(suppressUntilMouseMoved: true)
+        updateCursorForPoint(convert(window?.mouseLocationOutsideOfEventStream ?? .zero, from: nil))
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.clearToolbarHoverState(suppressUntilMouseMoved: true)
@@ -9473,6 +9603,14 @@ class OverlayView: NSView {
     }
 
     func handleToolbarAction(_ action: ToolbarButtonAction, mousePoint: NSPoint = .zero) {
+        // 移动选区是「模式」：点到别的功能就自动退出，不用再按一次。
+        if isKeyboardMoveSelectionActive {
+            if case .moveSelection = action {
+                // 交给下面 .moveSelection 分支做开关切换
+            } else {
+                endKeyboardMoveSelection()
+            }
+        }
         switch action {
         case .tool(.crop):
             guard isEditorMode else { return }
@@ -9513,79 +9651,14 @@ class OverlayView: NSView {
                 showOverlayToast(L("The image has been moved - \"Move Selection\" is disabled"))
                 break
             }
-            guard let win = window else { break }
-            isToolbarMoveDragActive = true
-            var moveButton = moveButtonView()
-            setToolbarHoverSuppressed(true)
-            clearToolbarHoverState(suppressUntilMouseMoved: true, clearPressed: false)
-            // Moving breaks window snap — revert to normal beautify mode
-            if selectionIsWindowSnap {
-                selectionIsWindowSnap = false
-                snappedWindowID = nil
-                snappedWindowImage = nil
-                rebuildToolbarLayout()
-                setToolbarHoverSuppressed(true)
-                moveButton = moveButtonView()
+            // 移动选区是开关式模式：点一下进入，鼠标在选区内随便移就能拖动；
+            // 再点一次、或点别的工具、或点一下选区外，才退出。
+            // 老实现是「按住按钮拖、松开就结束」，松手那一下容易把选区带跑。
+            if isKeyboardMoveSelectionActive {
+                endKeyboardMoveSelection()
+                break
             }
-            moveButton?.isPressed = true
-            moveButton?.needsDisplay = true
-            moveButton?.displayIfNeeded()
-            showMoveDragTooltip(anchor: moveButton)
-            needsDisplay = true
-            displayIfNeeded()
-            // Synchronous drag loop: tracks mouse from button press until release.
-            // Convert the current mouse via screen coords (the move button may
-            // live in a glass chrome panel, so events target that window, not the
-            // overlay — we read app-wide events and map by screen location).
-            func overlayPoint(fromScreen screen: NSPoint) -> NSPoint {
-                convert(win.convertPoint(fromScreen: screen), from: nil)
-            }
-            let startPoint = overlayPoint(fromScreen: NSEvent.mouseLocation)
-            let offset = NSPoint(x: startPoint.x - selectionRect.origin.x, y: startPoint.y - selectionRect.origin.y)
-            let hasWebcam = webcamSetupPreview != nil
-            // 3pt 死区：按下按钮时手抖一两个像素不让整块选区立刻位移，
-            // 否则看起来像「选区突然从左上跳到右下」。
-            var armed = false
-            while true {
-                guard let event = NSApp.nextEvent(matching: [.leftMouseDragged, .leftMouseUp],
-                                                  until: .distantFuture, inMode: .eventTracking, dequeue: true) else { break }
-                let point = overlayPoint(fromScreen: NSEvent.mouseLocation)
-                if !armed {
-                    let dx = point.x - startPoint.x
-                    let dy = point.y - startPoint.y
-                    if (dx * dx + dy * dy) < 9 {
-                        if event.type == .leftMouseUp { break }
-                        continue
-                    }
-                    armed = true
-                }
-                var moved = selectionRect
-                moved.origin = NSPoint(x: point.x - offset.x, y: point.y - offset.y)
-                // Snap the moved selection to nearby image edges (Option bypasses).
-                selectionRect = clampedSelectionToBounds(
-                    boundarySnappedMovedRect(moved, modifiers: event.modifierFlags))
-                if hasWebcam { repositionWebcamSetupPreview() }
-                updateResolutionBox()  // track the box live during the move drag
-                repositionToolbars()
-                showMoveDragTooltip(anchor: moveButton)
-                needsDisplay = true
-                displayIfNeeded()
-                if event.type == .leftMouseUp { break }
-            }
-            // Clear any boundary-snap guide lines left from the move.
-            boundarySnapGuideX = nil
-            boundarySnapGuideY = nil
-            needsDisplay = true
-            moveButton?.isPressed = false
-            moveButton?.needsDisplay = true
-            moveButton?.displayIfNeeded()
-            clearToolbarHoverState(suppressUntilMouseMoved: true)
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                self.clearToolbarHoverState(suppressUntilMouseMoved: true)
-                self.setToolbarHoverSuppressed(false)
-                self.isToolbarMoveDragActive = false
-            }
+            _ = beginMoveSelectionMode(sticky: true)
         case .undo:
             undo()
         case .redo:
@@ -10723,6 +10796,12 @@ class OverlayView: NSView {
 
         switch event.keyCode {
         case 53:  // Escape
+            // 移动选区模式下按 Esc 只退出模式，不取消整次截图。
+            if isKeyboardMoveSelectionActive {
+                endKeyboardMoveSelection()
+                needsDisplay = true
+                return
+            }
             if isScrollCapturing {
                 overlayDelegate?.overlayViewDidRequestCancelScrollCapture()
                 return
@@ -10906,7 +10985,7 @@ class OverlayView: NSView {
     }
 
     override func keyUp(with event: NSEvent) {
-        if isKeyboardMoveSelectionActive && eventEndsKeyboardMoveSelection(event) {
+        if isKeyboardMoveSelectionActive, !moveSelectionIsSticky, eventEndsKeyboardMoveSelection(event) {
             endKeyboardMoveSelection()
             return
         }
@@ -11744,6 +11823,8 @@ class OverlayView: NSView {
         nudgeSession = nil
         isKeyboardMoveSelectionActive = false
         isToolbarMoveDragActive = false
+        moveSelectionIsSticky = false
+        isMoveModeDragging = false
         // 移动截图是「这一张截图」的状态，池化的 overlay 不能带到下一次截图，
         // 否则新截完图「移动选区」会一开始就是灰的。
         moveScreenshotMode = false
