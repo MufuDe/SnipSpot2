@@ -591,6 +591,8 @@ extension OverlayView {
     func performTranslate(targetLang: String) {
         guard state == .selected, let screenshot = screenshotImage else { return }
         annotations.removeAll { $0.tool == .translateOverlay }
+        // 记下用户拉的这个框，译文排版以它为基准撑开/收回
+        translateBaseSelection = selectionRect
         isTranslating = true
         needsDisplay = true
 
@@ -610,6 +612,8 @@ extension OverlayView {
                 // 按译文文字量撑宽撑高，撑高的顺延下面的块
                 TranslateBlockLayout.fit(anns, maxWidth: self.bounds.width - 12)
                 self.annotations.append(contentsOf: anns)
+                // 选框跟着译文和原文的实际大小走（不再让用户自己去拉框）
+                self.expandSelectionToFitTranslateBlocks()
                 self.undoStack.append(contentsOf: anns.map { .added($0) })
                 self.redoStack.removeAll()
                 self.needsDisplay = true

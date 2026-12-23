@@ -44,9 +44,11 @@ enum TranslateBlockLayout {
             let fs = max(8, ann.fontSize)
             let probe = composed(main, original: original, fs: fs, color: .black)
 
-            // 宽度：至少原框宽；单行放不下就向右撑开，最多到 maxWidth
+            // 宽度：按最长一行撑开（下界是原始 OCR 宽度，最多到 maxWidth），字短了也能收回来
             let oneLineW = ceil(probe.size().width) + hPad * 2 + 2
-            let width = min(max(rect.width, oneLineW), max(maxWidth, rect.width))
+            let baseW = ann.translateBaseWidth > 2 ? ann.translateBaseWidth : rect.width
+            let cap = max(maxWidth, baseW)
+            let width = min(max(oneLineW, baseW), cap)
 
             // 高度：按撑开后的宽度重排，需要多高给多高
             let availW = max(10, width - hPad * 2)
@@ -54,7 +56,11 @@ enum TranslateBlockLayout {
                 with: NSSize(width: availW, height: .greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin, .usesFontLeading]
             ).height + vPad * 2 + 1
-            let height = max(rect.height, ceil(needed))
+            // 下界＝原始 OCR 块的高度（字号就是按它算的），字变短了也能缩回去
+            let baseH = ann.fontSize / max(0.1, TranslationService.densityFactor)
+            var minH = baseH
+            if TranslationService.keepOriginal { minH += baseH * 0.8 }
+            let height = max(ceil(needed), minH)
 
             let top = min(rect.maxY, cursorTop)
             let left = rect.minX
