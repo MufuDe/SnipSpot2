@@ -922,6 +922,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             menu.addItem(translateItem)
         }
 
+        // 四点校正：选完区域先把四个角点拖齐，再拉直成正的矩形
+        if UserDefaults.standard.object(forKey: "showFourPointInMenu") as? Bool ?? true {
+            let quadItem = NSMenuItem(
+                title: L("Four-Point Correction"), action: #selector(openRegionFourPoint),
+                keyEquivalent: "")
+            quadItem.target = self
+            quadItem.image = NSImage(systemSymbolName: "perspective", accessibilityDescription: nil)
+            quadItem.keepImageVisible()
+            menu.addItem(quadItem)
+        }
+
         // Capture Delay submenu
         let delayItem = NSMenuItem(title: L("Capture Delay"), action: nil, keyEquivalent: "")
         delayItem.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
@@ -1182,6 +1193,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var pendingFullScreenRecord: Bool = false
     private var pendingFullScreenRecordAutoStart: Bool = false
     private var pendingOCRMode: Bool = false
+    private var pendingQuadMode: Bool = false
     private var pendingTranslateOverlayMode: Bool = false
     private var pendingTranslateOverlayLang: String?
     private var pendingQuickCaptureMode: Bool = false
@@ -1277,6 +1289,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     /// 状态菜单里的「翻译」：框一块区域直接 OCR + 翻译，不产生截图文件。
+    @objc private func openRegionFourPoint() {
+        guard prepareToStartCapture() else { return }
+        pendingQuadMode = true
+        startCapture(fromMenu: true)
+    }
+
     @objc private func openRegionTranslate() {
         beginCaptureTranslate(target: nil, fromMenu: true)
     }
@@ -1660,6 +1678,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         pendingFullScreenRecord = false
         pendingFullScreenRecordAutoStart = false
         pendingOCRMode = false
+        pendingQuadMode = false
         pendingTranslateOverlayMode = false
         pendingTranslateOverlayLang = nil
         pendingQuickCaptureMode = false
@@ -1715,6 +1734,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             controller.capturedAppName = FilenameFormatter.appNameForTemplate(previousApp?.localizedName)
             if pendingRecordMode { controller.setAutoRecordMode() }
             if pendingOCRMode { controller.setAutoOCRMode() }
+            if pendingQuadMode { controller.setAutoQuadMode() }
             if pendingTranslateOverlayMode { controller.setAutoTranslateOverlayMode(targetLang: pendingTranslateOverlayLang) }
             if pendingQuickCaptureMode { controller.setAutoQuickSaveMode() }
             if pendingCaptureAndCopyMode { controller.setAutoConfirmMode() }
@@ -1729,6 +1749,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let didApplyFullScreen = pendingFullScreen
         pendingFullScreenRecordAutoStart = false
         pendingOCRMode = false
+        pendingQuadMode = false
         pendingTranslateOverlayMode = false
         pendingTranslateOverlayLang = nil
         pendingQuickCaptureMode = false
@@ -3885,6 +3906,7 @@ extension AppDelegate: OverlayWindowControllerDelegate {
         // The user committed to one screen. Also drop the auto-translate flag on
         // the other overlays: this mode leaves overlays open, so a still-set flag
         // there would auto-translate again if the user later drew on that screen.
+        pendingQuadMode = false
         pendingTranslateOverlayMode = false
         pendingTranslateOverlayLang = nil
         for other in overlayControllers where other !== controller {

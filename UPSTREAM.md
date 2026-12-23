@@ -19,6 +19,25 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.6.0 追加
+
+| 文件 | 改动 |
+| --- | --- |
+| `macshot/Services/Perspective.swift` | 新增：`CIPerspectiveCorrection` 做单应性变换（`warp(cg:quad:outSize:)`），`naturalSize(quad:scale:)` 按四条边的均值算输出尺寸，退化四边形按面积拦掉 |
+| `macshot/UI/Overlay/OverlayView+FourPoint.swift` | 新增：四点模式全流程 —— 进入/退出、四个角点拖动（22pt 抓取半径）、整体拖动、预览面板（拖动时 80ms 节流重算）、底栏（复位/取消/校正 + 提示）、键盘（⏎ 校正、Esc 取消、Tab 换点、方向键微调、R 复位、1–4 选点）、`commitQuadCorrection()` 出图后把结果贴回包围盒并换成新选区 |
+| `macshot/UI/Overlay/OverlayView+TranslateBlockMenu.swift` | 新增：译文块右键菜单 —— 复制这块译文 / 只复制这块原文 / 重新翻译这块（重翻后重排块并重算选框） |
+| `macshot/UI/Overlay/OverlayView.swift` | 新增四点模式状态（`quadMode`/`quadPoints`/`quadOutSize`/`autoQuadMode` 等）、`draw()` 顶部走 `drawQuadMode()`、mouseDown/Dragged/Up/keyDown/光标分派、工具条动作 `.fourPointCorrect`、`quadPrepareChrome()`/`quadApplySelection()`/`quadClearAnnotations()` 三个内部桥（扩展拿不到 private 成员）；`hasPendingSelectionAction` 计入 `autoQuadMode`；译文块右键在色轮分支之前 |
+| `macshot/UI/Toolbar/ToolbarDefinitions.swift` | 新增 `ToolbarButtonAction.fourPointCorrect`，右侧竖排工具条加一枚 `perspective` 图标按钮 |
+| `macshot/AppDelegate.swift`、`OverlayWindowController.swift` | 状态栏菜单「四点校正」（`showFourPointInMenu` 可关）、`pendingQuadMode` → `setAutoQuadMode()`，选完区域直接进四点模式 |
+| `zh-Hans/zh-Hant Localizable.strings` | 新增四点校正与单块菜单的全部文案 |
+
+### 迁移时踩的坑
+
+- `Annotation.hitTest` 对 `.translateOverlay` 落到 `default: return false`，右键菜单第一版永远拿不到块 —— 改成按 `boundingRect` 判断。
+- 菜单启动的那轮 `showToolbars` 是关的（`autoQuadMode` 算 pending 动作），校正完必须手动打开，否则工具条再也不出现。
+- `quadMode = true` 要在 `quadPrepareChrome()` 之前，否则重新定位时工具条还按"可见"算一遍，四点模式下会留着工具条挡画面。
+- 校正出图后尺寸变了，旧的宽高角标要 `dismissResolutionBox()` 撤掉，否则显示的还是校正前的数字。
+
 ## 0.5.6 追加
 
 | 文件 | 改动 |
