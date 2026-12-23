@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.13**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.14**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -85,6 +85,20 @@ open -a SnipSpot2
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.14 已完成
+
+**「移动截图」时让标注随框一起平移**（用户：让标注、底图随框一起平移）。定位：`updateScreenshotMove` 里只 `stampFrame` 搬底图 + 改 `selectionRect`，标注留在原画布坐标 → 画完东西再搬就错位。
+
+修法（`OverlayView+ScreenshotMove.swift` + `OverlayView.swift` 两个存储属性 `screenshotMoveAppliedDx/Dy`）：
+1. `beginScreenshotMove` 把 applied 归零；`endScreenshotMove` 也归零。
+2. `updateScreenshotMove` 里算**相对上一次的增量** `step = (dx - appliedDx, dy - appliedDy)`，只有非零才遍历 `annotations` 调 `Annotation.move(dx:dy:)`（它覆盖 startPoint/endPoint/textDrawRect/points/controlPoint/anchorPoints），loupe 额外同步 `loupeSourceRect`（与 `translateAnnotationsWithCanvas` 一致，`move` 故意不动 source rect），然后 `applied = (dx, dy)` + `cachedCompositedImage = nil`。
+3. 用增量而不是「按起点绝对设置」，是因为 `dx/dy` 本身已经是相对起始位置取整后的值，增量 = 严格跟手且不累积漂移。
+4. 原来 `guard dx != 0 || dy != 0 else { return }` 会让「拖回起点」时标注回不去，改成只有 `dx/dy 与 applied 全零` 才提前 return。
+
+**顺带修「松手差几帧」**：`updateScreenshotMove(to:force:)` 新增 `force` 绕过 30fps 节流，`mouseUp` 里先 `updateScreenshotMove(force: true)` 再 `endScreenshotMove()`。之前拖动收尾会停在最后一帧之前（实测拖 -90 只走 -83），现在正好走满。
+
+实测（选区 500,400→900,640 = 400×240；先用矩形工具画一个红框）：点「移动截图」后拖 860,560 → 790,490，像素量得选区边框 499,399→429,329（-70,-70），红框 557.5,427.5 → 487.5,357.5（同样 -70,-70），标注与底图、框完全同步。
 
 ## 八、0.6.13 已完成
 

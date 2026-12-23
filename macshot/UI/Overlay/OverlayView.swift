@@ -6034,6 +6034,9 @@ class OverlayView: NSView {
     var screenshotShifted = false
     var screenshotMoveStartImage: NSImage?
     var screenshotMoveStartPoint: NSPoint?
+    /// 移动截图时已经作用到标注上的位移（增量平移的基准）
+    var screenshotMoveAppliedDx: CGFloat = 0
+    var screenshotMoveAppliedDy: CGFloat = 0
     var screenshotMoveTick = Date.distantPast
     /// 每条译注第一次打开改字面板时的机器译文（「复原」用）
     var translateMachineText: [ObjectIdentifier: String] = [:]
@@ -7771,6 +7774,7 @@ class OverlayView: NSView {
             return
         }
         if screenshotMoveStartPoint != nil {
+            updateScreenshotMove(to: convert(event.locationInWindow, from: nil), force: true)
             endScreenshotMove()
             return
         }
