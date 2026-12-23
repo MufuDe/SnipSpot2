@@ -23,14 +23,17 @@ extension OverlayView {
         screenshotMoveStartRect = selectionRect
         screenshotMoveStartPoint = p
         screenshotMoveTick = .distantPast
+        screenshotMoveAppliedDx = 0
+        screenshotMoveAppliedDy = 0
         NSCursor.closedHand.set()
     }
 
-    func updateScreenshotMove(to p: NSPoint) {
+    func updateScreenshotMove(to p: NSPoint, force: Bool = false) {
         guard let start = screenshotMoveStartImage,
               let origin = screenshotMoveStartPoint else { return }
         let now = Date()
-        if now.timeIntervalSince(screenshotMoveTick) < 0.033 { return }   // ~30fps，别把主线程拖死
+        // ~30fps，别把主线程拖死；松手时 force 收尾，别停在最后一帧之前
+        if !force, now.timeIntervalSince(screenshotMoveTick) < 0.033 { return }
         screenshotMoveTick = now
 
         var dx = (p.x - origin.x).rounded()
@@ -39,14 +42,31 @@ extension OverlayView {
         let base = screenshotMoveStartRect
         dx = max(-base.minX, min(dx, bounds.width - base.maxX))
         dy = max(-base.minY, min(dy, bounds.height - base.maxY))
-        guard dx != 0 || dy != 0 else { return }
+        // 拖回起点时 dx/dy 会归零，此时要把标注也退回去，不能直接 return
+        if dx == 0, dy == 0, screenshotMoveAppliedDx == 0, screenshotMoveAppliedDy == 0 { return }
 
         selectionRect = base.offsetBy(dx: dx, dy: dy)
         stampFrame(base: start, dx: dx, dy: dy)
+        // 标注跟着框一起走：按「相对上一次」的增量平移，避免累积漂移
+        let stepX = dx - screenshotMoveAppliedDx
+        let stepY = dy - screenshotMoveAppliedDy
+        if stepX != 0 || stepY != 0 {
+            for ann in annotations {
+                ann.move(dx: stepX, dy: stepY)
+                if ann.tool == .loupe, let src = ann.loupeSourceRect {
+                    ann.loupeSourceRect = src.offsetBy(dx: stepX, dy: stepY)
+                }
+            }
+            screenshotMoveAppliedDx = dx
+            screenshotMoveAppliedDy = dy
+            cachedCompositedImage = nil
+        }
         repositionToolbars()
     }
 
     func endScreenshotMove() {
+        screenshotMoveAppliedDx = 0
+        screenshotMoveAppliedDy = 0
         screenshotMoveStartImage = nil
         screenshotMoveStartRect = .zero
         screenshotMoveStartPoint = nil
