@@ -1019,3 +1019,21 @@
 "Couldn't check for updates" = "检查更新失败";
 "Download" = "下载";
 "Release Notes" = "发布说明";
+
+// 0.6.5 应用内安装更新
+"Download and Install" = "下载并安装";
+"Downloading update…" = "正在下载更新…";
+"Installing…" = "正在安装…";
+"Installed version %@" = "已安装 %@";
+"SnipSpot2 will restart now." = "SnipSpot2 即将重启。";
+"Restart Now" = "立即重启";
+"Install failed" = "安装失败";
+"Download failed" = "下载失败";
+"You can still download the DMG and drag it to Applications manually." = "你也可以手动下载 DMG 拖进「应用程序」。";
+"Couldn't mount the disk image" = "打不开下载的磁盘映像";
+"No app found in the disk image" = "磁盘映像里没找到 app";
+"Couldn't copy the new version to Applications" = "无法写入「应用程序」";
+"SnipSpot2 Update" = "SnipSpot2 更新";
+"Downloading update (mirror)…" = "直连太慢，改走镜像下载…";
+"Downloading update… %d%%" = "正在下载更新… %d%%";
+"The direct connection was too slow" = "直连 GitHub 太慢";

@@ -19,6 +19,12 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.6.5 追加
+
+- **去掉 App Sandbox**（`macshot.entitlements` 删掉 `com.apple.security.app-sandbox`）。原因：沙盒里写不了 `/Applications`，「应用内下载 + 自动替换」做不到。代价与处理：新增 `macshot/Services/SandboxMigration.swift`，首次启动把沙盒容器里的偏好（补缺不覆盖）和截图历史（不覆盖同名）搬回 `~/Library/Preferences`、`~/Library/Application Support`。实测屏幕录制权限没有掉，不用重新授权。
+- 新增 `macshot/Services/UpdateDownloader.swift`：直连 GitHub Releases 在国内实测只有 379 B/s，所以带镜像兜底 —— 9 秒内拿不到 200KB 就依次切 `gh-proxy.com`、`ghproxy.net`（实测 3.3 MB/s / 137 KB/s）。`UpdateChecker.install()` 走完 下载 → `hdiutil attach` → `ditto` 覆盖 `/Applications/SnipSpot2.app` → `xattr -cr` 摘 quarantine → `AppDelegate.relaunchApp()`。
+- 「发现新版本」弹窗的首按钮从「下载」改成「下载并安装」；新增进度浮窗（转圈 + 进度条 + 百分比文案）。
+
 ## 0.6.4 追加
 
 - 修 bug：`OverlayView` 是池化复用的，`screenshotShifted` / `moveScreenshotMode` / `screenshotMoveStart*` 上一张截图置 true 后没清，下一张一开始「移动选区」就是灰的。在 `reset()` 里补齐这几个状态的清理。
