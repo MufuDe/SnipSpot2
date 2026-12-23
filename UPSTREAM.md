@@ -19,6 +19,17 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.6.1 追加
+
+| 位置 | 改动 |
+| --- | --- |
+| `macshot/UI/Overlay/OverlayView+ScreenshotMove.swift`（新增） | 「移动截图」：框不动、把冻结帧里的内容按位移重新合成，只重绘选区内；以拖拽起点底图为基准重算，不累积重采样 |
+| `macshot/UI/Overlay/OverlayView.swift` | 加 `moveScreenshotMode` / `screenshotMoveStartImage` / `screenshotMoveStartPoint` / `screenshotMoveTick` / `quadWFieldRect` / `quadHFieldRect`；mouseDown / Dragged / Up 与光标四处早退分派；`repositionToolbars` 去掉 `private` 供扩展调用 |
+| `macshot/UI/Toolbar/ToolbarDefinitions.swift` | 横排工具条在「移动选区」后加「移动截图」（`photo` 图标），动作 `.moveScreenshot` |
+| `macshot/UI/Overlay/OverlayView+FourPoint.swift` | 四点底栏重排：提示文字移到栏体**上方**单独一行（原来压着「复位/取消」）；栏内改成 复位 / 宽 高 输入框 / 取消 / 校正；输入框手填过后固定按手填值出图，`quadLayoutBar()` 统一算控件 rect；提交后自动切到「移动截图」模式并重建工具条 |
+
+坑：四点提交后只调 `repositionToolbars()` 不会重建按钮，`moveScreenshotMode` 的选中态要 `rebuildToolbarLayout()` 才生效，否则「移动截图」按钮不亮但行为已经生效。
+
 ## 0.6.0 追加
 
 | 文件 | 改动 |

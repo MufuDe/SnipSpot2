@@ -24,6 +24,8 @@ enum ToolbarButtonAction {
     case beautifyStyle
     case cancel
     case moveSelection
+    /// 移动截图内容（选区不动，画面内容跟着手走）
+    case moveScreenshot
     case adjustSelection
     case delayCapture
     case upload
@@ -435,6 +437,11 @@ class ToolbarLayout {
                 ToolbarButton(
                     action: .moveSelection, sfSymbol: "arrow.up.and.down.and.arrow.left.and.right",
                     tooltip: L("Move Selection")))
+            // 移动截图：框不动、画面内容动（四点校正之后主要用这个）
+            buttons.append(
+                ToolbarButton(
+                    action: .moveScreenshot, sfSymbol: "photo",
+                    tooltip: L("Move Screenshot")))
         }
         buttons.append(
             ToolbarButton(action: .copy, sfSymbol: "doc.on.doc", tooltip: L("Copy")))

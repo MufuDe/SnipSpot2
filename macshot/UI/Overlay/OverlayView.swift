@@ -1663,6 +1663,10 @@ class OverlayView: NSView {
             quadCursor(at: point)
             return
         }
+        if moveScreenshotMode, pointIsInSelection(point) {
+            (screenshotMoveStartPoint != nil ? NSCursor.closedHand : NSCursor.openHand).set()
+            return
+        }
 
         // 译文框里不会再截图：箭头代替十字，免得让人以为还能重新拉框
         if hasTranslateBlocks, state == .selected, pointIsInSelection(point) {
@@ -5860,6 +5864,13 @@ class OverlayView: NSView {
                 }
             }
         }
+        if moveScreenshotMode {
+            for i in bottomButtons.indices {
+                if case .moveScreenshot = bottomButtons[i].action {
+                    bottomButtons[i].isSelected = true
+                }
+            }
+        }
         rightButtons = ToolbarLayout.rightButtons(
             beautifyEnabled: beautifyEnabled, beautifyStyleIndex: beautifyStyleIndex,
             hasAnnotations: movableAnnotations, translateEnabled: translateEnabled,
@@ -5972,6 +5983,16 @@ class OverlayView: NSView {
     var quadSelectionBackup: NSRect?
     /// 由状态栏菜单「四点校正」启动的截图：选完区域直接进四点模式
     var autoQuadMode = false
+    var quadWField: NSTextField?
+    var quadHField: NSTextField?
+    var quadWFieldRect = NSRect.zero
+    var quadHFieldRect = NSRect.zero
+
+    // MARK: - 移动截图（选区不动，只挪画面内容）
+    var moveScreenshotMode = false
+    var screenshotMoveStartImage: NSImage?
+    var screenshotMoveStartPoint: NSPoint?
+    var screenshotMoveTick = Date.distantPast
     /// 每条译注第一次打开改字面板时的机器译文（「复原」用）
     var translateMachineText: [ObjectIdentifier: String] = [:]
     private var isTranslateSheetVisible: Bool { translateEditSheet?.isHidden == false }
@@ -6250,7 +6271,7 @@ class OverlayView: NSView {
         }
     }
 
-    private func repositionToolbars() {
+    func repositionToolbars() {
         // 选区被拖动/改大小后，翻译操作条要跟着走，否则按钮看着在、位置却对不上
         if let bar = translateActionBar, !bar.isHidden {
             if annotations.contains(where: { $0.tool == .translateOverlay }) || !translateStash.isEmpty {
@@ -6675,6 +6696,12 @@ class OverlayView: NSView {
         let point = convert(event.locationInWindow, from: nil)
         justDismissedTextEditor = false  // reset per click; set below if we commit one
 
+        // 移动截图：框内按下就开始拖着内容走
+        if moveScreenshotMode, state == .selected, pointIsInSelection(point) {
+            beginScreenshotMove(at: point)
+            return
+        }
+
         // 四点校正：所有点击都归它
         if quadMode {
             quadMouseDown(at: point)
@@ -6973,6 +7000,10 @@ class OverlayView: NSView {
         let point = convert(event.locationInWindow, from: nil)
         if quadMode {
             quadMouseDragged(to: point)
+            return
+        }
+        if screenshotMoveStartPoint != nil {
+            updateScreenshotMove(to: point)
             return
         }
         if let pending = pendingDoubleClickCopy {
@@ -7652,6 +7683,10 @@ class OverlayView: NSView {
         lastMouseUpAt = event.timestamp
         if quadMode {
             quadMouseUp()
+            return
+        }
+        if screenshotMoveStartPoint != nil {
+            endScreenshotMove()
             return
         }
         if pendingDoubleClickCopy != nil {
@@ -9583,6 +9618,8 @@ class OverlayView: NSView {
             break
         case .fourPointCorrect:
             enterQuadMode()
+        case .moveScreenshot:
+            toggleMoveScreenshotMode()
         case .translate:
             if translateEnabled {
                 // Toggle off: remove overlays, restore original
