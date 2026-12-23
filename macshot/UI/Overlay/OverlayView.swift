@@ -5882,17 +5882,13 @@ class OverlayView: NSView {
                 }
             }
         }
-        if let reason = moveSelectionUnavailableReason {
+        if moveSelectionUnavailableReason != nil {
+            // 有标注 / 画面已移动时，「移动选区」不再是死按钮：点了直接改用「移动截图」，
+            // 所以这里只换 tooltip，不置灰（灰按钮点了等于没有反馈）。
+            let redirect = L("Move Selection (switches to Move Screenshot)")
             for i in bottomButtons.indices {
                 if case .moveSelection = bottomButtons[i].action {
-                    bottomButtons[i].isDisabled = true
-                    bottomButtons[i].tooltip = reason
-                }
-            }
-            for i in rightButtons.indices {
-                if case .moveSelection = rightButtons[i].action {
-                    rightButtons[i].isDisabled = true
-                    rightButtons[i].tooltip = reason
+                    bottomButtons[i].tooltip = redirect
                 }
             }
         }
@@ -5912,6 +5908,15 @@ class OverlayView: NSView {
             for i in rightButtons.indices {
                 if case .moveSelection = rightButtons[i].action {
                     rightButtons[i].isSelected = true
+                }
+            }
+        }
+        if moveSelectionUnavailableReason != nil {
+            // 右排是在上面才重建的，tooltip 必须在这里补，否则被默认值盖掉
+            let redirect = L("Move Selection (switches to Move Screenshot)")
+            for i in rightButtons.indices {
+                if case .moveSelection = rightButtons[i].action {
+                    rightButtons[i].tooltip = redirect
                 }
             }
         }
@@ -9022,11 +9027,29 @@ class OverlayView: NSView {
         return nil
     }
 
+    /// 「移动选区」不可用时（有标注 / 画面已移动）改走「移动截图」：
+    /// 一次性把模式切过去并给一句说明，不用用户再自己去找另一个按钮。
+    func enterMoveScreenshotModeRedirected() {
+        // 已经在「移动截图」里：再点就是退出（等价于再点一次那个按钮）
+        moveScreenshotMode.toggle()
+        if !moveScreenshotMode {
+            rebuildToolbarLayout()
+            repositionToolbars()
+            needsDisplay = true
+            showOverlayToast(L("Move Screenshot: off"))
+            return
+        }
+        rebuildToolbarLayout()
+        repositionToolbars()
+        needsDisplay = true
+        showOverlayToast(L("Switched to Move Screenshot: drag to move frame, annotations and image"))
+    }
+
     @discardableResult
     func startKeyboardMoveSelection() -> Bool {
         // 画过东西就不能再移动选区了，给一句明确提示而不是默默无反应。
-        if let reason = moveSelectionUnavailableReason {
-            showOverlayToast(reason)
+        if moveSelectionUnavailableReason != nil {
+            enterMoveScreenshotModeRedirected()
             return false
         }
         // 空格触发的移动：松开空格就结束（老行为）
@@ -9693,8 +9716,10 @@ class OverlayView: NSView {
         case .adjustSelection:
             autoAdjustSelection()
         case .moveSelection:
-            if let reason = moveSelectionUnavailableReason {
-                showOverlayToast(reason)
+            if moveSelectionUnavailableReason != nil {
+                // 有标注 / 画面已经挪过时，「移动选区」本来就没意义（标注会留在原地），
+                // 直接改用「移动截图」——框、标注、画面一起走，省掉用户再点一次。
+                enterMoveScreenshotModeRedirected()
                 break
             }
             // 移动选区是开关式模式：点一下进入，鼠标在选区内随便移就能拖动；
