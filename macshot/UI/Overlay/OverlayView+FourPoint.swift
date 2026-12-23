@@ -417,7 +417,82 @@ extension OverlayView {
                        withAttributes: attrs)
         }
 
+        // 拖角点时给个局部放大镜，不然半像素的边很难对齐
+        drawQuadLoupe()
+
         drawQuadBar()
+    }
+
+    /// 角点放大镜：4 倍放大角点附近的像素，带十字准星，放在四边形外侧不挡边。
+    private func drawQuadLoupe() {
+        guard let idx = quadDragIndex, quadPoints.indices.contains(idx),
+              let image = screenshotImage else { return }
+        let corner = quadPoints[idx]
+        let r: CGFloat = 52
+        let zoom: CGFloat = 4
+
+        // 沿「角点 → 四边形中心」的反方向摆，尽量不压住正在对的那条边
+        let mid = quadPoints.reduce(NSPoint.zero) {
+            NSPoint(x: $0.x + $1.x / CGFloat(quadPoints.count),
+                    y: $0.y + $1.y / CGFloat(quadPoints.count))
+        }
+        var dir = NSPoint(x: corner.x - mid.x, y: corner.y - mid.y)
+        let len = hypot(dir.x, dir.y)
+        if len < 1 { dir = NSPoint(x: 1, y: 1) } else { dir = NSPoint(x: dir.x / len, y: dir.y / len) }
+        let margin: CGFloat = 8
+        var lc = NSPoint(x: corner.x + dir.x * (r + 26), y: corner.y + dir.y * (r + 26))
+        lc.x = min(max(lc.x, r + margin), bounds.width - r - margin)
+        lc.y = min(max(lc.y, r + margin), bounds.height - r - margin)
+        let lens = NSRect(x: lc.x - r, y: lc.y - r, width: r * 2, height: r * 2)
+
+        // 图像坐标 ← 视图坐标
+        let draw = captureDrawRect
+        let sx = image.size.width / max(1, draw.width)
+        let sy = image.size.height / max(1, draw.height)
+        let half = r / zoom
+        let src = NSRect(x: (corner.x - draw.minX) * sx - half,
+                         y: (corner.y - draw.minY) * sy - half,
+                         width: half * 2, height: half * 2)
+
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(ovalIn: lens).addClip()
+        NSColor(white: 0.06, alpha: 1).setFill()
+        lens.fill()
+        image.draw(in: lens, from: src, operation: .sourceOver, fraction: 1.0)
+
+        // 十字准星（中间留空，方便看清角点本身）
+        let gap: CGFloat = 7
+        let arm: CGFloat = r * 0.72
+        let cross = NSBezierPath()
+        cross.lineWidth = 1
+        cross.move(to: NSPoint(x: lens.midX - arm, y: lens.midY)); cross.line(to: NSPoint(x: lens.midX - gap, y: lens.midY))
+        cross.move(to: NSPoint(x: lens.midX + gap, y: lens.midY)); cross.line(to: NSPoint(x: lens.midX + arm, y: lens.midY))
+        cross.move(to: NSPoint(x: lens.midX, y: lens.midY - arm)); cross.line(to: NSPoint(x: lens.midX, y: lens.midY - gap))
+        cross.move(to: NSPoint(x: lens.midX, y: lens.midY + gap)); cross.line(to: NSPoint(x: lens.midX, y: lens.midY + arm))
+        NSColor.black.withAlphaComponent(0.45).setStroke()
+        cross.lineWidth = 3
+        cross.stroke()
+        NSColor.white.withAlphaComponent(0.9).setStroke()
+        cross.lineWidth = 1
+        cross.stroke()
+
+        // 角点本身定位成一个小紫方框
+        let box: CGFloat = 11
+        let dot = NSRect(x: lens.midX - box / 2, y: lens.midY - box / 2, width: box, height: box)
+        NSColor.systemPurple.setStroke()
+        let dotPath = NSBezierPath(rect: dot)
+        dotPath.lineWidth = 1.5
+        dotPath.stroke()
+        NSGraphicsContext.restoreGraphicsState()
+
+        // 外圈：黑描边保证在浅色背景上也看得清
+        let ring = NSBezierPath(ovalIn: lens)
+        NSColor.black.withAlphaComponent(0.5).setStroke()
+        ring.lineWidth = 4
+        ring.stroke()
+        NSColor.white.setStroke()
+        ring.lineWidth = 1.5
+        ring.stroke()
     }
 
     private func drawQuadPreviewPanel() {

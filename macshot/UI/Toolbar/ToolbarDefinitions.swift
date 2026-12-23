@@ -56,13 +56,15 @@ enum ToolbarButtonAction {
 struct ToolbarButton {
     let action: ToolbarButtonAction
     let sfSymbol: String?
-    let tooltip: String
+    var tooltip: String
     var isSelected: Bool = false
     var tintColor: NSColor = ToolbarLayout.iconColor
     var selectedTintColor: NSColor? = nil  // optional status tint that remains visible while selected
     var bgColor: NSColor? = nil  // for color swatches
     var badgeText: String? = nil  // 色块右下角的小数字（1–9，对应键盘选色）
     var hasContextMenu: Bool = false  // draw small corner triangle to indicate right-click options
+    /// 变灰、点不动（例如画面已经挪过，再「移动选区」就对不上了）
+    var isDisabled: Bool = false
     /// 分隔条（一条细线），用来把工具条上的不同分组隔开。占据一个窄槽位，不可点击。
     var isDivider: Bool = false
 }
@@ -440,7 +442,7 @@ class ToolbarLayout {
             // 移动截图：框不动、画面内容动（四点校正之后主要用这个）
             buttons.append(
                 ToolbarButton(
-                    action: .moveScreenshot, sfSymbol: "photo",
+                    action: .moveScreenshot, sfSymbol: "_custom.moveblock",
                     tooltip: L("Move Screenshot")))
         }
         buttons.append(

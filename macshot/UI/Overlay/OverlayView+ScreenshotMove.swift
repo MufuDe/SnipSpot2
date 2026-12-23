@@ -67,6 +67,11 @@ extension OverlayView {
             return true
         }
         screenshotImage = out
+        if !screenshotShifted {
+            screenshotShifted = true
+            rebuildToolbarLayout()   // 「移动选区」这时候就该变灰
+            repositionToolbars()
+        }
         cachedCompositedImage = nil
         needsDisplay = true
     }

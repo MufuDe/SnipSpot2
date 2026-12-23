@@ -13,6 +13,8 @@ class ToolbarButtonView: NSView {
     /// 色块右下角的数字角标（1–9 选色提示）
     var badgeText: String? { didSet { needsDisplay = true } }
     var hasContextMenu: Bool = false
+    /// 禁用态：图标降透明、不响应悬停和点击
+    var isDisabled: Bool = false { didSet { if oldValue != isDisabled { cachedIcon = nil; isHovered = false; needsDisplay = true } } }
     /// Mic input level (0–1). When > 0, draws a green fill from the bottom of the button.
     var micLevel: Float = 0 { didSet { if abs(oldValue - micLevel) > 0.005 { needsDisplay = true } } }
 
@@ -29,9 +31,10 @@ class ToolbarButtonView: NSView {
 
     private static func cacheKey(name: String, isOn: Bool, color: NSColor) -> String {
         let rgb = color.usingColorSpace(.sRGB) ?? color
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
-        rgb.getRed(&r, green: &g, blue: &b, alpha: nil)
-        return "\(name)|\(isOn)|\(Int(r*255)),\(Int(g*255)),\(Int(b*255))"
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 1
+        rgb.getRed(&r, green: &g, blue: &b, alpha: &a)
+        // alpha 也要进 key，否则禁用态的降透明图标会命中不透明的缓存
+        return "\(name)|\(isOn)|\(Int(r*255)),\(Int(g*255)),\(Int(b*255)),\(Int(a*100))"
     }
 
     var onClick: ((ToolbarButtonAction) -> Void)?
@@ -63,6 +66,7 @@ class ToolbarButtonView: NSView {
         sfSymbol = data.sfSymbol
         tooltipText = data.tooltip
         hasContextMenu = data.hasContextMenu
+        isDisabled = data.isDisabled
         if case .micAudio = action {
             // Preserve the live mic meter while this reused view is still the
             // mic button.
@@ -123,14 +127,17 @@ class ToolbarButtonView: NSView {
         guard let name = sfSymbol else { return }
         let currentIsOn = isOn
         if cachedIcon == nil || cachedIconIsOn != currentIsOn {
-            let color = currentIsOn ? (selectedTintColor ?? ToolbarLayout.iconColor) : tintColor
+            var color = currentIsOn ? (selectedTintColor ?? ToolbarLayout.iconColor) : tintColor
+            if isDisabled { color = color.withAlphaComponent(0.32) }
             let key = Self.cacheKey(name: name, isOn: currentIsOn, color: color)
             if let cached = Self.iconCache[key] {
                 cachedIcon = cached
                 cachedIconIsOn = currentIsOn
             } else {
                 let img: NSImage?
-                if name == "_custom.checkerboard" {
+                if name == "_custom.moveblock" {
+                    img = Self.moveBlockIcon(color: color)
+                } else if name == "_custom.checkerboard" {
                     img = Self.checkerboardIcon(color: color)
                 } else if name == "_custom.text" {
                     img = Self.textIcon(color: color)
@@ -225,6 +232,7 @@ class ToolbarButtonView: NSView {
 
     override func mouseEntered(with event: NSEvent) {
         NSCursor.arrow.set()
+        if isDisabled { setHovered(false); return }
         guard owningStrip?.suppressesHover != true else {
             setHovered(false)
             return
@@ -296,6 +304,7 @@ class ToolbarButtonView: NSView {
     var dragForwardTarget: NSView?
 
     override func mouseDown(with event: NSEvent) {
+        if isDisabled { return }
         isPressed = true; needsDisplay = true
         if onMouseDown != nil {
             onMouseDown?(action)
@@ -314,6 +323,7 @@ class ToolbarButtonView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
+        if isDisabled { isPressed = false; needsDisplay = true; return }
         let wasPressed = isPressed
         isPressed = false; needsDisplay = true
         if forwardingDrag, let target = dragForwardTarget {
@@ -349,6 +359,38 @@ class ToolbarButtonView: NSView {
             let text = NSAttributedString(string: "T", attributes: attrs)
             let textSize = text.size()
             text.draw(at: NSPoint(x: rect.midX - textSize.width / 2, y: rect.midY - textSize.height / 2))
+            return true
+        }
+    }
+
+    /// 「移动截图」：虚线框（= 取景框）+ 实心箭头（= 整块搬走）。
+    /// 用现成 SF Symbol 容易跟「打开图片」「导出」混淆，这里自己画。
+    private static func moveBlockIcon(color: NSColor) -> NSImage {
+        let size: CGFloat = 17
+        return NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
+            let frame = NSRect(x: 1.5, y: 1.5, width: size - 3, height: size - 3)
+            let p = NSBezierPath(roundedRect: frame, xRadius: 2.6, yRadius: 2.6)
+            p.lineWidth = 1.05
+            p.setLineDash([2.9, 2.1], count: 2, phase: 0)
+            color.withAlphaComponent(0.7).setStroke()
+            p.stroke()
+
+            let c = NSPoint(x: size / 2, y: size / 2)
+            let shaft = NSBezierPath()
+            shaft.lineWidth = 1.5
+            shaft.lineCapStyle = .round
+            shaft.move(to: NSPoint(x: c.x - 3.6, y: c.y))
+            shaft.line(to: NSPoint(x: c.x + 2.8, y: c.y))
+            color.setStroke()
+            shaft.stroke()
+
+            let head = NSBezierPath()
+            head.move(to: NSPoint(x: c.x + 4.6, y: c.y))
+            head.line(to: NSPoint(x: c.x + 2.0, y: c.y + 2.0))
+            head.line(to: NSPoint(x: c.x + 2.0, y: c.y - 2.0))
+            head.close()
+            color.setFill()
+            head.fill()
             return true
         }
     }
