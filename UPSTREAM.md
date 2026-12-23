@@ -19,6 +19,13 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.5.6 追加
+
+| 文件 | 改动 |
+| --- | --- |
+| `macshot/UI/Overlay/OverlayView.swift` | 新增 `showOverlayToast()`（1.4 秒自动消失的轻提示），复制成功后弹「已复制」；`updateCursorForPoint` 里译文框内一律 `NSCursor.arrow`（不再误导成还能拉框）；新增 `translateCloseRect`（框右上角 20pt 关闭叉），画在选区边框之后，并接进 `hitTest` / `isPointOnChrome` / `mouseDown`（点一下等同 Esc 关闭） |
+| `macshot/zh-Hans.lproj/Localizable.strings`、`zh-Hant` | 新增 `"Copied"` 翻译（已复制 / 已複製） |
+
 ## 0.5.5 追加
 
 | 文件 | 改动 |
