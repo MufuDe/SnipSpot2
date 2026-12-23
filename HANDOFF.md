@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.9**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.10**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -65,7 +65,9 @@ open -a SnipSpot2
 9. `LSUIElement = YES`：主菜单只在 App 真正处于前台时才显示，截图里永远看不到「文件 / 编辑」，别以为是没生效——用 AX 读 `name of menu items of menu 1 of menu bar item "文件" of menu bar 1` 才看得到。
 10. **`/Applications/macshot.app` 残留实例会抢全局快捷键**：本机 13:59 起一直有个旧副本在跑，按 ⇧⌘S 会弹它的截图 overlay，看起来像「我们的快捷键被自己吞了」。排查任何「快捷键串味」先 `ps -ax | grep macshot` 看有没有第二份。
 11. `xcodebuild test` 跑不了：scheme `macshot` 没配 test action（`Scheme macshot is not currently configured for the test action`）。单测只能靠改完手测，别在这上面耗时间。
-12. **`/tmp/click`、`/tmp/dragto` 现在一跑就 `Trace/BPT trap: 5` 崩**（0.6.9 这轮开始）。改用自己写的 `/tmp/mouse.swift`（CGEvent）：`swift /tmp/mouse.swift click X,Y`、`drag X1,Y1 X2,Y2`（24 步慢拖）、`key 键码 [fn]`。另外替换 `/Applications/SnipSpot2.app` 后，`System Events` 点状态栏菜单项只会关掉菜单不触发动作，按坐标点菜单项又常被菜单的实际弹出位置坑到；实在不通就少用 GUI 自动化、改用算式验证。
+12. **`/tmp/click`、`/tmp/dragto` 现在一跑就 `Trace/BPT trap: 5` 崩**（0.6.9 这轮开始）。改用自己写的 `/tmp/mouse.swift`（CGEvent）：`swift /tmp/mouse.swift click X,Y`、`drag X1,Y1 X2,Y2`（24 步慢拖）、`move X1,Y1 X2,Y2`（只移动指针不开按键，配合空格移动用）、`key 键码 [fn]`。坐标是**左下角原点**（AppKit），而 AX 给的 position 是左上角原点，换算 `y = 982 - y_ax`。
+13. 状态栏菜单这样点才稳：先 `click menu bar item 1 of menu bar 2`（打开菜单），再 `perform action "AXPress" of (menu item "捕获区域" of menu 1 of menu bar item 1 of menu bar 2)`。直接 `click menu item ...` 只会把菜单关掉、动作不触发；按坐标点菜单项则取决于菜单实际弹出位置（AX 的 `position/size` 可以读到，0.6.10 实测是 `1091,43` 243×22）。
+14. 工具条按钮的坐标只能靠截图量：工具条是 chrome 面板里的自绘 NSView，AX 读不到子按钮；且工具条会随选区重新布局（并不总是左对齐选区）。测「按住按钮拖」这种交互，用 `drag` 从量化出来的按钮中心按下——量偏 20pt 就可能点到隔壁的 ✕ 直接把 overlay 关掉。
 
 ## 六、已经拍板的方向（不要再来回问）
 
@@ -80,9 +82,15 @@ open -a SnipSpot2
 
 1. SnipSpot 1.x 仓库加「已冻结」说明（另一个仓，别在本仓改）。
 2. ~~主菜单可见性~~ **已排除**：实测键盘事件确实到达 App（⌘W 关窗、⌘S 存工程都成），菜单项通过 `System Events` 点也能触发。之前「按键没反应」的真相是 `/Applications/macshot.app` 残留实例抢了全局快捷键，杀掉即好。
-3. **「拖动选区从左上跳到右下」没能在代码里定位到确切的跳变点**：0.6.9 只加了 3pt 死区（按下瞬间手抖不再位移）。视频逐帧看，13.1s→13.4s 整块选区＋工具条位移 +300,+177，之后停住；`handleToolbarAction(.moveSelection)` 的同步拖拽循环用的是 `offset = 按下点 - selectionRect.origin`，数学上是 1:1 跟随，所以「跳」很可能就是「按工具条上的按钮拖＝按 1:1 随鼠标跑，视觉像瞬移」。下次要复现就用慢速拖 60pt 量位移是否等于 60。
-4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」，因为替换 app 后状态栏菜单自动化不稳（见坑 12）。
+3. **「拖动选区从左上跳到右下」0.6.10 已按「选区被拖出屏幕」处理**：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
+4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.10 已完成
+
+**选区移动夹在本屏内**：新增 `OverlayView.clampedSelectionToBounds(_:)`（把 rect.origin 夹到 `bounds - size`，rect 比屏幕还大时贴 min 边），在四处调用：`mouseDragged` 的 `isDraggingSelection` 分支、`isResizingSelection + spaceRepositioning` 分支、`updateKeyboardMoveSelection`、`handleToolbarAction(.moveSelection)` 的同步拖拽循环（都是先 `boundarySnappedMovedRect` 再夹边界）。
+理由：从工具条「移动选区」按钮往下拖时抓取点在选区上方，offset 很大，手一快就把整块选区推到屏幕外，松手后选区看不见，再拖回来就是一次「从屏幕外跳回屏内」的瞬移——和用户描述的「从左上跳到右下」对得上。
+实测：空格移动把选区推向右下，`screencapture` 里选区右边框贴着屏幕内侧、右侧手柄完整（放大截边确认过），选区尺寸 400×300 pt 不变；旧逻辑这一下会把选区推出屏幕约 400 点。
 
 ## 八、0.6.9 已完成
 
