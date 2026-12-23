@@ -407,6 +407,11 @@ class OverlayWindowController {
         overlayView?.autoEnterRecordingMode = true
     }
 
+    /// Set flag so overlay enters four-point correction right after the user makes a selection.
+    func setAutoQuadMode() {
+        overlayView?.autoQuadMode = true
+    }
+
     /// Set flag so overlay triggers OCR immediately after user makes a selection.
     func setAutoOCRMode() {
         overlayView?.autoOCRMode = true

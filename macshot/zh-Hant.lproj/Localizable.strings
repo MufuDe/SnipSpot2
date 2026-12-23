@@ -985,3 +985,20 @@
 
 // 0.5.6 复制提示
 "Copied" = "已複製";
+
+// 0.5.7 单块右键
+"Copy This Block" = "复制这块译文";
+"Copy This Block Original" = "只复制这块原文";
+"Retranslate This Block" = "重新翻译这块";
+"Translating..." = "正在翻译…";
+"Retranslated" = "已重新翻译";
+
+// 0.6.0 四点校正
+"Four-Point Correction" = "四点校正";
+"Select an area first" = "先框一个区域";
+"Preview %d x %d" = "预览 %d x %d";
+"Correct" = "校正";
+"Corrected" = "已校正";
+"Corrected - existing marks were cleared" = "已校正（原有标注已清空）";
+"The four points have no area - adjust a corner and try again" = "这四个点没有面积，挪一下角点再试";
+"Drag the 4 corners onto the document edges  ·  ⏎ Correct  ·  Esc Cancel" = "把四个角点拖到文档的四个角  ·  ⏎ 校正  ·  Esc 取消";

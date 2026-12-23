@@ -32,6 +32,8 @@ enum ToolbarButtonAction {
     case invertColors
     case loupe
     case translate
+    /// 四点透视校正：选区上落四个角点，把梯形拉直
+    case fourPointCorrect
     case record  // enters recording mode (shows recording toolbar)
     case startRecord  // actually starts recording
     case stopRecord
@@ -651,6 +653,15 @@ class ToolbarLayout {
             ) {
                 buttons.append(button)
             }
+        }
+
+        // 四点校正（SnipSpot 1.x 的老功能）：跟取色器那组挨着，单独一栏
+        if !isRecording && !isEditorMode {
+            buttons.append(ToolbarButton.divider())
+            buttons.append(
+                ToolbarButton(
+                    action: .fourPointCorrect, sfSymbol: "perspective",
+                    tooltip: L("Four-Point Correction")))
         }
 
         // 聚光 / 表情 / 取色器 / 测量：从横排搬过来，单独一组

@@ -1659,6 +1659,11 @@ class OverlayView: NSView {
             return
         }
 
+        if quadMode {
+            quadCursor(at: point)
+            return
+        }
+
         // 译文框里不会再截图：箭头代替十字，免得让人以为还能重新拉框
         if hasTranslateBlocks, state == .selected, pointIsInSelection(point) {
             NSCursor.arrow.set()
@@ -1982,6 +1987,12 @@ class OverlayView: NSView {
             timingMark?("OverlayView.draw end")
         }
         super.draw(dirtyRect)
+
+        // 四点校正模式：整屏自己画（原图 + 压暗 + 四点 + 预览），不再走常规选区渲染
+        if quadMode {
+            drawQuadMode()
+            return
+        }
 
         guard let context = NSGraphicsContext.current else { return }
 
@@ -5939,8 +5950,30 @@ class OverlayView: NSView {
     /// 「改字」面板 + 正在改的那条译注
     private var translateEditSheet: TranslateEditSheet?
     private var translateEditTargets: [Annotation] = []
+    /// 单块右键菜单当前操作的译文块
+    var translateMenuBlock: Annotation?
+
+    // MARK: - 四点校正（SnipSpot 1.x 迁移）
+    var quadMode = false
+    var quadPoints: [NSPoint] = []
+    var quadActive = 0
+    var quadDragIndex: Int?
+    var quadMoveFrom: (mouse: NSPoint, points: [NSPoint])?
+    var quadOutSize = CGSize(width: 100, height: 100)
+    var quadPreview: NSImage?
+    var quadPreviewDirty = true
+    var quadPreviewAt = Date.distantPast
+    var quadSizeManual = false
+    var quadBarRect = NSRect.zero
+    var quadResetRect = NSRect.zero
+    var quadOkRect = NSRect.zero
+    var quadCancelRect = NSRect.zero
+    var quadPreviewRect = NSRect.zero
+    var quadSelectionBackup: NSRect?
+    /// 由状态栏菜单「四点校正」启动的截图：选完区域直接进四点模式
+    var autoQuadMode = false
     /// 每条译注第一次打开改字面板时的机器译文（「复原」用）
-    private var translateMachineText: [ObjectIdentifier: String] = [:]
+    var translateMachineText: [ObjectIdentifier: String] = [:]
     private var isTranslateSheetVisible: Bool { translateEditSheet?.isHidden == false }
 
     /// 翻译完成后把操作条贴在选区下方；显示/隐藏两种状态都走这里。
@@ -5982,6 +6015,33 @@ class OverlayView: NSView {
         // 翻译是异步回来的，窗口可能已经不是 key，键盘（Esc）会漏到别的 app
         if let w = window, !w.isKeyWindow { w.makeKeyAndOrderFront(nil) }
         window?.makeFirstResponder(self)
+    }
+
+    // MARK: - 四点校正用的内部桥（扩展里拿不到 private 成员）
+    func quadPrepareChrome() {
+        if let sheet = translateEditSheet, !sheet.isHidden { closeTranslateEditSheet() }
+        hideTranslateActionBar()
+        // 菜单进入的这一轮 showToolbars 是关的（autoQuadMode 算 pending），
+        // 校正完得把它打开，否则工具条再也不出现
+        showToolbars = true
+        repositionToolbars()
+    }
+
+    func quadApplySelection(_ rect: NSRect) {
+        selectionRect = rect
+        // 校正后尺寸变了，旧的宽高角标会显示老数字，先撤掉
+        dismissResolutionBox()
+    }
+
+    /// 清掉标注/撤销栈，返回原来有没有标注
+    func quadClearAnnotations() -> Bool {
+        let had = !annotations.isEmpty
+        annotations.removeAll()
+        selectedAnnotations = []
+        undoStack.removeAll()
+        redoStack.removeAll()
+        if textEditView != nil { cancelTextEditing() }
+        return had
     }
 
     func hideTranslateActionBar() {
@@ -6055,6 +6115,11 @@ class OverlayView: NSView {
                 return "\(o)\(flatSeparator(for: $0.original))\(t)"
             }.joined(separator: "\n")
         }
+        copyToPasteboard(text)
+    }
+
+    /// 统一出口：写剪贴板并弹「已复制」
+    func copyToPasteboard(_ text: String) {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
@@ -6201,7 +6266,7 @@ class OverlayView: NSView {
         rightStrip.passesThrough = isEditorMode
 
         let visible = showToolbars && state == .selected && !isScrollCapturing
-            && !translateSessionHidesToolbars
+            && !translateSessionHidesToolbars && !quadMode
         let bottomHasButtons = bottomStrip.buttonViews.count > 0 && !bottomToolbarHiddenBySetting
         bottomStrip.isHidden = !visible || !bottomHasButtons
         // 右侧竖排工具条默认收起，由横排的「更多操作」开合；录制模式始终展示。
@@ -6610,6 +6675,12 @@ class OverlayView: NSView {
         let point = convert(event.locationInWindow, from: nil)
         justDismissedTextEditor = false  // reset per click; set below if we commit one
 
+        // 四点校正：所有点击都归它
+        if quadMode {
+            quadMouseDown(at: point)
+            return
+        }
+
         // Anchored selection commit: a left-click while the right-click-
         // anchored tracker is live finalizes the selection and returns to
         // the standard flow. Do this BEFORE any other mouseDown handling so
@@ -6900,6 +6971,10 @@ class OverlayView: NSView {
     override func mouseDragged(with event: NSEvent) {
         if isRecognizingText { return }
         let point = convert(event.locationInWindow, from: nil)
+        if quadMode {
+            quadMouseDragged(to: point)
+            return
+        }
         if let pending = pendingDoubleClickCopy {
             guard hypot(point.x - pending.point.x, point.y - pending.point.y) > 3 else { return }
             convertPendingDoubleClickToDrag(pending)
@@ -7575,6 +7650,10 @@ class OverlayView: NSView {
     override func mouseUp(with event: NSEvent) {
         if isRecognizingText { return }
         lastMouseUpAt = event.timestamp
+        if quadMode {
+            quadMouseUp()
+            return
+        }
         if pendingDoubleClickCopy != nil {
             pendingDoubleClickCopy = nil
             completeDoubleClickCopy()
@@ -7902,7 +7981,7 @@ class OverlayView: NSView {
     /// True while the capture entry point (OCR, Quick Capture, Scroll Capture,
     /// Add Capture) will act on the selection itself, so the toolbars stay hidden.
     private var hasPendingSelectionAction: Bool {
-        autoOCRMode || autoQuickSaveMode || autoScrollCaptureMode || autoConfirmMode
+        autoOCRMode || autoQuickSaveMode || autoScrollCaptureMode || autoConfirmMode || autoQuadMode
     }
 
     /// Run the one-shot action the capture entry point asked for. Every way of
@@ -7922,6 +8001,10 @@ class OverlayView: NSView {
         // Auto-trigger OCR + translate + in-place overlay (snipspot2://ocr-translate).
         // Unlike OCR, this keeps the overlay open so the translated result can be
         // reviewed/edited before saving. Toolbars stay visible (not suppressed above).
+        if autoQuadMode {
+            autoQuadMode = false
+            enterQuadMode()
+        }
         if autoTranslateOverlayMode {
             autoTranslateOverlayMode = false
             let lang = autoTranslateOverlayLang ?? TranslationService.targetLanguage
@@ -8145,6 +8228,12 @@ class OverlayView: NSView {
         // Text Fill/Outline color picking handled by ToolOptionsRowView
 
         // Toolbar right-clicks handled by ToolbarButtonView.onRightClick → handleToolbarButtonRightClick
+
+        // 译文块右键：单块的复制/重翻菜单（别让它掉进色轮分支）
+        if state == .selected, hasTranslateBlocks, let ann = translateBlock(at: point) {
+            showTranslateBlockContextMenu(for: ann, event: event)
+            return
+        }
 
         // Anchored selection toggle: right-click in idle starts no-hold
         // tracking from that point; a second right-click while tracking
@@ -9492,6 +9581,8 @@ class OverlayView: NSView {
             needsDisplay = true
         case .delayCapture:
             break
+        case .fourPointCorrect:
+            enterQuadMode()
         case .translate:
             if translateEnabled {
                 // Toggle off: remove overlays, restore original
@@ -10431,6 +10522,7 @@ class OverlayView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
+        if quadMode, quadKey(event) { return }
         if isTranslateSheetVisible, event.keyCode == 53 {   // Esc 只关改字面板
             closeTranslateEditSheet()
             return
