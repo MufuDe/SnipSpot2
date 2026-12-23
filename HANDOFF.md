@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.8**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.9**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -65,6 +65,7 @@ open -a SnipSpot2
 9. `LSUIElement = YES`：主菜单只在 App 真正处于前台时才显示，截图里永远看不到「文件 / 编辑」，别以为是没生效——用 AX 读 `name of menu items of menu 1 of menu bar item "文件" of menu bar 1` 才看得到。
 10. **`/Applications/macshot.app` 残留实例会抢全局快捷键**：本机 13:59 起一直有个旧副本在跑，按 ⇧⌘S 会弹它的截图 overlay，看起来像「我们的快捷键被自己吞了」。排查任何「快捷键串味」先 `ps -ax | grep macshot` 看有没有第二份。
 11. `xcodebuild test` 跑不了：scheme `macshot` 没配 test action（`Scheme macshot is not currently configured for the test action`）。单测只能靠改完手测，别在这上面耗时间。
+12. **`/tmp/click`、`/tmp/dragto` 现在一跑就 `Trace/BPT trap: 5` 崩**（0.6.9 这轮开始）。改用自己写的 `/tmp/mouse.swift`（CGEvent）：`swift /tmp/mouse.swift click X,Y`、`drag X1,Y1 X2,Y2`（24 步慢拖）、`key 键码 [fn]`。另外替换 `/Applications/SnipSpot2.app` 后，`System Events` 点状态栏菜单项只会关掉菜单不触发动作，按坐标点菜单项又常被菜单的实际弹出位置坑到；实在不通就少用 GUI 自动化、改用算式验证。
 
 ## 六、已经拍板的方向（不要再来回问）
 
@@ -79,7 +80,18 @@ open -a SnipSpot2
 
 1. SnipSpot 1.x 仓库加「已冻结」说明（另一个仓，别在本仓改）。
 2. ~~主菜单可见性~~ **已排除**：实测键盘事件确实到达 App（⌘W 关窗、⌘S 存工程都成），菜单项通过 `System Events` 点也能触发。之前「按键没反应」的真相是 `/Applications/macshot.app` 残留实例抢了全局快捷键，杀掉即好。
-3. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+3. **「拖动选区从左上跳到右下」没能在代码里定位到确切的跳变点**：0.6.9 只加了 3pt 死区（按下瞬间手抖不再位移）。视频逐帧看，13.1s→13.4s 整块选区＋工具条位移 +300,+177，之后停住；`handleToolbarAction(.moveSelection)` 的同步拖拽循环用的是 `offset = 按下点 - selectionRect.origin`，数学上是 1:1 跟随，所以「跳」很可能就是「按工具条上的按钮拖＝按 1:1 随鼠标跑，视觉像瞬移」。下次要复现就用慢速拖 60pt 量位移是否等于 60。
+4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」，因为替换 app 后状态栏菜单自动化不稳（见坑 12）。
+5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.9 已完成
+
+**编辑器按屏幕缩放显示真实大小**：`DetachedEditorWindowController.show` 里引入 `screenScale = NSScreen.preferred.backingScaleFactor`、`naturalMag = 1/scale`，窗口尺寸按 `imgSize/scale + chrome` 算，初始 `magnification = min(naturalMag, fitMag)`（fit 的 usable/doc 仍按像素算），滚动到顶的判断改成 `appliedMag >= naturalMag*0.999` 且 centering 换算到文档坐标。`EditorTopBarView` 新增 `displayScale`，百分比显示 `magnification*displayScale`，50/100/200% 预设的 Tag 改成「显示百分比」、下发时再除 `displayScale`（⌘0 仍是实际大小）。叠加层就地编辑的 topBar 不设 `displayScale`，行为不变。
+实测：800×600 px 的图在 1512×982 屏（2x）打开，顶栏仍显示 `800 × 600`、缩放 `100% ▾`，图像占 400×300 pt（截图量过），窗口宽约 506 pt = 400 + 46 + 60。
+
+**截图预览贴到选区旁**：`showFloatingThumbnail(..., near:)` 新增选区参数，`overlayDidConfirm` 在 `dismissOverlays()` 之前用 `controller.selectionRect + controller.screen.frame.origin` 记下屏幕矩形传进去；`AppDelegate.thumbnailOrigin(near:...)` 规则：选区内右下角（12pt 内缩）→ 选区下方 → 选区上方 → 放不下就回落到原来的角落逻辑。选区小于缩略图＋24 时走下方/上方。
+
+**移动选区加死区**：`OverlayView` 里 `handleToolbarAction(.moveSelection)` 的同步拖拽循环加 `armed` 标志，鼠标位移 < 3pt 不移动选区（也不吃掉 leftMouseUp）。
 
 ## 八、0.6.8 已完成
 
