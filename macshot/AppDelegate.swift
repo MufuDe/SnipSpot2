@@ -335,6 +335,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             setMenuBarIconVisible(false)
         }
         registerHotkey()
+        scheduleUpdateCheck()
         // Load the capture sound ahead of the first capture, off the main thread.
         CaptureSound.shared.warmUp()
 
@@ -1060,7 +1061,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         prefsItem.image = NSImage(systemSymbolName: "gear", accessibilityDescription: nil)
         menu.addItem(prefsItem)
 
-        // SnipSpot2：不跟随上游更新，菜单里不再放「检查更新」
+        // SnipSpot2 不跟 Sparkle，改成直接问 GitHub Releases
+        let updateItem = NSMenuItem(title: L("Check for Updates..."), action: #selector(checkForUpdates), keyEquivalent: "")
+        updateItem.target = self
+        updateItem.image = NSImage(systemSymbolName: "arrow.triangle.2.circlepath", accessibilityDescription: nil)
+        menu.addItem(updateItem)
 
         menu.addItem(NSMenuItem.separator())
 
@@ -2154,6 +2159,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         }
     }
 
+    /// 启动后延迟几秒问一次 GitHub，别跟启动动画抢时间
+    private func scheduleUpdateCheck() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+            UpdateChecker.shared.autoCheckIfDue()
+        }
+    }
+
     private func restoreBackgroundWindows(ifCurrent token: UInt64) {
         guard let windows = backgroundWindowRestoration.take(ifCurrent: token) else { return }
         clearBackgroundRestoreObservers()
@@ -2966,6 +2978,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             }
         }
         settingsController?.showWindow()
+    }
+
+    @objc private func checkForUpdates() {
+        UpdateChecker.shared.check(silent: false)
     }
 
     // MARK: - Quit

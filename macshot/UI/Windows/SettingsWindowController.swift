@@ -3810,6 +3810,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
 
     @objc private func autoUpdateChanged(_ sender: NSButton) {
         UserDefaults.standard.set(sender.state == .on, forKey: "SUEnableAutomaticChecks")
+        if sender.state == .on { UpdateChecker.shared.check(silent: false) }
     }
 
     @objc private func betaUpdateChanged(_ sender: NSButton) {

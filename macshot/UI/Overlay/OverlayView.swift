@@ -11718,6 +11718,13 @@ class OverlayView: NSView {
         nudgeSession = nil
         isKeyboardMoveSelectionActive = false
         isToolbarMoveDragActive = false
+        // 移动截图是「这一张截图」的状态，池化的 overlay 不能带到下一次截图，
+        // 否则新截完图「移动选区」会一开始就是灰的。
+        moveScreenshotMode = false
+        screenshotShifted = false
+        screenshotMoveStartImage = nil
+        screenshotMoveStartRect = .zero
+        screenshotMoveStartPoint = nil
         keyboardMoveSelectionShortcut = ""
         pendingAutoAdjustSelection = false
         selectedAnnotation = nil

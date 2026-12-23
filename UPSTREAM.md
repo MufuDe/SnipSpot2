@@ -19,6 +19,11 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.6.4 追加
+
+- 修 bug：`OverlayView` 是池化复用的，`screenshotShifted` / `moveScreenshotMode` / `screenshotMoveStart*` 上一张截图置 true 后没清，下一张一开始「移动选区」就是灰的。在 `reset()` 里补齐这几个状态的清理。
+- 新增 `macshot/Services/UpdateChecker.swift`：不再走 Sparkle（`SUFeedURL` 已清空、`startingUpdater: false`），直接拉 `api.github.com/repos/MufuDe/SnipSpot2/releases` 比对 tag 版本。「自动检查更新」变成真开关：启动后延迟 6s、24h 节流查一次；「检查测试版更新」控制是否纳入 prerelease。状态栏菜单加「检查更新…」，设置里打开开关时也会立刻查一次。发现新版弹窗给「下载（DMG）/ 发布说明 / 稍后」，已最新则提示当前版本。
+
 ## 0.6.3 追加
 
 - `ToolbarButton`/`ToolbarButtonView` 新增 `isDisabled`：图标 alpha 降到 0.32、不响应悬停与点击；`screenshotShifted || moveScreenshotMode` 时把「移动选区」置灰（底片已经变过，挪框对不上），工具提示改成「移动选区（画面已移动，不可用）」。`ToolbarButton.tooltip` 因此从 `let` 改成 `var`。
