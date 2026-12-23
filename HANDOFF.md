@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.6**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.7**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -62,7 +62,8 @@ open -a SnipSpot2
 6. macOS `zip` 打中文名会乱码，用 `ditto -c -k --sequesterRsrc` 或 `zip -r` 前先确认编码。
 7. SnipSpot2 是辅助型 App（无 Dock 图标），`osascript … activate` 抢不到前台，`keystroke` 会打到豆包那边。**界面自动化一律用 `System Events` 点菜单项**（`click menu item "存储项目" of menu 1 of menu bar item "File" of menu bar 1`），不要靠快捷键。
 8. 截图 overlay 窗口对 `screencapture` 不可见（sharingType），截出来的永远是桌面，别误判成「overlay 没起来」。编辑器窗口、保存面板是普通窗口，能截。
-9. `xcodebuild test` 跑不了：scheme `macshot` 没配 test action（`Scheme macshot is not currently configured for the test action`）。单测只能靠改完手测，别在这上面耗时间。
+9. `LSUIElement = YES`：主菜单只在 App 真正处于前台时才显示，截图里永远看不到「文件 / 编辑」，别以为是没生效——用 AX 读 `name of menu items of menu 1 of menu bar item "文件" of menu bar 1` 才看得到。
+10. `xcodebuild test` 跑不了：scheme `macshot` 没配 test action（`Scheme macshot is not currently configured for the test action`）。单测只能靠改完手测，别在这上面耗时间。
 
 ## 六、已经拍板的方向（不要再来回问）
 
@@ -75,9 +76,9 @@ open -a SnipSpot2
 
 ## 七、下一步待办（按优先级）
 
-0. **主菜单还有英文残留**：`File` / `Edit` / `Close Window` 是硬编码英文（`AppDelegate.setupMainMenu`），没走 `L()`。用户对英文回落很敏感，下一版顺手补上（中文该是「文件 / 编辑 / 关闭窗口」）。
 1. SnipSpot 1.x 仓库加「已冻结」说明（另一个仓，别在本仓改）。
-2. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+2. **主菜单的可见性**：`LSUIElement = YES` + `NSApp.setActivationPolicy(.accessory)`，实际使用中窗口点上去也常常不把 App 变成前台（本机自动化对此无能为力），于是「文件 / 编辑」菜单和 ⌘S、⌘W 这类菜单快捷键都摸不到。要么在开编辑器 / 设置时 `setActivationPolicy(.regular)` + `NSApp.activate`，要么干脆把保存 / 撤销放进窗口工具条。这是「点了没反馈」的同类问题，值得排。
+3. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 
 ## 八、0.6.6 已完成
 
