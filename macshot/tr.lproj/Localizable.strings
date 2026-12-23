@@ -478,7 +478,7 @@
 /* Project Files */
 "Save Project" = "Projeyi Kaydet";
 "Save Project As..." = "Projeyi Farklı Kaydet...";
-"Save as Editable Project (⇧⌘S)" = "Düzenlenebilir Proje Olarak Kaydet (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Düzenlenebilir Proje Olarak Kaydet (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Görseli tüm açıklamalar düzenlenebilir kalacak şekilde kaydeder. Düzenlemeye devam etmek için dosyayı SnipSpot2'ta açın.";
 "Open..." = "Aç...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Düzenleyicide açmak için bir görsel veya SnipSpot2 projesi seçin";

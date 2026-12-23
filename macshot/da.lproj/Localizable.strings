@@ -478,7 +478,7 @@
 "Could not save the screenshot: %@" = "Sk\U00E6rmbilledet kunne ikke gemmes: %@";
 "Save Project" = "Gem projekt";
 "Save Project As..." = "Gem projekt som...";
-"Save as Editable Project (⇧⌘S)" = "Gem som redigerbart projekt (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Gem som redigerbart projekt (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Gemmer billedet, så alle annotationer stadig kan redigeres. Åbn filen i SnipSpot2 for at fortsætte redigeringen.";
 "Open..." = "Åbn...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Vælg et billede eller et SnipSpot2-projekt at åbne i redigering";

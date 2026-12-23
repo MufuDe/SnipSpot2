@@ -486,7 +486,7 @@
 /* Editable projects */
 "Save Project" = "Uložit projekt";
 "Save Project As..." = "Uložit projekt jako...";
-"Save as Editable Project (⇧⌘S)" = "Uložit jako upravitelný projekt (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Uložit jako upravitelný projekt (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Uloží obrázek tak, že všechny anotace zůstanou upravitelné. Otevřete soubor v SnipSpot2 a pokračujte v úpravách.";
 "Choose an image or SnipSpot2 project to open in the editor" = "Vyberte obrázek nebo projekt SnipSpot2 k otevření v editoru";
 "Could not open “%@”" = "Nepodařilo se otevřít „%@“";

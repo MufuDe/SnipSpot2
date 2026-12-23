@@ -472,7 +472,7 @@
 /* Editable Project */
 "Save Project" = "プロジェクトを保存";
 "Save Project As..." = "プロジェクトに名前を付けて保存...";
-"Save as Editable Project (⇧⌘S)" = "編集可能なプロジェクトとして保存 (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "編集可能なプロジェクトとして保存 (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "すべての注釈を編集可能なまま画像を保存します。SnipSpot2 でファイルを開くと編集を続けられます。";
 "Open..." = "開く...";
 "Choose an image or SnipSpot2 project to open in the editor" = "エディタで開く画像または SnipSpot2 プロジェクトを選択";

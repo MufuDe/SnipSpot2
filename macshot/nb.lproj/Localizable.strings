@@ -478,7 +478,7 @@
 "Could not save the screenshot: %@" = "Kunne ikke lagre skjermbildet: %@";
 "Save Project" = "Lagre prosjekt";
 "Save Project As..." = "Lagre prosjekt som...";
-"Save as Editable Project (⇧⌘S)" = "Lagre som redigerbart prosjekt (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Lagre som redigerbart prosjekt (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Lagrer bildet med alle kommentarer fortsatt redigerbare. Åpne filen i SnipSpot2 for å fortsette redigeringen.";
 "Open..." = "Åpne...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Velg et bilde eller et SnipSpot2-prosjekt som skal åpnes i redigering";

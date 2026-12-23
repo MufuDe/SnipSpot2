@@ -486,7 +486,7 @@
 /* Project Files */
 "Save Project" = "திட்டத்தைச் சேமி";
 "Save Project As..." = "திட்டத்தை இவ்வாறு சேமி...";
-"Save as Editable Project (⇧⌘S)" = "திருத்தக்கூடிய திட்டமாகச் சேமி (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "திருத்தக்கூடிய திட்டமாகச் சேமி (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "ஒவ்வொரு குறிப்பும் திருத்தக்கூடியதாக இருக்கும்படி படத்தைச் சேமிக்கும். தொடர்ந்து திருத்த, கோப்பை SnipSpot2-இல் திறக்கவும்.";
 "Open..." = "திற...";
 "Choose an image or SnipSpot2 project to open in the editor" = "திருத்தியில் திறக்க ஒரு படம் அல்லது SnipSpot2 திட்டத்தைத் தேர்ந்தெடுக்கவும்";

@@ -483,7 +483,7 @@
 /* Editable Project */
 "Save Project" = "儲存專案";
 "Save Project As..." = "將專案另存新檔⋯";
-"Save as Editable Project (⇧⌘S)" = "儲存為可編輯專案 (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "儲存為可編輯專案 (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "儲存影像並保留所有標註的可編輯狀態。在 SnipSpot2 中開啟檔案即可繼續編輯。";
 "Open..." = "開啟⋯";
 "Choose an image or SnipSpot2 project to open in the editor" = "選擇要在編輯器中開啟的影像或 SnipSpot2 專案";

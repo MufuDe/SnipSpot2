@@ -707,13 +707,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         fileMenu.addItem(NSMenuItem.separator())
         fileMenu.addItem(withTitle: L("Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         // Sent up the responder chain; only an editor window's delegate answers.
+        // ⌘S / ⇧⌘S 是 macOS 的惯例：编辑器里的「保存」就是存工程。
         let saveProjectItem = NSMenuItem(title: L("Save Project"),
             action: #selector(DetachedEditorWindowController.saveMacshotProject(_:)), keyEquivalent: "s")
-        saveProjectItem.keyEquivalentModifierMask = [.command, .shift]
+        saveProjectItem.keyEquivalentModifierMask = [.command]
         fileMenu.addItem(saveProjectItem)
         let saveProjectAsItem = NSMenuItem(title: L("Save Project As..."),
             action: #selector(DetachedEditorWindowController.saveMacshotProjectAs(_:)), keyEquivalent: "s")
-        saveProjectAsItem.keyEquivalentModifierMask = [.command, .shift, .option]
+        saveProjectAsItem.keyEquivalentModifierMask = [.command, .shift]
         fileMenu.addItem(saveProjectAsItem)
         fileMenuItem.submenu = fileMenu
 

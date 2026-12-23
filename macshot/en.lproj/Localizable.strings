@@ -912,7 +912,7 @@
 "Remove Scale" = "Remove Scale";
 "Save Project" = "Save Project";
 "Save Project As..." = "Save Project As...";
-"Save as Editable Project (⇧⌘S)" = "Save as Editable Project (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Save as Editable Project (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing.";
 "Scale: %@" = "Scale: %@";
 "Select & Move" = "Select & Move";

@@ -478,7 +478,7 @@
 /* Project Files */
 "Save Project" = "Desar el projecte";
 "Save Project As..." = "Desar el projecte com a...";
-"Save as Editable Project (⇧⌘S)" = "Desar com a projecte editable (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Desar com a projecte editable (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "Desa la imatge amb totes les anotacions encara editables. Obriu el fitxer a SnipSpot2 per continuar editant.";
 "Open..." = "Obrir...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Trieu una imatge o un projecte de SnipSpot2 per obrir-lo a l'editor";

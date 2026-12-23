@@ -486,7 +486,7 @@
 /* Project Files */
 "Save Project" = "Projekt mentése";
 "Save Project As..." = "Projekt mentése másként...";
-"Save as Editable Project (⇧⌘S)" = "Mentés szerkeszthető projektként (⇧⌘S)";
+"Save as Editable Project (⌘S)" = "Mentés szerkeszthető projektként (⌘S)";
 "Saves the image with every annotation still editable. Open the file in SnipSpot2 to keep editing." = "A képet úgy menti, hogy minden jegyzet szerkeszthető marad. A szerkesztés folytatásához nyisd meg a fájlt a SnipSpot2ban.";
 "Open..." = "Megnyitás...";
 "Choose an image or SnipSpot2 project to open in the editor" = "Válassz egy képet vagy SnipSpot2-projektet a szerkesztőben való megnyitáshoz";

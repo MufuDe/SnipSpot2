@@ -30,7 +30,7 @@ class EditorTopBarView: NSView {
         let flipVBtn = makeButton("arrow.up.and.down.righttriangle.up.righttriangle.down", tooltip: L("Flip Vertical"), action: #selector(flipVClicked))
         let addCaptureBtn = makeButton("rectangle.badge.plus", tooltip: L("Add Capture"), action: #selector(addCaptureClicked))
         let saveProjectBtn = makeButton("square.and.arrow.down.on.square",
-            tooltip: L("Save as Editable Project (⇧⌘S)"), action: #selector(saveProjectClicked))
+            tooltip: L("Save as Editable Project (⌘S)"), action: #selector(saveProjectClicked))
         toolButtons = [cropBtn, flipHBtn, flipVBtn, addCaptureBtn, saveProjectBtn]
 
         // Zoom dropdown button
