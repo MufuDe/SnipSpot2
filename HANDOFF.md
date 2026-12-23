@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.12**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.13**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -85,6 +85,21 @@ open -a SnipSpot2
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.13 已完成
+
+**画过东西之后禁止「移动选区」**（用户：截图后涂鸦/画笔编辑过，就不该再支持移动选区，只留移动截图）。新增 `OverlayView.moveSelectionUnavailableReason`：画面已移动（`screenshotShifted`/`moveScreenshotMode`）→ 提示「移动选区（画面已移动，不可用）」；`!annotations.isEmpty` → 新文案「移动选区（已添加标注，不可用）」。这个 reason 统一用在四处：
+1. `canStartKeyboardMoveSelection()`（空格 / 工具条快捷键都过它）；
+2. `rebuildToolbarLayout()` 里把 `.moveSelection` 置 `isDisabled` + 换 tooltip（bottom 与 right 两排都覆盖；`annotations.didSet` 本来就会触发重建，所以画完立刻变灰、按 ⌘Z 撤完立刻恢复）；
+3. `handleToolbarAction(.moveSelection)` 弹 toast；
+4. `startKeyboardMoveSelection()` 弹 toast（空格按下去不再「没反应」）。
+另外设置里「开始截图即移动模式」（`startsInSelectionMoveMode`）在选区内按下的分支加了 `annotations.isEmpty`——有标注时不再抢拖拽，让工具正常画。
+
+**顺带修了个「灰按钮点了没反应」的通病**：`ToolbarButtonView` 新增 `onDisabledClick`，`mouseDown` 在 `isDisabled` 时也回调（`configure` 里重置）。移动选区按钮挂上它弹对应原因。原来 `handleToolbarAction(.moveSelection)` 里那句 `showOverlayToast("The image has been moved...")` 其实是死代码——禁用按钮根本走不到 `onClick`。
+
+新增文案：`Move Selection (unavailable after editing)` → zh-Hans「移动选区（已添加标注，不可用）」、zh-Hant「移動選區（已新增標註，不可用）」；其余语言回落英文（zh 用户看不到）。
+
+实测：画一个红框 → 「移动选区」变灰、点它弹中文 toast；按空格同样弹 toast 且选区不动；⌘Z 撤销后按钮立刻恢复紫色可用；画框后点「移动截图」仍可用（toast「移动截图：拖动整块，框和画面一起走」）。
 
 ## 八、0.6.12 已完成
 
