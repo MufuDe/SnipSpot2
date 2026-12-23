@@ -928,3 +928,16 @@
 "Return to stack when editor closes" = "Ibalik sa stack kapag isinara ang editor";
 "  Click on preview:" = "  Pag-click sa preview:";
 "  When opened in Editor:" = "  Kapag binuksan sa Editor:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "Tungkol sa SnipSpot2";
+"File" = "File";
+"Edit" = "I-edit";
+"Close Window" = "Isara ang window";
+"Paste" = "I-paste";
+"Select All" = "Piliin lahat";
+"Move to Applications folder?" = "Ilipat sa Applications folder?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "Tumatakbo ang %@ mula sa disk image. Ilipat ito sa Applications folder para sa awtomatikong update.";
+"Move to Applications" = "Ilipat sa Applications";
+"Not Now" = "Huwag ngayon";
+"Don't Ask Again" = "Huwag nang itanong muli";

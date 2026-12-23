@@ -924,3 +924,16 @@
 "Return to stack when editor closes" = "Tillbaka till stapeln när redigeraren stängs";
 "  Click on preview:" = "  Klick på förhandsvisning:";
 "  When opened in Editor:" = "  När den öppnas i redigeraren:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "Om SnipSpot2";
+"File" = "Arkiv";
+"Edit" = "Redigera";
+"Close Window" = "Stäng fönster";
+"Paste" = "Klistra in";
+"Select All" = "Markera allt";
+"Move to Applications folder?" = "Flytta till mappen Program?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ körs från en skivavbildning. Flytta det till mappen Program för automatiska uppdateringar.";
+"Move to Applications" = "Flytta till Program";
+"Not Now" = "Inte nu";
+"Don't Ask Again" = "Fråga inte igen";

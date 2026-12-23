@@ -930,3 +930,16 @@
 "Return to stack when editor closes" = "Επιστροφή στη στοίβα όταν κλείσει ο επεξεργαστής";
 "  Click on preview:" = "  Κλικ στην προεπισκόπηση:";
 "  When opened in Editor:" = "  Όταν ανοίγει στον επεξεργαστή:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "Σχετικά με το SnipSpot2";
+"File" = "Αρχείο";
+"Edit" = "Επεξεργασία";
+"Close Window" = "Κλείσιμο παραθύρου";
+"Paste" = "Επικόλληση";
+"Select All" = "Επιλογή όλων";
+"Move to Applications folder?" = "Μετακίνηση στον φάκελο Εφαρμογές;";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "Το %@ εκτελείται από εικόνα δίσκου. Μετακινήστε το στον φάκελο Εφαρμογές για αυτόματες ενημερώσεις.";
+"Move to Applications" = "Μετακίνηση στις Εφαρμογές";
+"Not Now" = "Όχι τώρα";
+"Don't Ask Again" = "Να μη γίνει ξανά ερώτηση";

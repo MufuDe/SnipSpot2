@@ -930,3 +930,16 @@
 "Return to stack when editor closes" = "Torna a la pila en tancar l’editor";
 "  Click on preview:" = "  Clic a la previsualització:";
 "  When opened in Editor:" = "  En obrir a l’editor:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "Quant a SnipSpot2";
+"File" = "Fitxer";
+"Edit" = "Edició";
+"Close Window" = "Tanca la finestra";
+"Paste" = "Enganxa";
+"Select All" = "Selecciona-ho tot";
+"Move to Applications folder?" = "Vols moure-ho a la carpeta Aplicacions?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ s’executa des d’una imatge de disc. Mou-lo a la carpeta Aplicacions per rebre actualitzacions automàtiques.";
+"Move to Applications" = "Mou a Aplicacions";
+"Not Now" = "Ara no";
+"Don't Ask Again" = "No ho tornis a preguntar";

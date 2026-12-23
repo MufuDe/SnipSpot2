@@ -924,3 +924,16 @@
 "Return to stack when editor closes" = "Palauta pinoon, kun editori suljetaan";
 "  Click on preview:" = "  Esikatselun napsautus:";
 "  When opened in Editor:" = "  Kun avataan editorissa:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "Tietoja SnipSpot2";
+"File" = "Tiedosto";
+"Edit" = "Muokkaa";
+"Close Window" = "Sulje ikkuna";
+"Paste" = "Sijoita";
+"Select All" = "Valitse kaikki";
+"Move to Applications folder?" = "Siirretäänkö Ohjelmat-kansioon?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ on käynnissä levykuvalta. Siirrä se Ohjelmat-kansioon, niin saat automaattiset päivitykset.";
+"Move to Applications" = "Siirrä Ohjelmiin";
+"Not Now" = "Ei nyt";
+"Don't Ask Again" = "Älä kysy uudelleen";

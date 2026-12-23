@@ -930,3 +930,16 @@
 "Return to stack when editor closes" = "إعادة إلى المكدس عند إغلاق المحرر";
 "  Click on preview:" = "  النقر على المعاينة:";
 "  When opened in Editor:" = "  عند الفتح في المحرر:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "حول SnipSpot2";
+"File" = "ملف";
+"Edit" = "تحرير";
+"Close Window" = "إغلاق النافذة";
+"Paste" = "لصق";
+"Select All" = "تحديد الكل";
+"Move to Applications folder?" = "هل تريد النقل إلى مجلد التطبيقات؟";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ يعمل من صورة قرص. انقله إلى مجلد التطبيقات للحصول على تحديثات تلقائية وأفضل تجربة.";
+"Move to Applications" = "النقل إلى التطبيقات";
+"Not Now" = "ليس الآن";
+"Don't Ask Again" = "عدم السؤال مرة أخرى";

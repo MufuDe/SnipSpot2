@@ -930,3 +930,16 @@
 "Return to stack when editor closes" = "החזר לערימה כשהעורך נסגר";
 "  Click on preview:" = "  לחיצה על התצוגה המקדימה:";
 "  When opened in Editor:" = "  בעת פתיחה בעורך:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "אודות SnipSpot2";
+"File" = "קובץ";
+"Edit" = "עריכה";
+"Close Window" = "סגור חלון";
+"Paste" = "הדבק";
+"Select All" = "בחר הכול";
+"Move to Applications folder?" = "להעביר לתיקיית Applications?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ פועל מתוך קובץ דיסק. העבר אותו לתיקיית Applications כדי לקבל עדכונים אוטומטיים.";
+"Move to Applications" = "העבר ל-Applications";
+"Not Now" = "לא עכשיו";
+"Don't Ask Again" = "אל תשאל שוב";

@@ -930,3 +930,16 @@
 "Return to stack when editor closes" = "Düzenleyici kapanınca yığına geri dön";
 "  Click on preview:" = "  Önizlemeye tıklama:";
 "  When opened in Editor:" = "  Düzenleyicide açıldığında:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "SnipSpot2 Hakkında";
+"File" = "Dosya";
+"Edit" = "Düzen";
+"Close Window" = "Pencereyi Kapat";
+"Paste" = "Yapıştır";
+"Select All" = "Tümünü Seç";
+"Move to Applications folder?" = "Applications klasörüne taşınsın mı?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ bir disk imajından çalışıyor. Otomatik güncellemeler için Applications klasörüne taşıyın.";
+"Move to Applications" = "Applications’a Taşı";
+"Not Now" = "Şimdi Değil";
+"Don't Ask Again" = "Bir daha sorma";

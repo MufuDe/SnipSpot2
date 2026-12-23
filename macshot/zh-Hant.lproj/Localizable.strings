@@ -1002,3 +1002,16 @@
 "Corrected - existing marks were cleared" = "已校正（原有标注已清空）";
 "The four points have no area - adjust a corner and try again" = "这四个点没有面积，挪一下角点再试";
 "Drag the 4 corners onto the document edges  ·  ⏎ Correct  ·  Esc Cancel" = "把四个角点拖到文档的四个角  ·  ⏎ 校正  ·  Esc 取消";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "關於 SnipSpot2";
+"File" = "檔案";
+"Edit" = "編輯";
+"Close Window" = "關閉視窗";
+"Paste" = "貼上";
+"Select All" = "全選";
+"Move to Applications folder?" = "要移到「應用程式」檔案夾嗎？";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ 正在從磁碟映像檔執行。移到「應用程式」檔案夾才能自動更新並正常使用。";
+"Move to Applications" = "移到應用程式";
+"Not Now" = "稍後再說";
+"Don't Ask Again" = "不要再詢問";

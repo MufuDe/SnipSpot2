@@ -928,3 +928,16 @@
 "Return to stack when editor closes" = "Върни в купчината след затваряне на редактора";
 "  Click on preview:" = "  Щракване върху прегледа:";
 "  When opened in Editor:" = "  При отваряне в редактора:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "Относно SnipSpot2";
+"File" = "Файл";
+"Edit" = "Редактиране";
+"Close Window" = "Затваряне на прозореца";
+"Paste" = "Поставяне";
+"Select All" = "Избиране на всичко";
+"Move to Applications folder?" = "Да се премести ли в папка „Програми“?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ се изпълнява от дисково изображение. Преместете го в папка „Програми“, за да получавате автоматични актуализации.";
+"Move to Applications" = "Преместване в „Програми“";
+"Not Now" = "Не сега";
+"Don't Ask Again" = "Да не се пита отново";

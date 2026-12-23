@@ -1037,3 +1037,16 @@
 "Downloading update (mirror)…" = "直连太慢，改走镜像下载…";
 "Downloading update… %d%%" = "正在下载更新… %d%%";
 "The direct connection was too slow" = "直连 GitHub 太慢";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "关于 SnipSpot2";
+"File" = "文件";
+"Edit" = "编辑";
+"Close Window" = "关闭窗口";
+"Paste" = "粘贴";
+"Select All" = "全选";
+"Move to Applications folder?" = "要移动到「应用程序」文件夹吗？";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ 正在从磁盘映像运行。移动到「应用程序」文件夹才能自动更新并正常使用。";
+"Move to Applications" = "移动到应用程序";
+"Not Now" = "以后再说";
+"Don't Ask Again" = "不再询问";

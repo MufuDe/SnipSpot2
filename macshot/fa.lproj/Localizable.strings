@@ -930,3 +930,16 @@
 "Return to stack when editor closes" = "بازگشت به پشته پس از بستن ویرایشگر";
 "  Click on preview:" = "  کلیک روی پیش‌نمایش:";
 "  When opened in Editor:" = "  هنگام باز شدن در ویرایشگر:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "درباره SnipSpot2";
+"File" = "فایل";
+"Edit" = "ویرایش";
+"Close Window" = "بستن پنجره";
+"Paste" = "جای‌گذاری";
+"Select All" = "انتخاب همه";
+"Move to Applications folder?" = "به پوشه Applications منتقل شود؟";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ از یک تصویر دیسک اجرا می‌شود. آن را به پوشه Applications منتقل کنید تا به‌روزرسانی خودکار دریافت کنید.";
+"Move to Applications" = "انتقال به Applications";
+"Not Now" = "اکنون نه";
+"Don't Ask Again" = "دیگر نپرس";

@@ -928,3 +928,16 @@
 "Return to stack when editor closes" = "Vissza a verembe a szerkesztő bezárásakor";
 "  Click on preview:" = "  Kattintás az előnézetre:";
 "  When opened in Editor:" = "  Szerkesztőben megnyitva:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "A SnipSpot2 névjegye";
+"File" = "Fájl";
+"Edit" = "Szerkesztés";
+"Close Window" = "Ablak bezárása";
+"Paste" = "Beillesztés";
+"Select All" = "Összes kijelölése";
+"Move to Applications folder?" = "Áthelyezi az Alkalmazások mappába?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "A(z) %@ lemezképről fut. Helyezze át az Alkalmazások mappába az automatikus frissítésekhez.";
+"Move to Applications" = "Áthelyezés az Alkalmazásokba";
+"Not Now" = "Most nem";
+"Don't Ask Again" = "Ne kérdezze újra";
