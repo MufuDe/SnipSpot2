@@ -10,6 +10,8 @@ final class UpdateChecker {
     private let lastCheckKey = "lastUpdateCheckAt"
     private let dayInterval: TimeInterval = 24 * 60 * 60
     private var isChecking = false
+    fileprivate var isInstalling = false
+    fileprivate var downloader: UpdateDownloader?
 
     var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -132,13 +134,13 @@ final class UpdateChecker {
                           currentVersion, release.version)
         if release.isPrerelease { info += "\n" + L("This is a pre-release build.") }
         alert.informativeText = info
-        alert.addButton(withTitle: release.dmgURL != nil ? L("Download") : L("Open Release Page"))
+        alert.addButton(withTitle: release.dmgURL != nil ? L("Download and Install") : L("Open Release Page"))
         alert.addButton(withTitle: L("Release Notes"))
         alert.addButton(withTitle: L("Later"))
         let response = alert.runModal()
         if response == .alertFirstButtonReturn {
             if let dmg = release.dmgURL, let url = URL(string: dmg) {
-                NSWorkspace.shared.open(url)
+                install(from: url, version: release.version)
             } else if let url = URL(string: release.pageURL) {
                 NSWorkspace.shared.open(url)
             }
@@ -164,4 +166,168 @@ final class UpdateChecker {
         alert.addButton(withTitle: L("OK"))
         alert.runModal()
     }
+}
+
+// MARK: - 下载并安装
+
+extension UpdateChecker {
+
+    /// 下载 DMG → 挂载 → 整个 .app 覆盖到 /Applications → 摘盘 → 重启。
+    /// 0.6.5 起 app 不再沙盒，才有权限写 /Applications。
+    func install(from dmgURL: URL, version: String) {
+        guard !isInstalling else { return }
+        isInstalling = true
+        let panel = UpdateProgressPanel(text: L("Downloading update…"))
+        let dl = UpdateDownloader(url: dmgURL)
+        self.downloader = dl
+        dl.start { fraction, text in
+            DispatchQueue.main.async {
+                panel.setProgress(fraction)
+                panel.update(text)
+            }
+        } completion: { result in
+            DispatchQueue.main.async {
+                self.downloader = nil
+                switch result {
+                case .failure(let error):
+                    panel.close()
+                    self.isInstalling = false
+                    self.installFailed(error.localizedDescription)
+                case .success(let dmg):
+                    panel.update(L("Installing…"))
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        let outcome = Self.replaceApp(fromDMG: dmg)
+                        try? FileManager.default.removeItem(at: dmg)
+                        DispatchQueue.main.async {
+                            self.isInstalling = false
+                            panel.close()
+                            switch outcome {
+                            case .success:
+                                let alert = NSAlert()
+                                alert.messageText = String(format: L("Installed version %@"), version)
+                                alert.informativeText = L("SnipSpot2 will restart now.")
+                                alert.addButton(withTitle: L("Restart Now"))
+                                alert.addButton(withTitle: L("Later"))
+                                if alert.runModal() == .alertFirstButtonReturn {
+                                    AppDelegate.relaunchApp()
+                                }
+                            case .failure(let message):
+                                self.installFailed(message)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func installFailed(_ message: String) {
+        isInstalling = false
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = L("Install failed")
+        alert.informativeText = message + "\n" + L("You can still download the DMG and drag it to Applications manually.")
+        alert.addButton(withTitle: L("OK"))
+        alert.runModal()
+    }
+
+    private enum InstallResult {
+        case success
+        case failure(String)
+    }
+
+    private static func replaceApp(fromDMG dmg: URL) -> InstallResult {
+        let fm = FileManager.default
+        let mountPoint = fm.temporaryDirectory.appendingPathComponent("SnipSpot2-mnt-\(UUID().uuidString)")
+        try? fm.createDirectory(at: mountPoint, withIntermediateDirectories: true)
+
+        func sh(_ path: String, _ args: [String]) -> (Int32, String) {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: path)
+            p.arguments = args
+            let pipe = Pipe()
+            p.standardOutput = pipe
+            p.standardError = pipe
+            do { try p.run() } catch { return (-1, error.localizedDescription) }
+            p.waitUntilExit()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            return (p.terminationStatus, String(data: data, encoding: .utf8) ?? "")
+        }
+
+        let attach = sh("/usr/bin/hdiutil", ["attach", "-nobrowse", "-readonly", "-noverify",
+                                            "-mountpoint", mountPoint.path, dmg.path])
+        guard attach.0 == 0 else {
+            try? fm.removeItem(at: mountPoint)
+            return .failure(attach.1.isEmpty ? L("Couldn't mount the disk image") : attach.1)
+        }
+        defer {
+            _ = sh("/usr/bin/hdiutil", ["detach", mountPoint.path, "-force"])
+            try? fm.removeItem(at: mountPoint)
+        }
+
+        guard let items = try? fm.contentsOfDirectory(at: mountPoint, includingPropertiesForKeys: nil),
+              let newApp = items.first(where: { $0.pathExtension == "app" }) else {
+            return .failure(L("No app found in the disk image"))
+        }
+
+        let dest = URL(fileURLWithPath: "/Applications").appendingPathComponent("SnipSpot2.app")
+        // ditto 覆盖式替换：保留权限位，比 rm + copy 少一个「删了没装成」的空窗
+        let ditto = sh("/usr/bin/ditto", [newApp.path, dest.path])
+        guard ditto.0 == 0 else {
+            return .failure(ditto.1.isEmpty ? L("Couldn't copy the new version to Applications") : ditto.1)
+        }
+        // 下载来的包带 quarantine，不摘掉会被 Gatekeeper 拦成「已损坏」
+        _ = sh("/usr/bin/xattr", ["-cr", dest.path])
+        return .success
+    }
+}
+
+/// 安装时的小浮窗：转圈 + 一行状态，别让用户以为点下去没反应
+private final class UpdateProgressPanel {
+
+    private let window: NSWindow
+    private let label: NSTextField
+    private let bar: NSProgressIndicator
+
+    init(text: String) {
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 96),
+                         styleMask: [.titled], backing: .buffered, defer: false)
+        w.title = L("SnipSpot2 Update")
+        w.isReleasedWhenClosed = false
+        w.level = .floating
+        w.center()
+
+        let spinner = NSProgressIndicator(frame: NSRect(x: 24, y: 44, width: 18, height: 18))
+        spinner.style = .spinning
+        spinner.controlSize = .small
+        spinner.startAnimation(nil)
+        w.contentView?.addSubview(spinner)
+
+        bar = NSProgressIndicator(frame: NSRect(x: 50, y: 20, width: 226, height: 8))
+        bar.style = .bar
+        bar.isIndeterminate = true
+        bar.controlSize = .small
+        bar.startAnimation(nil)
+        w.contentView?.addSubview(bar)
+
+        label = NSTextField(labelWithString: text)
+        label.frame = NSRect(x: 50, y: 42, width: 226, height: 20)
+        label.font = .systemFont(ofSize: 13)
+        w.contentView?.addSubview(label)
+
+        window = w
+        NSApp.activate(ignoringOtherApps: true)
+        w.makeKeyAndOrderFront(nil)
+    }
+
+    func update(_ text: String) { label.stringValue = text }
+
+    func setProgress(_ fraction: Double) {
+        if fraction > 0 {
+            bar.isIndeterminate = false
+            bar.doubleValue = fraction * 100
+        }
+    }
+
+    func close() { window.close() }
 }

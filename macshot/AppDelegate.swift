@@ -257,6 +257,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var appNapAssertion: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        // 0.6.5 起不再沙盒，把沙盒容器里的设置和历史搬回来（只跑一次）
+        SandboxMigration.runIfNeeded()
         // Prevent multiple instances — if already running, activate the existing one and quit
         let bundleID = Bundle.main.bundleIdentifier ?? "com.sw33tlie.macshot.macshot"
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
