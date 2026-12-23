@@ -926,3 +926,16 @@
 "Return to stack when editor closes" = "กลับเข้ากองเมื่อปิดตัวแก้ไข";
 "  Click on preview:" = "  คลิกที่ภาพตัวอย่าง:";
 "  When opened in Editor:" = "  เมื่อเปิดในตัวแก้ไข:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "เกี่ยวกับ SnipSpot2";
+"File" = "ไฟล์";
+"Edit" = "แก้ไข";
+"Close Window" = "ปิดหน้าต่าง";
+"Paste" = "วาง";
+"Select All" = "เลือกทั้งหมด";
+"Move to Applications folder?" = "ย้ายไปยังโฟลเดอร์แอปพลิเคชันหรือไม่?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ กำลังทำงานจากไฟล์อิมเมจดิสก์ ย้ายไปยังโฟลเดอร์แอปพลิเคชันเพื่อรับการอัปเดตอัตโนมัติ";
+"Move to Applications" = "ย้ายไปยังแอปพลิเคชัน";
+"Not Now" = "ไว้ภายหลัง";
+"Don't Ask Again" = "ไม่ต้องถามอีก";

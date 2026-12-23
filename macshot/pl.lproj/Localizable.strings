@@ -926,3 +926,16 @@
 "Return to stack when editor closes" = "Przywróć do stosu po zamknięciu edytora";
 "  Click on preview:" = "  Kliknięcie podglądu:";
 "  When opened in Editor:" = "  Po otwarciu w edytorze:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "O programie SnipSpot2";
+"File" = "Plik";
+"Edit" = "Edycja";
+"Close Window" = "Zamknij okno";
+"Paste" = "Wklej";
+"Select All" = "Zaznacz wszystko";
+"Move to Applications folder?" = "Przenieść do folderu Aplikacje?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ działa z obrazu dysku. Przenieś go do folderu Aplikacje, aby otrzymywać aktualizacje automatyczne.";
+"Move to Applications" = "Przenieś do Aplikacji";
+"Not Now" = "Nie teraz";
+"Don't Ask Again" = "Nie pytaj ponownie";

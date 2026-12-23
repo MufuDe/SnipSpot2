@@ -964,3 +964,16 @@
 "Copy both" = "Copy both";
 
 "Both, one line" = "Both, one line";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "About SnipSpot2";
+"File" = "File";
+"Edit" = "Edit";
+"Close Window" = "Close Window";
+"Paste" = "Paste";
+"Select All" = "Select All";
+"Move to Applications folder?" = "Move to Applications folder?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience.";
+"Move to Applications" = "Move to Applications";
+"Not Now" = "Not Now";
+"Don't Ask Again" = "Don't Ask Again";

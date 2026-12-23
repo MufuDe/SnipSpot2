@@ -926,3 +926,16 @@
 "Return to stack when editor closes" = "エディタを閉じたらスタックに戻す";
 "  Click on preview:" = "  プレビューをクリック:";
 "  When opened in Editor:" = "  エディタで開いたとき:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "SnipSpot2について";
+"File" = "ファイル";
+"Edit" = "編集";
+"Close Window" = "ウインドウを閉じる";
+"Paste" = "ペースト";
+"Select All" = "すべてを選択";
+"Move to Applications folder?" = "「アプリケーション」フォルダに移動しますか？";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@はディスクイメージから実行されています。自動アップデートのため「アプリケーション」フォルダに移動してください。";
+"Move to Applications" = "アプリケーションに移動";
+"Not Now" = "あとで";
+"Don't Ask Again" = "次回から表示しない";

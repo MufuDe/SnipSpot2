@@ -928,3 +928,16 @@
 "Return to stack when editor closes" = "Vrati u hrpu nakon zatvaranja uređivača";
 "  Click on preview:" = "  Klik na pregled:";
 "  When opened in Editor:" = "  Pri otvaranju u uređivaču:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "O aplikaciji SnipSpot2";
+"File" = "Datoteka";
+"Edit" = "Uredi";
+"Close Window" = "Zatvori prozor";
+"Paste" = "Zalijepi";
+"Select All" = "Odaberi sve";
+"Move to Applications folder?" = "Premjestiti u mapu Applications?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ se izvršava s disk slike. Premjestite ga u mapu Applications za automatska ažuriranja.";
+"Move to Applications" = "Premjesti u Applications";
+"Not Now" = "Ne sada";
+"Don't Ask Again" = "Ne pitaj ponovno";

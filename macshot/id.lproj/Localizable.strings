@@ -926,3 +926,16 @@
 "Return to stack when editor closes" = "Kembali ke tumpukan saat editor ditutup";
 "  Click on preview:" = "  Klik pada pratinjau:";
 "  When opened in Editor:" = "  Saat dibuka di Editor:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "Tentang SnipSpot2";
+"File" = "Berkas";
+"Edit" = "Edit";
+"Close Window" = "Tutup Jendela";
+"Paste" = "Tempel";
+"Select All" = "Pilih Semua";
+"Move to Applications folder?" = "Pindahkan ke folder Applications?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ dijalankan dari image disk. Pindahkan ke folder Applications untuk pembaruan otomatis.";
+"Move to Applications" = "Pindahkan ke Applications";
+"Not Now" = "Nanti Saja";
+"Don't Ask Again" = "Jangan tanya lagi";

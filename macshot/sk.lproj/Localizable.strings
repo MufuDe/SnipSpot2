@@ -928,3 +928,16 @@
 "Return to stack when editor closes" = "Vrátiť do zásobníka po zatvorení editora";
 "  Click on preview:" = "  Kliknutie na náhľad:";
 "  When opened in Editor:" = "  Pri otvorení v editore:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "O aplikácii SnipSpot2";
+"File" = "Súbor";
+"Edit" = "Upraviť";
+"Close Window" = "Zavrieť okno";
+"Paste" = "Vložiť";
+"Select All" = "Vybrať všetko";
+"Move to Applications folder?" = "Presunúť do priečinka Aplikácie?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ sa spúšťa z obrazu disku. Presuňte ho do priečinka Aplikácie, aby ste získali automatické aktualizácie.";
+"Move to Applications" = "Presunúť do Aplikácií";
+"Not Now" = "Teraz nie";
+"Don't Ask Again" = "Už sa nepýtať";

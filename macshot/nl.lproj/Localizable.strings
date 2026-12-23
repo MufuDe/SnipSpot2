@@ -928,3 +928,16 @@
 "Return to stack when editor closes" = "Terug in stapel na sluiten editor";
 "  Click on preview:" = "  Klik op voorvertoning:";
 "  When opened in Editor:" = "  Bij openen in editor:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "Over SnipSpot2";
+"File" = "Archief";
+"Edit" = "Wijzig";
+"Close Window" = "Sluit venster";
+"Paste" = "Plak";
+"Select All" = "Alles selecteren";
+"Move to Applications folder?" = "Naar de map Programma’s verplaatsen?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ wordt uitgevoerd vanaf een schijfkopie. Verplaats het naar de map Programma’s voor automatische updates.";
+"Move to Applications" = "Verplaats naar Programma’s";
+"Not Now" = "Niet nu";
+"Don't Ask Again" = "Niet meer vragen";

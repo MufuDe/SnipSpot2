@@ -926,3 +926,16 @@
 "Return to stack when editor closes" = "Trở lại ngăn xếp khi đóng trình chỉnh sửa";
 "  Click on preview:" = "  Nhấp vào bản xem trước:";
 "  When opened in Editor:" = "  Khi mở trong trình chỉnh sửa:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "Giới thiệu về SnipSpot2";
+"File" = "Tệp";
+"Edit" = "Sửa";
+"Close Window" = "Đóng cửa sổ";
+"Paste" = "Dán";
+"Select All" = "Chọn tất cả";
+"Move to Applications folder?" = "Chuyển vào thư mục Applications?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ đang chạy từ ảnh đĩa. Hãy chuyển vào thư mục Applications để nhận cập nhật tự động.";
+"Move to Applications" = "Chuyển vào Applications";
+"Not Now" = "Để sau";
+"Don't Ask Again" = "Không hỏi lại";

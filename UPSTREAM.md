@@ -19,6 +19,12 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.6.7 追加
+
+- 主菜单原来是硬编码英文（`File` / `Edit` / `Close Window` / `Cut` / `Copy` / `Paste` / `Delete` / `Select All` / `About SnipSpot2` / `Quit macshot`），中文环境下回落到英文。全部改成 `L(...)`，`Quit macshot` 顺带改成 `Quit SnipSpot2`（品牌词之前的漏改）。
+- 「移动到应用程序」弹窗（从 DMG 里直接双击运行时出现）四条文案同样接入 `L()`，带 `%@` 的说明文字改走 `String(format:)`，保留占位符。
+- 11 个新词条补齐 38 套语言（`en` 为基准，其余人工翻译），`plutil -lint` 全部通过。
+
 ## 0.6.6 追加
 
 - 工程文件扩展名 `.macshot` → **`.snipspot2`**：`MacshotProjectFile.fileExtension = "snipspot2"`，旧后缀放进 `legacyFileExtension`；`isProjectURL(_:)` 两个后缀都认，`AppDelegate.handleOpenURLs` 从「后缀相等」改成走 `isProjectURL`，所以双击 / 拖 Dock / 命令行打开旧项目照样进编辑器。`Info.plist` 的 `UTTypeTagSpecification` 同时登记 `snipspot2` 与 `macshot`（同一个 UTI，逐张旧文件仍由本 App 打开）。**文件里的 `formatIdentifier` 不动**，只是文件名变了；从旧文件打开后直接 ⌘S 还是写回原 `.macshot`，不强行改名。

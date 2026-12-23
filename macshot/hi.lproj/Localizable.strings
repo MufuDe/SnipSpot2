@@ -930,3 +930,16 @@
 "Return to stack when editor closes" = "एडिटर बंद होने पर स्टैक में लौटाएँ";
 "  Click on preview:" = "  पूर्वावलोकन पर क्लिक:";
 "  When opened in Editor:" = "  एडिटर में खोलने पर:";
+
+/* Main menu + move-to-Applications alert (0.6.7) */
+"About SnipSpot2" = "SnipSpot2 के बारे में";
+"File" = "फ़ाइल";
+"Edit" = "संपादन";
+"Close Window" = "विंडो बंद करें";
+"Paste" = "पेस्ट करें";
+"Select All" = "सभी चुनें";
+"Move to Applications folder?" = "Applications फ़ोल्डर में ले जाएँ?";
+"%@ is running from a disk image. Move it to your Applications folder for auto-updates and the best experience." = "%@ डिस्क इमेज से चल रहा है। स्वचालित अपडेट के लिए इसे Applications फ़ोल्डर में ले जाएँ।";
+"Move to Applications" = "Applications में ले जाएँ";
+"Not Now" = "अभी नहीं";
+"Don't Ask Again" = "दोबारा न पूछें";
