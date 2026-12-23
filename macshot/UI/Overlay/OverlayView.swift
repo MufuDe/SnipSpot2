@@ -7629,7 +7629,8 @@ class OverlayView: NSView {
                 let previousRect = selectionRect
                 var moved = selectionRect
                 moved.origin = NSPoint(x: point.x - dragOffset.x, y: point.y - dragOffset.y)
-                selectionRect = boundarySnappedMovedRect(moved, modifiers: event.modifierFlags)
+                selectionRect = clampedSelectionToBounds(
+                    boundarySnappedMovedRect(moved, modifiers: event.modifierFlags))
                 if selectionIsWindowSnap && selectionRect != previousRect {
                     selectionIsWindowSnap = false
                     snappedWindowID = nil
@@ -7646,7 +7647,8 @@ class OverlayView: NSView {
                     var moved = selectionRect
                     moved.origin.x += dx
                     moved.origin.y += dy
-                    selectionRect = boundarySnappedMovedRect(moved, modifiers: event.modifierFlags)
+                    selectionRect = clampedSelectionToBounds(
+                        boundarySnappedMovedRect(moved, modifiers: event.modifierFlags))
                     spaceRepositionLast = point
                 } else {
                     resizeSelection(to: point, modifiers: event.modifierFlags)
@@ -8571,8 +8573,19 @@ class OverlayView: NSView {
     /// Y); the nearer snap wins per axis. Returns the translated rect and updates
     /// the snap-guide feedback. Returns the rect unchanged when snapping is off /
     /// Option is held / no index is built.
-    func boundarySnappedMovedRect(_ rect: NSRect, modifiers: NSEvent.ModifierFlags) -> NSRect {
-        guard boundarySnapEnabled, !modifiers.contains(.option), let index = boundarySnapIndex else {
+    /// 把整块移动后的选区夹在本屏视野内。
+    /// 以前拖动不受屏幕边界约束：手一快就把选区甩到屏幕外，松手后选区看不见，
+    /// 再往回拖时它从屏幕外的角落「跳」回来，看着就像选区突然从左上瞬移到右下。
+    func clampedSelectionToBounds(_ rect: NSRect) -> NSRect {
+        let bounds = self.bounds
+        guard bounds.width > 0, bounds.height > 0 else { return rect }
+        var r = rect
+        r.origin.x = min(max(r.origin.x, bounds.minX), max(bounds.minX, bounds.maxX - r.width))
+        r.origin.y = min(max(r.origin.y, bounds.minY), max(bounds.minY, bounds.maxY - r.height))
+        return r
+    }
+
+    func boundarySnappedMovedRect(_ rect: NSRect, modifiers: NSEvent.ModifierFlags) -> NSRect {        guard boundarySnapEnabled, !modifiers.contains(.option), let index = boundarySnapIndex else {
             if boundarySnapGuideX != nil || boundarySnapGuideY != nil {
                 boundarySnapGuideX = nil
                 boundarySnapGuideY = nil
@@ -8943,7 +8956,7 @@ class OverlayView: NSView {
         moved.origin = NSPoint(
             x: point.x - keyboardMoveSelectionOffset.x,
             y: point.y - keyboardMoveSelectionOffset.y)
-        selectionRect = boundarySnappedMovedRect(moved, modifiers: modifiers)
+        selectionRect = clampedSelectionToBounds(boundarySnappedMovedRect(moved, modifiers: modifiers))
         if webcamSetupPreview != nil { repositionWebcamSetupPreview() }
         updateResolutionBox()
         repositionToolbars()
@@ -9549,7 +9562,8 @@ class OverlayView: NSView {
                 var moved = selectionRect
                 moved.origin = NSPoint(x: point.x - offset.x, y: point.y - offset.y)
                 // Snap the moved selection to nearby image edges (Option bypasses).
-                selectionRect = boundarySnappedMovedRect(moved, modifiers: event.modifierFlags)
+                selectionRect = clampedSelectionToBounds(
+                    boundarySnappedMovedRect(moved, modifiers: event.modifierFlags))
                 if hasWebcam { repositionWebcamSetupPreview() }
                 updateResolutionBox()  // track the box live during the move drag
                 repositionToolbars()
