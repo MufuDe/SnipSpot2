@@ -19,6 +19,13 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.6.3 追加
+
+- `ToolbarButton`/`ToolbarButtonView` 新增 `isDisabled`：图标 alpha 降到 0.32、不响应悬停与点击；`screenshotShifted || moveScreenshotMode` 时把「移动选区」置灰（底片已经变过，挪框对不上），工具提示改成「移动选区（画面已移动，不可用）」。`ToolbarButton.tooltip` 因此从 `let` 改成 `var`。
+- 图标缓存 key 补上 alpha —— 原来只算 RGB，禁用态的降透明图标会命中不透明缓存，看起来完全没变灰。
+- 「移动截图」换成自绘图标 `_custom.moveblock`（虚线取景框 + 实心箭头），SF Symbol 里没有合适的，`photo` 容易被读成「打开图片」。
+- 四点校正加角点放大镜 `drawQuadLoupe()`：4 倍、半径 52pt、沿「角点→四边形中心」反方向摆放、带十字准星（中心留空）和紫方框定位，只在拖角点时出现。
+
 ## 0.6.2 追加
 
 - 「移动截图」语义改成**整块搬**：框和框里的画面一起挪，框外背景完全不动。实现是 `stampFrame(base:dx:dy:)` —— 底图原样铺满，只把「原框那块内容」按同样位移贴回新框位置，所以不会出现背景跟着飘、也不会累积重采样。

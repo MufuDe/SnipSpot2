@@ -5864,6 +5864,14 @@ class OverlayView: NSView {
                 }
             }
         }
+        if screenshotShifted || moveScreenshotMode {
+            for i in bottomButtons.indices {
+                if case .moveSelection = bottomButtons[i].action {
+                    bottomButtons[i].isDisabled = true
+                    bottomButtons[i].tooltip = L("Move Selection (unavailable after moving the image)")
+                }
+            }
+        }
         if moveScreenshotMode {
             for i in bottomButtons.indices {
                 if case .moveScreenshot = bottomButtons[i].action {
@@ -5991,6 +5999,8 @@ class OverlayView: NSView {
     // MARK: - 移动截图（选区不动，只挪画面内容）
     var moveScreenshotMode = false
     var screenshotMoveStartRect = NSRect.zero
+    /// 画面已经被整块挪过 —— 底片不再是原始截屏，「移动选区」会对不上，禁掉
+    var screenshotShifted = false
     var screenshotMoveStartImage: NSImage?
     var screenshotMoveStartPoint: NSPoint?
     var screenshotMoveTick = Date.distantPast
@@ -9486,6 +9496,10 @@ class OverlayView: NSView {
         case .adjustSelection:
             autoAdjustSelection()
         case .moveSelection:
+            if screenshotShifted || moveScreenshotMode {
+                showOverlayToast(L("The image has been moved - \"Move Selection\" is disabled"))
+                break
+            }
             guard let win = window else { break }
             isToolbarMoveDragActive = true
             var moveButton = moveButtonView()
