@@ -62,12 +62,16 @@ enum UndoEntry {
     /// Several annotations changed together (a multi-selection dragged or
     /// nudged): one undo step restores all of their snapshots.
     case annotationsChange(annotationSnapshots: [(Annotation, Annotation)])
+    /// 「移动截图」一次拖完：底图、选区、标注全在同一份快照里，
+    /// 撤销就整块退回原处（否则画面搬走了却撤不回来）。
+    case screenshotMove(previousImage: NSImage, previousSelectionRect: NSRect,
+                        annotationSnapshots: [(Annotation, Annotation)], wasShifted: Bool)
 
     var annotation: Annotation {
         switch self {
         case .added(let a), .deleted(let a, _): return a
         case .propertyChange(let a, _): return a
-        case .imageTransform, .measureCalibration, .annotationsChange:
+        case .imageTransform, .measureCalibration, .annotationsChange, .screenshotMove:
             return Annotation(
                 tool: .measure, startPoint: .zero, endPoint: .zero, color: .clear, strokeWidth: 0)  // dummy
         }
@@ -6042,6 +6046,10 @@ class OverlayView: NSView {
     /// 移动截图时已经作用到标注上的位移（增量平移的基准）
     var screenshotMoveAppliedDx: CGFloat = 0
     var screenshotMoveAppliedDy: CGFloat = 0
+    /// 本次拖动开始时的标注快照（撤销用）
+    var screenshotMoveStartAnnotations: [(Annotation, Annotation)] = []
+    /// 本次拖动开始时是否已经「搬过画面」（撤销要还原这个标记，它决定工具条状态）
+    var screenshotMoveWasShifted = false
     var screenshotMoveTick = Date.distantPast
     /// 每条译注第一次打开改字面板时的机器译文（「复原」用）
     var translateMachineText: [ObjectIdentifier: String] = [:]
@@ -11259,6 +11267,23 @@ class OverlayView: NSView {
             rebindEffectSourcesToCanvas()
             cachedCompositedImage = nil
             resetZoom()
+        case .screenshotMove(let previousImage, let previousRect, let snapshots, let wasShifted):
+            // 撤销「移动截图」：底图、选区、标注一起退回原处
+            let currentImage = screenshotImage?.copy() as? NSImage ?? previousImage
+            let currentSnaps = restoreAnnotationSnapshots(snapshots)
+            redoStack.append(.screenshotMove(previousImage: currentImage,
+                                             previousSelectionRect: selectionRect,
+                                             annotationSnapshots: currentSnaps,
+                                             wasShifted: screenshotShifted))
+            screenshotImage = previousImage
+            selectionRect = previousRect
+            screenshotShifted = wasShifted
+            cachedCompositedImage = nil
+            cachedEffectsScreenshot = nil
+            rebuildToolbarLayout()
+            repositionToolbars()
+            updateResolutionBox()
+            needsDisplay = true
         case .measureCalibration(let previous, let snapshots):
             let current = measureCalibration
             measureCalibration = previous
@@ -11357,6 +11382,22 @@ class OverlayView: NSView {
         case .annotationsChange(let snapshots):
             undoStack.append(.annotationsChange(annotationSnapshots: restoreAnnotationSnapshots(snapshots)))
             cachedCompositedImage = nil
+        case .screenshotMove(let nextImage, let nextRect, let snapshots, let wasShifted):
+            // 重做「移动截图」
+            let currentImage = screenshotImage?.copy() as? NSImage ?? nextImage
+            let currentSnaps = restoreAnnotationSnapshots(snapshots)
+            undoStack.append(.screenshotMove(previousImage: currentImage,
+                                             previousSelectionRect: selectionRect,
+                                             annotationSnapshots: currentSnaps,
+                                             wasShifted: screenshotShifted))
+            screenshotImage = nextImage
+            selectionRect = nextRect
+            screenshotShifted = wasShifted
+            cachedCompositedImage = nil
+            cachedEffectsScreenshot = nil
+            rebuildToolbarLayout()
+            repositionToolbars()
+            updateResolutionBox()
         }
         needsDisplay = true
     }
