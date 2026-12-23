@@ -1015,3 +1015,4 @@
 "Move to Applications" = "移到應用程式";
 "Not Now" = "稍後再說";
 "Don't Ask Again" = "不要再詢問";
+"Move Selection (unavailable after editing)" = "移動選區（已新增標註，不可用）";

@@ -5882,11 +5882,17 @@ class OverlayView: NSView {
                 }
             }
         }
-        if screenshotShifted || moveScreenshotMode {
+        if let reason = moveSelectionUnavailableReason {
             for i in bottomButtons.indices {
                 if case .moveSelection = bottomButtons[i].action {
                     bottomButtons[i].isDisabled = true
-                    bottomButtons[i].tooltip = L("Move Selection (unavailable after moving the image)")
+                    bottomButtons[i].tooltip = reason
+                }
+            }
+            for i in rightButtons.indices {
+                if case .moveSelection = rightButtons[i].action {
+                    rightButtons[i].isDisabled = true
+                    rightButtons[i].tooltip = reason
                 }
             }
         }
@@ -5948,10 +5954,17 @@ class OverlayView: NSView {
                 self?.handleToolbarButtonHover(action, hovered: hovered, strip: self?.rightStripView)
             }
         }
-        // Move button needs onMouseDown for press-and-drag (synchronous tracking loop)
-        for bv in rightStripView?.buttonViews ?? [] {
-            if case .moveSelection = bv.action, bv.onMouseDown == nil {
-                bv.onMouseDown = { [weak self] _ in self?.handleToolbarAction(.moveSelection) }
+        // 移动选区按钮：点一下进/出模式；灰掉时也要回一句为什么
+        for strip in [bottomStripView, rightStripView] {
+            for bv in strip?.buttonViews ?? [] {
+                guard case .moveSelection = bv.action else { continue }
+                if bv.onMouseDown == nil {
+                    bv.onMouseDown = { [weak self] _ in self?.handleToolbarAction(.moveSelection) }
+                }
+                bv.onDisabledClick = { [weak self] in
+                    guard let self, let reason = self.moveSelectionUnavailableReason else { return }
+                    self.showOverlayToast(reason)
+                }
             }
         }
 
@@ -6987,7 +7000,7 @@ class OverlayView: NSView {
             // capture moves its bounds instead of creating an annotation, and
             // no tool (e.g. a remembered color sampler) acts on any click.
             if startsInSelectionMoveMode {
-                if pointIsInSelection(point) {
+                if pointIsInSelection(point), annotations.isEmpty {
                     isDraggingSelection = true
                     dragOffset = NSPoint(x: point.x - selectionRect.minX, y: point.y - selectionRect.minY)
                     NSCursor.closedHand.set()
@@ -8978,6 +8991,7 @@ class OverlayView: NSView {
     func canStartKeyboardMoveSelection() -> Bool {
         state == .selected
             && !isEditorMode
+            && moveSelectionUnavailableReason == nil
             && textEditView == nil
             && !isScrollCapturing
             && !isAnchoredSelecting
@@ -8992,10 +9006,27 @@ class OverlayView: NSView {
             && !PopoverHelper.isVisible
     }
 
+    /// 「移动选区」现在不可用的原因（nil = 可用）。
+    /// 画过东西之后再让选区滑走就没意义了——标注会留在原地，只剩「移动截图」才对。
+    var moveSelectionUnavailableReason: String? {
+        if screenshotShifted || moveScreenshotMode {
+            return L("Move Selection (unavailable after moving the image)")
+        }
+        if !annotations.isEmpty {
+            return L("Move Selection (unavailable after editing)")
+        }
+        return nil
+    }
+
     @discardableResult
     func startKeyboardMoveSelection() -> Bool {
+        // 画过东西就不能再移动选区了，给一句明确提示而不是默默无反应。
+        if let reason = moveSelectionUnavailableReason {
+            showOverlayToast(reason)
+            return false
+        }
         // 空格触发的移动：松开空格就结束（老行为）
-        beginMoveSelectionMode(sticky: false)
+        return beginMoveSelectionMode(sticky: false)
     }
 
     /// 进入「移动选区」模式。
@@ -9658,8 +9689,8 @@ class OverlayView: NSView {
         case .adjustSelection:
             autoAdjustSelection()
         case .moveSelection:
-            if screenshotShifted || moveScreenshotMode {
-                showOverlayToast(L("The image has been moved - \"Move Selection\" is disabled"))
+            if let reason = moveSelectionUnavailableReason {
+                showOverlayToast(reason)
                 break
             }
             // 移动选区是开关式模式：点一下进入，鼠标在选区内随便移就能拖动；
