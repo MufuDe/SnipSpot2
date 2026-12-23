@@ -5860,7 +5860,8 @@ class OverlayView: NSView {
 
         let movableAnnotations = annotations.contains { $0.isMovable }
         bottomButtons = ToolbarLayout.bottomButtons(
-            selectedTool: startsInSelectionMoveMode ? nil : currentTool, selectedColor: currentColor,
+            selectedTool: (startsInSelectionMoveMode || isKeyboardMoveSelectionActive) ? nil : currentTool,
+            selectedColor: currentColor,
             beautifyEnabled: beautifyEnabled, beautifyStyleIndex: beautifyStyleIndex,
             hasAnnotations: movableAnnotations, isRecording: isRecording,
             effectsActive: effectsActive, isEditorMode: isEditorMode
@@ -5874,7 +5875,7 @@ class OverlayView: NSView {
                 }
             }
         }
-        if startsInSelectionMoveMode {
+        if startsInSelectionMoveMode || isKeyboardMoveSelectionActive {
             for i in bottomButtons.indices {
                 if case .moveSelection = bottomButtons[i].action {
                     bottomButtons[i].isSelected = true
@@ -5901,7 +5902,7 @@ class OverlayView: NSView {
             hasAnnotations: movableAnnotations, translateEnabled: translateEnabled,
             isRecording: isRecording,
             isEditorMode: isEditorMode)
-        if startsInSelectionMoveMode {
+        if startsInSelectionMoveMode || isKeyboardMoveSelectionActive {
             for i in rightButtons.indices {
                 if case .moveSelection = rightButtons[i].action {
                     rightButtons[i].isSelected = true
@@ -8935,6 +8936,21 @@ class OverlayView: NSView {
         needsDisplay = true
     }
 
+    /// 移动模式的按钮选中态：亮成主题色，让用户一眼看出「现在是移动模式」。
+    private func setMoveButtonActive(_ active: Bool) {
+        // 重建一次布局：进/出模式时工具按钮的选中态要跟着变
+        // （移动模式里不该同时亮着某个绘图工具）。
+        rebuildToolbarLayout()
+        for strip in [bottomStripView, rightStripView] {
+            for bv in strip?.buttonViews ?? [] {
+                guard case .moveSelection = bv.action else { continue }
+                bv.isPressed = false
+                bv.isOn = active
+                bv.needsDisplay = true
+            }
+        }
+    }
+
     private func moveSelectionButtonView() -> ToolbarButtonView? {
         rightStripView?.buttonViews.first {
             if case .moveSelection = $0.action { return true }
@@ -9012,9 +9028,7 @@ class OverlayView: NSView {
         // 每帧按位移增量移动，四个方向都能一路推到边。
         keyboardMoveSelectionLastPoint = convert(win.mouseLocationOutsideOfEventStream, from: nil)
 
-        moveButton?.isPressed = true
-        moveButton?.needsDisplay = true
-        moveButton?.displayIfNeeded()
+        setMoveButtonActive(true)
         showMoveDragTooltip(anchor: moveButton)
         if sticky { updateMoveCursor() }
         needsDisplay = true
@@ -9099,10 +9113,7 @@ class OverlayView: NSView {
         keyboardMoveSelectionShortcut = ""
         boundarySnapGuideX = nil
         boundarySnapGuideY = nil
-        let moveButton = moveSelectionButtonView()
-        moveButton?.isPressed = false
-        moveButton?.needsDisplay = true
-        moveButton?.displayIfNeeded()
+        setMoveButtonActive(false)
         clearToolbarHoverState(suppressUntilMouseMoved: true)
         updateCursorForPoint(convert(window?.mouseLocationOutsideOfEventStream ?? .zero, from: nil))
         DispatchQueue.main.async { [weak self] in
