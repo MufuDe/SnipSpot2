@@ -191,7 +191,7 @@ class OverlayView: NSView {
     var zoomAnchorView: NSPoint = .zero
 
     // Selection
-    private(set) var selectionRect: NSRect = .zero
+    var selectionRect: NSRect = .zero
     /// Selection rect from another overlay (in this view's local coords), drawn during cross-screen drag.
     var remoteSelectionRect: NSRect = .zero
     /// The full (unclipped) remote selection in this view's local coords — used for resize anchor calculation.
@@ -5990,6 +5990,7 @@ class OverlayView: NSView {
 
     // MARK: - 移动截图（选区不动，只挪画面内容）
     var moveScreenshotMode = false
+    var screenshotMoveStartRect = NSRect.zero
     var screenshotMoveStartImage: NSImage?
     var screenshotMoveStartPoint: NSPoint?
     var screenshotMoveTick = Date.distantPast
