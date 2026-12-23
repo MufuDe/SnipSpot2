@@ -1,0 +1,77 @@
+# 交接单（给新会话的 AI 看）
+
+> 换新会话时，先说一句「读 snipspot2 仓库的 HANDOFF.md，继续干活」即可接上。
+> 这份文件只写「接手必须知道的东西」，功能细节看 README.md，改了什么看 UPSTREAM.md。
+
+## 一、这是个什么项目
+
+SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0）的 fork，macOS 截图 / 录屏工具，Swift + AppKit。
+
+- 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
+- 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
+- 当前线：0.6.x；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+
+## 二、用户的协作方式（很重要）
+
+- 每次只做一小版，走完整流程：改代码 → 构建 → 装本机实测 → commit → tag → `gh release create` 发 DMG → 交付 → 末尾给下一项建议。
+- 用户基本只回「开工」「按这个开工」。不要反复问细节，能自己决定就决定并说明理由。
+- **所有新加的可见文案必须是中文**，翻译进 `macshot/zh-Hans.lproj/Localizable.strings`。漏了会回落英文，用户会当 bug 报回来（已经发生过两次）。
+- 用户要的是实测证据（截图、版本号），不接受「应该可以」。汇报时也讲清楚哪里踩了坑。
+- 用户讨厌遮罩、讨厌工具条挡住内容、讨厌点了没反馈的按钮。
+
+## 三、构建与发版
+
+```bash
+# 改版本号（pbxproj 里共 6 处）
+sed -i '' 's/MARKETING_VERSION = 0.6.5;/MARKETING_VERSION = 0.6.6;/g' macshot.xcodeproj/project.pbxproj
+
+./tools/build.sh          # 约 2–4 分钟，产物落在仓库上一级：../SnipSpot2-X.Y.Z-universal.dmg
+osascript -e 'quit app "SnipSpot2"'
+rm -rf /Applications/SnipSpot2.app && cp -R build/Build/Products/Release/SnipSpot2.app /Applications/
+open -a SnipSpot2
+```
+
+- 签名身份只有 `IceLite Local Signing`（`B582A0BD05D39F01CB65467E28A7798EE9C9CE20`），`tools/build.sh` 里已写死，别改。
+- 新增 `.swift` 直接丢进 `macshot/` 任一子目录就参与编译（Xcode file system synchronized group），**不用动 pbxproj**。
+- 发 Release：`gh release create vX.Y.Z <dmg 绝对路径> --target main --title "SnipSpot2 X.Y.Z" --notes-file /tmp/relXXX.md`，必须在仓库目录里跑，notes 必须写文件。
+- git push 经常 443 超时，要循环重试 3–5 次。
+
+## 四、平时怎么测（本机 GUI 自动化）
+
+小工具都在 `/tmp`（重启会丢，丢了用 swiftc 重编）：
+
+| 工具 | 用途 |
+| --- | --- |
+| `/tmp/click x y` | 点一下 |
+| `/tmp/dragto x1 y1 x2 y2` | 慢速拖拽出选区 |
+| `/tmp/key <键码> [cmd]` | 8=C，36=Return，53=Esc |
+| `/tmp/hold x1 y1 x2 y2` | 按下拖到位不松手（抓「拖拽中」的界面） |
+
+- 屏幕 1512×982 pt；`screencapture -x` 出来的 png 是 3024×1964，**point = png / 2**。
+- 状态栏菜单用 AppleScript 点：`click menu bar item 1 of menu bar 2`，然后按名字点菜单项。
+- 沙盒早已去掉（0.6.5 起），app 可以直接写 `/tmp`、`/Applications`。
+- 测试前 `pkill -f SnipSpot2`，并关掉设置窗口（会挡住测试区域）。
+
+## 五、已经踩过的坑（别再踩）
+
+1. `OverlayView` 是池化复用的，任何「本张截图的状态」都必须在 `reset()` 里清，否则上一张的状态带到下一张（0.6.4 那个「移动选区一开就灰」就是这原因）。
+2. 图标缓存 key 要包含 alpha，否则禁用态命中有色缓存，看起来完全没变灰。
+3. `open -a "snipspot2://capture"` 无效，要 `open "snipspot2://capture"`。
+4. 全局 `tccutil reset ScreenCapture` 会把权限彻底搞丢，必须带 bundle id。
+5. 直连 GitHub Releases 在国内只有几百 B/s（实测 379 B/s），下载必须走镜像（`gh-proxy.com` 实测 3.3 MB/s）。
+6. macOS `zip` 打中文名会乱码，用 `ditto -c -k --sequesterRsrc` 或 `zip -r` 前先确认编码。
+
+## 六、已经拍板的方向（不要再来回问）
+
+| 议题 | 结论 |
+| --- | --- |
+| App Sandbox | **去掉**（0.6.5 已做），为了能自更新；沙盒数据由 `SandboxMigration.swift` 一次性搬回 |
+| 更新机制 | 不走 Sparkle，直接查 GitHub Releases；应用内下载 + 自动替换 + 重启，直连慢自动切镜像 |
+| 磁盘扩展名 | `.macshot` → **`.snipspot2`**，读取端同时认旧扩展名（待做，见下） |
+| 主仓 SnipSpot 1.x | **冻结**，SnipSpot2 是唯一主线；1.x 仓库只留一句「已冻结」说明 |
+
+## 七、下一步待办（按优先级）
+
+1. **扩展名迁移**：`Info.plist` 的 `CFBundleDocumentTypes` / `UTExportedTypeDeclarations`、保存与打开的过滤条件改成 `.snipspot2`；读取端兼容 `.macshot`（双击旧工程要能打开、能重新编辑标注）。历史记录里存的路径不受影响。
+2. SnipSpot 1.x 仓库加「已冻结」说明（另一个仓，别在本仓改）。
+3. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
