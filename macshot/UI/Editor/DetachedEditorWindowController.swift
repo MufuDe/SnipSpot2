@@ -107,13 +107,22 @@ class DetachedEditorWindowController: NSObject, NSWindowDelegate {
         let minH: CGFloat = 260
         let maxW = screenFrame.width * 0.9
         let maxH = screenFrame.height * 0.9
+        // Retina：文档视图的坐标是「图像像素」，但用户眼睛看到的是「屏幕点」。
+        // 2x 屏上 1 图像像素只占 0.5 点，所以「实际大小」= 1/backingScaleFactor，
+        // 而不是 100%。下面所有与窗口/适配相关的尺寸都按点（像素/scale）算，
+        // 否则 2x 屏上窗口和图像都会被算成两倍大。
+        let screenScale = max(1, NSScreen.preferred?.backingScaleFactor
+            ?? NSScreen.main?.backingScaleFactor ?? 1)
+        let naturalMag = 1 / screenScale
+        let naturalSize = NSSize(width: imgSize.width / screenScale,
+                                 height: imgSize.height / screenScale)
         // Add space for top bar (32), bottom toolbar (44), options row (40), right toolbar (46), padding
         let chromeW: CGFloat = 46 + 60    // right toolbar + horizontal padding
         let chromeH: CGFloat = 32 + 44 + 40 + 40  // top bar + bottom toolbar + options row + padding
         // 窗口贴着图片走（SnipSpot 手感）：图片多大窗口就多大，只在超过屏幕 90%
         // 时才收住。原来是 min(800,400) 打底，小图会拖出一大片灰底，像被遮罩住一样。
-        let winW = min(maxW, max(minW, imgSize.width + chromeW))
-        let winH = min(maxH, max(minH, imgSize.height + chromeH))
+        let winW = min(maxW, max(minW, naturalSize.width + chromeW))
+        let winH = min(maxH, max(minH, naturalSize.height + chromeH))
 
         let win = EditorWindow(
             contentRect: NSRect(x: screenFrame.midX - winW/2,
@@ -195,6 +204,8 @@ class DetachedEditorWindowController: NSObject, NSWindowDelegate {
         // Top bar — real NSView pinned to top of container
         let topBar = EditorTopBarView(frame: NSRect(x: 0, y: winH - 32, width: winW, height: 32))
         topBar.overlayView = view
+        // 顶栏的缩放百分比按「屏幕点」显示：2x 屏上 magnification 0.5 就是 100%。
+        topBar.displayScale = screenScale
         container.addSubview(topBar)
         self.topBar = topBar
 
@@ -248,9 +259,10 @@ class DetachedEditorWindowController: NSObject, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
 
         // Fit-to-window for large images: compute the magnification that makes
-        // the image just fit the visible scroll viewport, capped at 1.0 so we
-        // never zoom small images up. Without this, opening (e.g.) a 4284x5712
-        // photo on a typical screen shows only the top-left corner at 1x (#161).
+        // the image just fit the visible scroll viewport, capped at the image's
+        // "actual size" magnification (naturalMag = 1/scale) so we never zoom
+        // small images up. Without this, opening (e.g.) a 4284x5712 photo on a
+        // typical screen shows only the top-left corner at 1x (#161).
         // The scrollView's contentView bounds are valid after layout, which
         // happens during makeKeyAndOrderFront. clipView.bounds reflects the
         // inset-aware visible area.
@@ -260,36 +272,40 @@ class DetachedEditorWindowController: NSObject, NSWindowDelegate {
         // The part of the viewport the toolbars don't cover.
         let usable = NSSize(width: visible.width - insets.left - insets.right,
                             height: visible.height - insets.top - insets.bottom)
-        // The document is the image plus its margin on every side.
+        // The document is the image plus its margin on every side (document
+        // units are image pixels).
         let margin = 2 * OverlayView.editorDocumentMargin
         let docSize = NSSize(width: imgSize.width + margin, height: imgSize.height + margin)
+        var appliedMag = naturalMag
         if imgSize.width > 0, imgSize.height > 0, usable.width > 0, usable.height > 0 {
-            // An image that fits stays sharp at 1x (its margin just scrolls);
-            // a larger one is fitted with its margin so none of it is hidden.
-            let imageFits = usable.width >= imgSize.width && usable.height >= imgSize.height
-            let fitMag = imageFits ? 1 : min(usable.width / docSize.width, usable.height / docSize.height)
-            // Only scale down — leave small images at 1x.
-            let initialMag = min(1.0, fitMag)
+            // An image whose *actual* size fits stays at actual size (its margin
+            // just scrolls); a larger one is fitted with its margin so none of
+            // it is hidden.
+            let imageFits = usable.width >= naturalSize.width && usable.height >= naturalSize.height
+            let fitMag = imageFits ? naturalMag
+                : min(usable.width / docSize.width, usable.height / docSize.height)
+            // Only scale down — never show a 100%-or-bigger view by default.
+            let initialMag = min(naturalMag, fitMag)
             // Clamp into the scroll view's allowed range.
-            let clamped = max(scrollView.minMagnification, min(scrollView.maxMagnification, initialMag))
-            if clamped < 0.999 {
-                scrollView.magnification = clamped
-                topBar.updateZoom(clamped)
-            }
+            appliedMag = max(scrollView.minMagnification, min(scrollView.maxMagnification, initialMag))
         }
+        scrollView.magnification = appliedMag
+        topBar.updateZoom(appliedMag)
 
         // Scroll to top so tall images start at the top, not the bottom.
         // Skipped when we fit-to-window because the centering clip view
-        // already presents the whole image in view.
-        if let docView = scrollView.documentView, scrollView.magnification >= 0.999 {
+        // already presents the whole image in view. 换算成文档坐标（图像像素）
+        // 再比较，否则 2x 屏上「实际大小」是 0.5 而不是 1.0。
+        if let docView = scrollView.documentView, appliedMag >= naturalMag * 0.999 {
             // Frame the image, not the margin: centered when it fits, else
             // its top-left corner, within the area the toolbars leave free.
-            let usableW = usable.width
-            let usableH = usable.height
-            let x = imgSize.width <= usableW ? (imgSize.width - usableW) / 2 - insets.left : -insets.left
+            let mag = appliedMag
+            let usableW = usable.width / mag
+            let usableH = usable.height / mag
+            let x = imgSize.width <= usableW ? (imgSize.width - usableW) / 2 - insets.left / mag : -insets.left / mag
             let y = imgSize.height <= usableH
-                ? (imgSize.height - usableH) / 2 - insets.bottom
-                : imgSize.height - usableH - insets.bottom
+                ? (imgSize.height - usableH) / 2 - insets.bottom / mag
+                : imgSize.height - usableH - insets.bottom / mag
             docView.scroll(NSPoint(x: x, y: y))
         }
 
