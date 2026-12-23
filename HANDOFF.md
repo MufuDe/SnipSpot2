@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.10**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.11**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -82,9 +82,24 @@ open -a SnipSpot2
 
 1. SnipSpot 1.x 仓库加「已冻结」说明（另一个仓，别在本仓改）。
 2. ~~主菜单可见性~~ **已排除**：实测键盘事件确实到达 App（⌘W 关窗、⌘S 存工程都成），菜单项通过 `System Events` 点也能触发。之前「按键没反应」的真相是 `/Applications/macshot.app` 残留实例抢了全局快捷键，杀掉即好。
-3. **「拖动选区从左上跳到右下」0.6.10 已按「选区被拖出屏幕」处理**：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
+3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.11 已完成
+
+**移动选区从「按住-松开」改成「开关式模式」**（用户的第 2 条诉求「松开一下就跳走」）。`handleToolbarAction(.moveSelection)` 不再起同步拖拽循环，改为调 `beginMoveSelectionMode(sticky: true)`；再点一次按钮 / 点别的工具 / 点选区外 / 按 Esc 才退出（`endKeyboardMoveSelection` 清 `moveSelectionIsSticky`、`isMoveModeDragging`，恢复箭头）。空格触发的仍是临时模式（`sticky: false`，松空格结束）。
+**模式内是「按下才拖」**：`mouseMoved` 在 sticky 模式下不再跟手（第一版做成跟手，结果从按钮挪进选区那一路位移把整块选区拖着飞），改成 `mouseDown` 在选区内按下 → `isMoveModeDragging = true` + 记 `moveDragLastPoint`，`mouseDragged` 按增量移动，`mouseUp` 只结束本次拖动、模式保留。
+
+**四角都能推到屏幕边**（用户的第 1 条诉求）。根因是原来用绝对偏移 `origin = point - offset`：offset 从按钮点算起很大，某个方向上鼠标先出屏，可到达的 origin 范围被挤掉一块，所以只有右下能碰边。现在全部改增量位移（`origin += point - lastPoint`），四处仍先 `boundarySnappedMovedRect` 再 `clampedSelectionToBounds`。
+实测（400×240 pt 选区，1512×982 屏，`screencapture` + 紫色边框量像素）：右上 → 右框 x 1107–1511、上框 y 0；左下 → x 0–404、y 741–981；右下 → x 1107–1511、y 737；左上 → x 0–404、y 0。四角都贴到屏幕边，尺寸不变，全程没再点按钮（证明松开不退出）。
+
+**选区内显示四向移动光标**（用户的第 3 条诉求）。AppKit 没有公开的 move 光标，`OverlayView.moveCursor` 用 `NSImage(size:flipped:)` 画：20×20，十字 + 四个 V 形箭头，先 4.0/3.4pt 黑描边再 2.0/1.6pt 白线，hotspot 居中。`updateCursorForPoint` 在 `isKeyboardMoveSelectionActive` 分支里按 `pointIsInSelection` 切 `moveCursor` / `arrow`。
+坑：第一版把箭头画成「闭合三角子路径 + 粗描边」，在 20px 上全部糊成一个菱形；改成纯 line 的 V 形 + 分层描边才对。另外 alpha 0.55 的黑边在白底上灰得看不清，改成 alpha 1。
+
+**Esc 只退出模式**：`keyDown` 的 `case 53` 开头加 `if isKeyboardMoveSelectionActive { endKeyboardMoveSelection(); return }`，不取消整次截图。实测 Esc 后光标回到十字、选区还在。
+
+**顺带纠正 HANDOFF 里的一条错误结论**：`CGEvent` 的 `mouseCursorPosition` 是**左上角原点**（不是之前记的左下角）。0.6.9/0.6.10 期间「工具条按钮坐标老点偏」就是因为这个换算反了；正确算法是 `y_cgevent = 截图 png 高度/2`（= point 数，左上原点直接读）。
 
 ## 八、0.6.10 已完成
 
