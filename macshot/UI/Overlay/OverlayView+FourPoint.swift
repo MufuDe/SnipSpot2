@@ -35,6 +35,8 @@ extension OverlayView {
         quadPreviewDirty = true
         quadOutSize = Perspective.naturalSize(quad: quadPoints, scale: quadPixelScale)
         quadSizeManual = false
+        quadLayoutBar()
+        createQuadFields()
         renderQuadPreview(force: true)
         window?.makeKeyAndOrderFront(nil)
         window?.makeFirstResponder(self)
@@ -42,6 +44,7 @@ extension OverlayView {
     }
 
     func exitQuadMode() {
+        removeQuadFields()
         quadMode = false
         quadDragIndex = nil
         quadMoveFrom = nil
@@ -162,6 +165,7 @@ extension OverlayView {
         quadActive = 0
         quadSizeManual = false
         refreshQuadOutputSize()
+        quadSyncFields()
         renderQuadPreview(force: true)
         needsDisplay = true
     }
@@ -170,6 +174,66 @@ extension OverlayView {
     func refreshQuadOutputSize() {
         guard !quadSizeManual else { return }
         quadOutSize = Perspective.naturalSize(quad: quadPoints, scale: quadPixelScale)
+        quadSyncFields()
+    }
+
+    // MARK: - 输出尺寸输入框（手填过就一直按手填的来）
+
+    func quadLayoutBar() {
+        let barW: CGFloat = 500, barH: CGFloat = 44
+        let x = min(max(16, bounds.midX - barW / 2), max(16, bounds.width - barW - 16))
+        let y: CGFloat = 30
+        quadBarRect = NSRect(x: x, y: y, width: barW, height: barH)
+        quadResetRect = NSRect(x: x + 12, y: y + 7, width: 70, height: 30)
+        quadWFieldRect = NSRect(x: quadResetRect.maxX + 12, y: y + 11, width: 66, height: 22)
+        quadHFieldRect = NSRect(x: quadWFieldRect.maxX + 20, y: y + 11, width: 66, height: 22)
+        quadOkRect = NSRect(x: x + barW - 12 - 92, y: y + 7, width: 92, height: 30)
+        quadCancelRect = NSRect(x: quadOkRect.minX - 8 - 64, y: y + 7, width: 64, height: 30)
+    }
+
+    func createQuadFields() {
+        removeQuadFields()
+        quadWField = makeQuadField(value: Int(quadOutSize.width.rounded()))
+        quadHField = makeQuadField(value: Int(quadOutSize.height.rounded()))
+        if let f = quadWField { f.frame = quadWFieldRect; addSubview(f) }
+        if let f = quadHField { f.frame = quadHFieldRect; addSubview(f) }
+    }
+
+    func removeQuadFields() {
+        quadWField?.removeFromSuperview(); quadWField = nil
+        quadHField?.removeFromSuperview(); quadHField = nil
+    }
+
+    private func makeQuadField(value: Int) -> NSTextField {
+        let f = NSTextField(string: "\(value)")
+        f.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        f.textColor = .white
+        f.isBordered = false
+        f.drawsBackground = true
+        f.backgroundColor = NSColor.white.withAlphaComponent(0.16)
+        f.focusRingType = .none
+        f.alignment = .center
+        f.isEditable = true
+        f.target = self
+        f.action = #selector(quadSizeFieldChanged)
+        return f
+    }
+
+    func quadSyncFields() {
+        quadWField?.stringValue = "\(Int(quadOutSize.width.rounded()))"
+        quadHField?.stringValue = "\(Int(quadOutSize.height.rounded()))"
+    }
+
+    @objc func quadSizeFieldChanged() {
+        let w = max(16, CGFloat(Int(quadWField?.stringValue ?? "") ?? 0))
+        let h = max(16, CGFloat(Int(quadHField?.stringValue ?? "") ?? 0))
+        quadOutSize = CGSize(width: w, height: h)
+        quadSizeManual = true
+        quadWField?.stringValue = "\(Int(w))"
+        quadHField?.stringValue = "\(Int(h))"
+        renderQuadPreview(force: true)
+        window?.makeFirstResponder(self)
+        needsDisplay = true
     }
 
     // MARK: - 键盘
@@ -253,6 +317,9 @@ extension OverlayView {
         let hadAnnotations = quadClearAnnotations()
 
         screenshotImage = composed
+        removeQuadFields()
+        // 校正完最合理的手感是「挪内容」而不是「挪框」，直接切过去
+        moveScreenshotMode = true
         quadMode = false
         quadDragIndex = nil
         quadMoveFrom = nil
@@ -261,6 +328,9 @@ extension OverlayView {
         quadApplySelection(newRect)
         cachedCompositedImage = nil
         quadPrepareChrome()
+        // 模式是刚切过去的，工具条按钮得按新状态重建一次，否则「移动截图」不会亮
+        rebuildToolbarLayout()
+        repositionToolbars()
         needsDisplay = true
         showOverlayToast(hadAnnotations ? L("Corrected - existing marks were cleared")
                                        : L("Corrected"))
@@ -376,31 +446,48 @@ extension OverlayView {
     }
 
     private func drawQuadBar() {
-        let barW: CGFloat = 470, barH: CGFloat = 44
-        let x = min(max(16, bounds.midX - barW / 2), max(16, bounds.width - barW - 16))
-        let y: CGFloat = 30
-        quadBarRect = NSRect(x: x, y: y, width: barW, height: barH)
-        let pill = NSBezierPath(roundedRect: quadBarRect, xRadius: barH / 2, yRadius: barH / 2)
+        quadLayoutBar()
+        let pill = NSBezierPath(roundedRect: quadBarRect, xRadius: quadBarRect.height / 2,
+                                yRadius: quadBarRect.height / 2)
         NSColor(white: 0.08, alpha: 0.9).setFill()
         pill.fill()
-
-        quadResetRect = NSRect(x: x + 12, y: y + 7, width: 70, height: 30)
-        quadOkRect = NSRect(x: x + barW - 12 - 96, y: y + 7, width: 96, height: 30)
-        quadCancelRect = NSRect(x: x + barW - 12 - 96 - 8 - 70, y: y + 7, width: 70, height: 30)
 
         drawQuadBarButton(quadResetRect, title: L("Reset"), filled: false)
         drawQuadBarButton(quadCancelRect, title: L("Cancel"), filled: false)
         drawQuadBarButton(quadOkRect, title: L("Correct"), filled: true)
 
+        // 尺寸输入框之间的「×」和单位说明
         let attrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium),
+            .foregroundColor: NSColor.white.withAlphaComponent(0.7),
+        ]
+        let cross = "×" as NSString
+        let crossSize = cross.size(withAttributes: attrs)
+        cross.draw(at: NSPoint(x: quadWFieldRect.maxX + (quadHFieldRect.minX - quadWFieldRect.maxX - crossSize.width) / 2,
+                               y: quadBarRect.midY - crossSize.height / 2),
+                   withAttributes: attrs)
+        let unit = L("px") as NSString
+        let unitAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 10, weight: .regular),
+            .foregroundColor: NSColor.white.withAlphaComponent(0.5),
+        ]
+        unit.draw(at: NSPoint(x: quadHFieldRect.maxX + 6, y: quadBarRect.midY - unit.size(withAttributes: unitAttrs).height / 2),
+                  withAttributes: unitAttrs)
+
+        // 提示放到栏的上方，别跟按钮叠在一起
+        let hintAttrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 12, weight: .regular),
-            .foregroundColor: NSColor.white.withAlphaComponent(0.6),
+            .foregroundColor: NSColor.white.withAlphaComponent(0.72),
         ]
         let hint = L("Drag the 4 corners onto the document edges  ·  ⏎ Correct  ·  Esc Cancel") as NSString
-        let size = hint.size(withAttributes: attrs)
-        let centerX = (quadResetRect.maxX + quadCancelRect.minX) / 2
-        hint.draw(at: NSPoint(x: centerX - size.width / 2, y: y + (barH - size.height) / 2),
-                  withAttributes: attrs)
+        let size = hint.size(withAttributes: hintAttrs)
+        let hintRect = NSRect(x: quadBarRect.midX - size.width / 2 - 10,
+                              y: quadBarRect.maxY + 9,
+                              width: size.width + 20, height: size.height + 10)
+        NSColor(white: 0.08, alpha: 0.72).setFill()
+        NSBezierPath(roundedRect: hintRect, xRadius: hintRect.height / 2,
+                     yRadius: hintRect.height / 2).fill()
+        hint.draw(at: NSPoint(x: hintRect.minX + 10, y: hintRect.minY + 5), withAttributes: hintAttrs)
     }
 
     private func drawQuadBarButton(_ rect: NSRect, title: String, filled: Bool) {
