@@ -19,6 +19,10 @@
 | `.github/workflows/` | 删除（那是上游发 appcast、跑自测的流水线） |
 | `tools/build.sh` | 新增：一条命令编译 + 用本机证书签名 + 打 dmg |
 
+## 0.6.6 追加
+
+- 工程文件扩展名 `.macshot` → **`.snipspot2`**：`MacshotProjectFile.fileExtension = "snipspot2"`，旧后缀放进 `legacyFileExtension`；`isProjectURL(_:)` 两个后缀都认，`AppDelegate.handleOpenURLs` 从「后缀相等」改成走 `isProjectURL`，所以双击 / 拖 Dock / 命令行打开旧项目照样进编辑器。`Info.plist` 的 `UTTypeTagSpecification` 同时登记 `snipspot2` 与 `macshot`（同一个 UTI，逐张旧文件仍由本 App 打开）。**文件里的 `formatIdentifier` 不动**，只是文件名变了；从旧文件打开后直接 ⌘S 还是写回原 `.macshot`，不强行改名。
+
 ## 0.6.5 追加
 
 - **去掉 App Sandbox**（`macshot.entitlements` 删掉 `com.apple.security.app-sandbox`）。原因：沙盒里写不了 `/Applications`，「应用内下载 + 自动替换」做不到。代价与处理：新增 `macshot/Services/SandboxMigration.swift`，首次启动把沙盒容器里的偏好（补缺不覆盖）和截图历史（不覆盖同名）搬回 `~/Library/Preferences`、`~/Library/Application Support`。实测屏幕录制权限没有掉，不用重新授权。
@@ -272,7 +276,7 @@
 
 ## 还没改的（有意保留，别当漏改）
 
-- `.macshot` 文件扩展名与文件内的 `formatIdentifier`（`com.sw33tlie.macshot.project`）——改了会让上游存的项目文件打不开
+- 文件内的 `formatIdentifier`（`com.sw33tlie.macshot.project`）——它是磁盘格式标识，改了上游存的项目文件就读不出来（文件名后缀 0.6.6 已经换成 `.snipspot2`），旧 `.macshot` 后缀继续兼容
 - `UserDefaults` 键名前缀、GCD 队列标签、临时文件名前缀、XPC 服务名 `macshotOCR`、日志 subsystem（`com.sw33tlie.macshot*`）
 - 源码目录名 `macshot/`、target 名 `macshot` / `macshotOCR`（改名会动 pbxproj 全量引用，收益低风险高）
 - 上传（Google Drive / imgbb / S3）与翻译保留上游行为
