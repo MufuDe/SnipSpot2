@@ -2235,7 +2235,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         alert.runModal()
     }
 
-    func showFloatingThumbnail(image: NSImage, annotationData: CaptureAnnotationData? = nil, historyEntryID: String? = nil) {
+    /// 显示截图预览小窗。
+    /// - Parameter near: 刚截取的区域（屏幕坐标，点）。给了就贴着它出现，
+    ///   让预览一眼看出「这是刚才那张图」，而不是莫名飞到屏幕角落。
+    func showFloatingThumbnail(image: NSImage, annotationData: CaptureAnnotationData? = nil, historyEntryID: String? = nil, near captureRect: NSRect? = nil) {
         let enabled = UserDefaults.standard.object(forKey: "showFloatingThumbnail") as? Bool ?? true
         guard enabled else { return }
 
@@ -2265,9 +2268,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let gap: CGFloat = 8
         let corner = thumbnailCorner()
         let thumbSize = FloatingThumbnailController.currentThumbnailSize()
-        let xOrigin = thumbnailX(for: thumbSize.width, in: screenFrame, corner: corner, padding: padding)
-
-        let yOrigin = nextThumbnailY(height: thumbSize.height, in: screenFrame, corner: corner, padding: padding, gap: gap)
+        let xOrigin: CGFloat
+        let yOrigin: CGFloat
+        if let rect = captureRect, rect.width >= 1, rect.height >= 1,
+           let origin = Self.thumbnailOrigin(near: rect, thumbSize: thumbSize,
+                                             in: screenFrame, padding: padding, gap: gap) {
+            xOrigin = origin.x
+            yOrigin = origin.y
+        } else {
+            xOrigin = thumbnailX(for: thumbSize.width, in: screenFrame, corner: corner, padding: padding)
+            yOrigin = nextThumbnailY(height: thumbSize.height, in: screenFrame, corner: corner, padding: padding, gap: gap)
+        }
 
         let controller = FloatingThumbnailController(image: image)
         controller.historyEntryID = historyEntryID
@@ -2490,8 +2501,46 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         controller.editorDidClose(returnTo: origin)
     }
 
-    private func thumbnailCorner() -> FloatingThumbnailCorner {
-        let rawValue = UserDefaults.standard.string(forKey: "thumbnailCorner") ?? FloatingThumbnailCorner.bottomRight.rawValue
+    /// 截图预览贴在刚截取的区域旁边：优先落在选区内的右下角，其次选区正下方，
+    /// 再其次选区上方。返回 nil 表示这个选区放不下（或不在本屏），交给角落逻辑。
+    static func thumbnailOrigin(
+        near rect: NSRect,
+        thumbSize: NSSize,
+        in frame: NSRect,
+        padding: CGFloat,
+        gap: CGFloat
+    ) -> NSPoint? {
+        guard rect.intersects(frame) else { return nil }
+        let inset: CGFloat = 12
+        let minX = frame.minX + padding
+        let minY = frame.minY + padding
+        let maxX = frame.maxX - thumbSize.width - padding
+        let maxY = frame.maxY - thumbSize.height - padding
+        guard maxX >= minX, maxY >= minY else { return nil }
+
+        func clamp(_ p: NSPoint) -> NSPoint {
+            NSPoint(x: min(max(p.x, minX), maxX), y: min(max(p.y, minY), maxY))
+        }
+
+        // 1. 选区够大就贴在选区内的右下角
+        if rect.width >= thumbSize.width + inset * 2, rect.height >= thumbSize.height + inset * 2 {
+            return clamp(NSPoint(x: rect.maxX - thumbSize.width - inset,
+                                 y: rect.minY + inset))
+        }
+        // 2. 选区下方
+        let below = rect.minY - gap - thumbSize.height
+        if below >= minY {
+            return clamp(NSPoint(x: rect.maxX - thumbSize.width, y: below))
+        }
+        // 3. 选区上方
+        let above = rect.maxY + gap
+        if above <= maxY {
+            return clamp(NSPoint(x: rect.maxX - thumbSize.width, y: above))
+        }
+        return nil
+    }
+
+    private func thumbnailCorner() -> FloatingThumbnailCorner {        let rawValue = UserDefaults.standard.string(forKey: "thumbnailCorner") ?? FloatingThumbnailCorner.bottomRight.rawValue
         return FloatingThumbnailCorner(rawValue: rawValue) ?? .bottomRight
     }
 
@@ -3021,6 +3070,16 @@ extension AppDelegate: OverlayWindowControllerDelegate {
 
     func overlayDidConfirm(_ controller: OverlayWindowController, capturedImage: NSImage?, annotationData: CaptureAnnotationData?) {
         captureTimingTrace?.mark("overlayDidConfirm entered image=\(capturedImage != nil)")
+        // 关掉 overlay 之前先记住选区在屏幕上的位置（点），预览小窗要贴着它出现。
+        let selection = controller.selectionRect
+        let captureScreenRect: NSRect? = {
+            guard selection.width >= 1, selection.height >= 1 else { return nil }
+            let origin = controller.screen.frame.origin
+            return NSRect(x: origin.x + selection.minX,
+                          y: origin.y + selection.minY,
+                          width: selection.width,
+                          height: selection.height)
+        }()
         dismissOverlays()
         captureTimingTrace?.mark("overlayDidConfirm after dismissOverlays")
         if let image = capturedImage {
@@ -3033,8 +3092,10 @@ extension AppDelegate: OverlayWindowControllerDelegate {
             // Defer thumbnail to next runloop cycle so overlay teardown completes first
             // and the main thread is free for the next capture trigger
             let annData = annotationData
+            let nearRect = captureScreenRect
             DispatchQueue.main.async { [weak self] in
-                self?.showFloatingThumbnail(image: image, annotationData: annData, historyEntryID: entryID)
+                self?.showFloatingThumbnail(image: image, annotationData: annData,
+                                            historyEntryID: entryID, near: nearRect)
             }
 
             // "Also open in Editor" preference — open with history entry ID so Done saves back

@@ -5,6 +5,10 @@ import Cocoa
 class EditorTopBarView: NSView {
 
     weak var overlayView: OverlayView?
+    /// 屏幕缩放（2x Retina 屏为 2）。文档坐标是图像像素，用户看到的是屏幕点，
+    /// 所以「显示百分比」= magnification * displayScale，100% 才等于实际大小。
+    /// 叠加层就地编辑（1:1 点坐标）保持默认 1，不受影响。
+    var displayScale: CGFloat = 1
     /// Drags the current image into other apps; the editor controller supplies the image.
     let dragHandle = EditorDragHandleView()
     private var sizeLabel: NSTextField!
@@ -155,7 +159,8 @@ class EditorTopBarView: NSView {
     }
 
     func updateZoom(_ magnification: CGFloat) {
-        zoomButton.title = "\(Int(magnification * 100))% ▾"
+        let percent = Int((magnification * displayScale * 100).rounded())
+        zoomButton.title = "\(percent)% ▾"
     }
 
     // MARK: - Zoom dropdown
@@ -183,18 +188,21 @@ class EditorTopBarView: NSView {
 
         menu.addItem(.separator())
 
+        // 预设按「显示百分比」给，Tag 存百分比；真正下发给 scrollView 的
+        // magnification 要除以 displayScale（2x 屏上 100% = magnification 0.5）。
         let presets: [(String, CGFloat, String)] = [
             ("50%", 0.5, ""),
             ("100%", 1.0, "0"),
             ("200%", 2.0, ""),
         ]
-        let currentMag = overlayView?.enclosingScrollView?.magnification ?? 1.0
-        for (title, mag, key) in presets {
+        let currentMag = overlayView?.enclosingScrollView?.magnification ?? 1
+        let currentPercent = currentMag * displayScale * 100
+        for (title, pct, key) in presets {
             let item = NSMenuItem(title: title, action: #selector(zoomPresetAction(_:)), keyEquivalent: key)
             if !key.isEmpty { item.keyEquivalentModifierMask = .command }
             item.target = self
-            item.tag = Int(mag * 100)
-            if abs(currentMag - mag) < 0.01 { item.state = .on }
+            item.tag = Int(pct * 100)
+            if abs(currentPercent - pct * 100) < 1 { item.state = .on }
             menu.addItem(item)
         }
 
@@ -228,8 +236,11 @@ class EditorTopBarView: NSView {
     }
 
     @objc private func zoomPresetAction(_ sender: NSMenuItem) {
-        let mag = CGFloat(sender.tag) / 100.0
+        // Tag 是「显示百分比」
+        let percent = CGFloat(sender.tag)
         guard let sv = overlayView?.enclosingScrollView else { return }
+        let mag = max(sv.minMagnification,
+                      min(sv.maxMagnification, percent / 100.0 / max(displayScale, 0.01)))
         sv.magnification = mag
         updateZoom(mag)
     }

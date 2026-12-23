@@ -9530,10 +9530,22 @@ class OverlayView: NSView {
             let startPoint = overlayPoint(fromScreen: NSEvent.mouseLocation)
             let offset = NSPoint(x: startPoint.x - selectionRect.origin.x, y: startPoint.y - selectionRect.origin.y)
             let hasWebcam = webcamSetupPreview != nil
+            // 3pt 死区：按下按钮时手抖一两个像素不让整块选区立刻位移，
+            // 否则看起来像「选区突然从左上跳到右下」。
+            var armed = false
             while true {
                 guard let event = NSApp.nextEvent(matching: [.leftMouseDragged, .leftMouseUp],
                                                   until: .distantFuture, inMode: .eventTracking, dequeue: true) else { break }
                 let point = overlayPoint(fromScreen: NSEvent.mouseLocation)
+                if !armed {
+                    let dx = point.x - startPoint.x
+                    let dy = point.y - startPoint.y
+                    if (dx * dx + dy * dy) < 9 {
+                        if event.type == .leftMouseUp { break }
+                        continue
+                    }
+                    armed = true
+                }
                 var moved = selectionRect
                 moved.origin = NSPoint(x: point.x - offset.x, y: point.y - offset.y)
                 // Snap the moved selection to nearby image edges (Option bypasses).
