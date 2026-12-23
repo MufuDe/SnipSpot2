@@ -1654,6 +1654,17 @@ class OverlayView: NSView {
             }
         }
 
+        if translateCloseRect != .zero && translateCloseRect.contains(point) {
+            NSCursor.arrow.set()
+            return
+        }
+
+        // 译文框里不会再截图：箭头代替十字，免得让人以为还能重新拉框
+        if hasTranslateBlocks, state == .selected, pointIsInSelection(point) {
+            NSCursor.arrow.set()
+            return
+        }
+
         // Tool cursor — use handler's state-aware cursor if available, else legacy switch
         // Pencil/marker: hide system cursor when dot preview is active (the dot IS the cursor)
         if (currentTool == .pencil || currentTool == .marker)
@@ -1698,6 +1709,9 @@ class OverlayView: NSView {
             // 改字面板和翻译操作条都贴在选区旁边、可能压在工具条上，必须先判
             if let sheet = translateEditSheet, !sheet.isHidden, sheet.frame.contains(localPoint) {
                 return sheet.hitTest(convert(point, to: sheet.superview))
+            }
+            if translateCloseRect != .zero && translateCloseRect.contains(localPoint) {
+                return self
             }
             if let bar = translateActionBar, !bar.isHidden, bar.frame.contains(localPoint) {
                 return bar.hitTest(convert(point, to: bar.superview))
@@ -1774,6 +1788,7 @@ class OverlayView: NSView {
         }
         if let bar = translateActionBar, !bar.isHidden, bar.frame.contains(point) { return true }
         if let sheet = translateEditSheet, !sheet.isHidden, sheet.frame.contains(point) { return true }
+        if translateCloseRect != .zero && translateCloseRect.contains(point) { return true }
         if updateCursorForChrome(at: point) { return true }
         if resolutionBoxRect != .zero && resolutionBoxRect.contains(point) { return true }
         if preSelectionPresetButton?.isHidden == false && preSelectionPresetButtonRect.contains(point) {
@@ -2419,6 +2434,27 @@ class OverlayView: NSView {
                 borderPath.lineWidth = isScrollCapturing ? 2.5 : 2.0
                 (isScrollCapturing ? NSColor.systemRed : ToolbarLayout.accentColor).setStroke()
                 borderPath.stroke()
+            }
+
+            // 译文框右上角的关闭叉
+            if translateCloseRect != .zero {
+                let r = translateCloseRect
+                let circle = NSBezierPath(ovalIn: r.insetBy(dx: 1, dy: 1))
+                NSColor(white: 0.08, alpha: 0.82).setFill()
+                circle.fill()
+                NSColor(white: 1, alpha: 0.85).setStroke()
+                circle.lineWidth = 1
+                circle.stroke()
+                let g = NSBezierPath()
+                let inset: CGFloat = 6.5
+                g.move(to: NSPoint(x: r.minX + inset, y: r.minY + inset))
+                g.line(to: NSPoint(x: r.maxX - inset, y: r.maxY - inset))
+                g.move(to: NSPoint(x: r.maxX - inset, y: r.minY + inset))
+                g.line(to: NSPoint(x: r.minX + inset, y: r.maxY - inset))
+                g.lineWidth = 1.6
+                g.lineCapStyle = .round
+                NSColor(white: 1, alpha: 0.92).setStroke()
+                g.stroke()
             }
 
             // Resolution box (real NSView) is managed in updateResolutionBox(),
@@ -5757,6 +5793,19 @@ class OverlayView: NSView {
 
     // MARK: - Overlay Error
 
+    /// 短提示（复制成功之类），1.4 秒自己消失
+    func showOverlayToast(_ message: String) {
+        overlayErrorTimer?.invalidate()
+        overlayMessageIsError = false
+        overlayErrorMessage = message
+        needsDisplay = true
+        overlayErrorTimer = Timer.scheduledTimer(withTimeInterval: 1.4, repeats: false) {
+            [weak self] _ in
+            self?.overlayErrorMessage = nil
+            self?.needsDisplay = true
+        }
+    }
+
     func showOverlayError(_ message: String, isError: Bool = true) {
         overlayErrorTimer?.invalidate()
         overlayMessageIsError = isError
@@ -6009,6 +6058,7 @@ class OverlayView: NSView {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
+        showOverlayToast(L("Copied"))
     }
 
     // MARK: - 改字面板
@@ -6107,6 +6157,13 @@ class OverlayView: NSView {
 
     /// 翻译前用户自己拉的那个框，后面所有「撑大/收回」都以它为基准
     var translateBaseSelection: NSRect = .zero
+
+    /// 译文框右上角的关闭叉（翻译模式下相当于 Esc）
+    var translateCloseRect: NSRect {
+        guard hasTranslateBlocks, !selectionRect.isEmpty else { return .zero }
+        let s: CGFloat = 20
+        return NSRect(x: selectionRect.maxX - s - 3, y: selectionRect.maxY - s - 3, width: s, height: s)
+    }
 
     /// 让选框尺寸跟着译文块走：不再是一个固定大小的裁剪框，而是刚好装下译文和原文。
     func expandSelectionToFitTranslateBlocks() {
@@ -6596,6 +6653,10 @@ class OverlayView: NSView {
         }
 
         // Note: toolbar strips and options row are routed by hitTest() — they never reach here
+        if translateCloseRect != .zero, translateCloseRect.contains(point) {
+            overlayDelegate?.overlayViewDidCancel()
+            return
+        }
         if let sheet = translateEditSheet, !sheet.isHidden {
             if sheet.frame.contains(point) {
                 return   // 改字面板自己处理点击

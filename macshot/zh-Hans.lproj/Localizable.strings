@@ -982,3 +982,6 @@
 // 0.5.3 复原按钮
 "Restore" = "复原";
 "Restore machine translation" = "回到机器翻译的版本";
+
+// 0.5.6 复制提示
+"Copied" = "已复制";
