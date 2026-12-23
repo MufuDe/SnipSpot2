@@ -510,7 +510,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.6.12;
+				MARKETING_VERSION = 0.6.13;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",
@@ -548,7 +548,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.6.12;
+				MARKETING_VERSION = 0.6.13;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",
@@ -583,7 +583,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.3;
-				MARKETING_VERSION = 0.6.12;
+				MARKETING_VERSION = 0.6.13;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",
@@ -617,7 +617,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.3;
-				MARKETING_VERSION = 0.6.12;
+				MARKETING_VERSION = 0.6.13;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",
@@ -646,7 +646,7 @@
 				INFOPLIST_FILE = macshotOCRService/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "macshot Text Recognition";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "SnipSpot2 — fork of macshot (GPL-3.0) by sw33tLie";
-				MARKETING_VERSION = 0.6.12;
+				MARKETING_VERSION = 0.6.13;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(MACSHOT_BUNDLE_ID).ocr";
 				PRODUCT_NAME = macshotOCR;
 				SKIP_INSTALL = YES;
@@ -668,7 +668,7 @@
 				INFOPLIST_FILE = macshotOCRService/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "macshot Text Recognition";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "SnipSpot2 — fork of macshot (GPL-3.0) by sw33tLie";
-				MARKETING_VERSION = 0.6.12;
+				MARKETING_VERSION = 0.6.13;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(MACSHOT_BUNDLE_ID).ocr";
 				PRODUCT_NAME = macshotOCR;
 				SKIP_INSTALL = YES;

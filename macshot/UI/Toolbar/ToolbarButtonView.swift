@@ -38,6 +38,8 @@ class ToolbarButtonView: NSView {
     }
 
     var onClick: ((ToolbarButtonAction) -> Void)?
+    /// 禁用态被点击时也回一句原因——按钮灰着点上去毫无反应，用户会以为坏了。
+    var onDisabledClick: (() -> Void)?
     var onMouseDown: ((ToolbarButtonAction) -> Void)?
     var onRightClick: ((ToolbarButtonAction, NSView) -> Void)?
     var onHover: ((ToolbarButtonAction, Bool) -> Void)?  // (action, isHovered)
@@ -77,6 +79,7 @@ class ToolbarButtonView: NSView {
         // Reset it when a reused slot changes meaning; OverlayView assigns it
         // again to the current move button after updating the strip.
         onMouseDown = nil
+        onDisabledClick = nil
         dragForwardTarget = nil
         forwardingDrag = false
         isPressed = false
@@ -304,7 +307,7 @@ class ToolbarButtonView: NSView {
     var dragForwardTarget: NSView?
 
     override func mouseDown(with event: NSEvent) {
-        if isDisabled { return }
+        if isDisabled { onDisabledClick?(); return }
         isPressed = true; needsDisplay = true
         if onMouseDown != nil {
             onMouseDown?(action)
