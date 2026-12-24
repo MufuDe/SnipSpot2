@@ -8984,6 +8984,24 @@ class OverlayView: NSView {
         needsDisplay = true
     }
 
+    /// 键盘触发时让对应按钮闪一下——按了键到底有没有生效，眼睛能看到。
+    /// 工具条会随状态重建，所以每次现找一遍，不缓存按钮引用。
+    func flashToolbarButton(for action: ToolbarButtonAction) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            var stack: [NSView] = [self]
+            if let chrome = self.chromeParentView { stack.append(chrome) }
+            while let view = stack.popLast() {
+                if let button = view as? ToolbarButtonView,
+                   "\(button.action)" == "\(action)" {
+                    button.flash()
+                    return
+                }
+                stack.append(contentsOf: view.subviews)
+            }
+        }
+    }
+
     private func toolbarTooltipText(for action: ToolbarButtonAction, base: String?) -> String? {
         guard let base, !base.isEmpty else { return base }
         guard tooltipShortcutDisplayEnabled,
@@ -11075,6 +11093,7 @@ class OverlayView: NSView {
                     .first
                 if let action {
                     if case .tool(.crop) = action, event.isARepeat { return }
+                    flashToolbarButton(for: action)
                     switch action {
                     case .moveSelection:
                         if !isKeyboardMoveSelectionActive {
