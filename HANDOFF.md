@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.22**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.23**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -85,6 +85,13 @@ open -a "/Applications/一截.app"
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.23 已完成
+
+- **方向键微调也有反馈**：`OverlayView.keyDown` 里两个微调分支（移动截图 / 移动选区）从 `if !moved { showEdgeLimitToast() }` 改为 `if moved { flashToolbarButton(for: .moveScreenshot/.moveSelection) } else { showEdgeLimitToast() }`，键盘微调时对应按钮闪一下（0.45s），到边仍弹气泡。
+- **已点亮按钮不再闪成"变暗"**：`ToolbarButtonView.draw` 的条件改为 `isFlashing && !isOn` 才填 35% 强调色底；描边颜色改成 `isOn ? 白 0.9 : 强调色`（强调色描边叠在强调色底上根本看不见）。
+
+实测（0.6.23，/Applications/一截.app）：W 开启移动截图后按 →，按钮出现白色描边（描边行 mean diff 14.0 / 12.1），0.9s 后再截图描边消失；连按 → 10 次（间隔 0.25s）框 x 从 503 → 513（1:1 跟手）。注意：间隔 0.12s 的连按会被系统键重复/合并吞掉一部分（5 次只走 2pt），真人手速无影响。
 
 ## 八、0.6.22 已完成
 
