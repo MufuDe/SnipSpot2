@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.26**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.27**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -70,6 +70,7 @@ open -a "/Applications/一截.app"
 15. **合成事件会残留修饰键**，现象是「单键快捷键全部失效、⇧ 锁轴也不生效」，看着像功能坏了。用 CGEvent 连发 ⇧/⌘ 后若没释放，`NSEvent.modifierFlags` 会一直带 `maskCommand`（1<<20），而 `keyDown` 里「无 ⌘/⌥/⌃」的守卫就永远不过。诊断：`/tmp/modcheck` 打印当前 flags；复位：`/tmp/clearflags`（对 56/60/55/54/58/61/59/62 逐个 keyUp 再补一个空 flags 的 flagsChanged）。0.6.25 这轮为这一个问题白跑了五六轮。
 16. **`W`（移动截图）只在非编辑态生效**：`isEditorMode` 为真时 `w` 被 `ToolShortcutManager.lookupAction(..., inEditor: true)` 解析成画笔类工具，`keyDown` 里 `if !isEditorMode` 直接把移动截图挡掉。要测 W 先确认当前没有工具被选中（工具条最左那个箭头图标不是紫色）。**但 `event.charactersIgnoringModifiers` 为空时也会静默无事发生**——合成键盘事件偶尔拿不到字符，重发即可。
 17. 工具条按钮的坐标只能靠截图量：工具条是 chrome 面板里的自绘 NSView，AX 读不到子按钮；且工具条会随选区重新布局（并不总是左对齐选区）。测「按住按钮拖」这种交互，用 `drag` 从量化出来的按钮中心按下——量偏 20pt 就可能点到隔壁的 ✕ 直接把 overlay 关掉。
+18. **`overlayDidConfirm` 里读 `controller.selectionRect` 一定是 `.zero`**：所有确认路径都在调 delegate **之前**先 `dismissConfirmedSelection()` → `dismiss()` → `overlayView?.reset()`，选区当场被清零。任何「需要知道刚才选在哪」的新功能（预览小窗、提示、统计）都得跟 0.6.27 一样，在 `dismissConfirmedSelection()` 里先把 `selectionRect + screen.frame.origin` 缓存到 controller 上再读缓存。这也解释了 0.6.9 为什么「算得对、跑起来永远在屏幕角」。
 
 ## 六、已经拍板的方向（不要再来回问）
 
@@ -85,8 +86,20 @@ open -a "/Applications/一截.app"
 1. SnipSpot 1.x 仓库加「已冻结」说明（另一个仓，别在本仓改）。
 2. ~~主菜单可见性~~ **已排除**：实测键盘事件确实到达 App（⌘W 关窗、⌘S 存工程都成），菜单项通过 `System Events` 点也能触发。之前「按键没反应」的真相是 `/Applications/macshot.app` 残留实例抢了全局快捷键，杀掉即好。
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
-4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
+4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+6. **多屏下预览小窗仍会跑主屏角**：`showFloatingThumbnail` 与 `FloatingThumbnailController.show(at:)` 都用 `NSScreen.preferred`，副屏选区的 rect 跟主屏 visibleFrame 不相交 → `thumbnailOrigin` 返回 nil → 回落屏幕角（落在主屏）。本机单屏，没法验证，没动。
+
+## 八、0.6.27 已完成
+
+- **修好「截完预览小窗贴选区」**（0.6.9 的遗留项，属于真 bug 不是缺实现）：`OverlayWindowController` 新增 `private(set) var lastConfirmedScreenRect`，在 `dismissConfirmedSelection()` 里于 `dismiss()` 之前把 `overlayView.selectionRect` + `screen.frame.origin` 缓存成屏幕坐标；`AppDelegate.overlayDidConfirm` 改为 `controller.lastConfirmedScreenRect ?? (旧算法)`。
+- 判读方法：`screencapture` 出图是 2x，`pt = px / 2`；缩略图面板纯白且带阴影，用 PIL 按行列扫白 + 裁图目视确认边缘。
+
+实测（0.6.27，/Applications/一截.app，单屏 1512×982pt）：
+- 大选区 500,300–900,540（400×240 ≥ 264×184）→ 面板落在 **x 648..888、y 368..528（左上原点）**，即选区内右下角 inset 12，理论值 900-240-12=648、982-(442+12)-160=368，完全命中。
+- 小选区 700,300–880,420（180×120）→ 落在选区**下方**：x 641..881（=880-240）、y 428..588（=982-562-8-160），gap 8 命中。
+- 贴底小选区 600,700–780,820（下方放不下）→ 翻到选区**上方**：x 540、y 532..692，命中。
+- 修前同一条路径（0.6.26）实测是 1256,16 的屏幕右下角，即回落分支。
 
 ## 八、0.6.26 已完成
 
