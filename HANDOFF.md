@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.23**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.24**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -85,6 +85,13 @@ open -a "/Applications/一截.app"
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.24 已完成
+
+- **「移动截图」下 Esc 只退模式**：`keyDown` 的 `case 53` 里紧跟「移动选区」那段之后加了 `if moveScreenshotMode { toggleMoveScreenshotMode(); needsDisplay = true; return }`。此前 Esc 在移动截图模式里会直接取消整次截图（白截），现在与移动选区一致：第一次 Esc 收模式 + 气泡「移动截图：已关闭」，选区、截图都留着；再按才取消。
+- 记一笔：⇧ + 方向键 = 10pt 大步长在 **0.6.18** 就已实现（两处 `let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1`），0.6.24 没有重复改。
+
+实测（0.6.24，/Applications/一截.app）：选区 499,299→900,540 后按 W（按钮紫色高亮 + 气泡「移动截图：拖动整块，框和画面一起走」），按 Esc → 气泡「移动截图：已关闭」、按钮恢复普通底色、紫色选框与 800 × 480 标签都还在（截图未丢）；再连按两次 Esc 才真正取消（purple() 返回 None）。中间那一次 Esc 被浮层吃掉（Popover/取色器优先），属既有的层级顺序。
 
 ## 八、0.6.23 已完成
 
