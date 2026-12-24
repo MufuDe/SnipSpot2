@@ -6055,6 +6055,8 @@ class OverlayView: NSView {
     var screenshotNudgeBaseRect: NSRect = .zero
     var screenshotNudgeOffset: NSPoint = .zero
     var lastScreenshotNudgeAt = Date.distantPast
+    /// 贴边提示的节流时间戳
+    var lastEdgeLimitToastAt = Date.distantPast
     var screenshotMoveTick = Date.distantPast
     /// 每条译注第一次打开改字面板时的机器译文（「复原」用）
     var translateMachineText: [ObjectIdentifier: String] = [:]
@@ -9126,13 +9128,14 @@ class OverlayView: NSView {
     }
 
     /// 「移动选区」模式下的方向键微调：只挪框，不动画面（跟拖动同一个语义）。
-    func nudgeMoveSelection(dx: CGFloat, dy: CGFloat) {
-        guard state == .selected else { return }
+    @discardableResult
+    func nudgeMoveSelection(dx: CGFloat, dy: CGFloat) -> Bool {
+        guard state == .selected else { return false }
         var moved = selectionRect
         moved.origin.x += dx
         moved.origin.y += dy
         let clamped = clampedSelectionToBounds(moved)
-        guard clamped.origin != selectionRect.origin else { return }   // 已经贴边
+        guard clamped.origin != selectionRect.origin else { return false }   // 已经贴边
         selectionRect = clamped
         if webcamSetupPreview != nil { repositionWebcamSetupPreview() }
         overlayDelegate?.overlayViewSelectionDidChange(selectionRect)
@@ -9140,6 +9143,16 @@ class OverlayView: NSView {
         repositionToolbars()
         if moveSelectionIsSticky { updateMoveCursor() }
         needsDisplay = true
+        return true
+    }
+
+    /// 贴边提示：方向键已经推到屏幕边时给一句轻提示，
+    /// 0.9s 内只弹一次（按住方向键的连发不会刷屏）。
+    func showEdgeLimitToast() {
+        let now = Date()
+        guard now.timeIntervalSince(lastEdgeLimitToastAt) > 0.9 else { return }
+        lastEdgeLimitToastAt = now
+        showOverlayToast(L("Selection is already at the screen edge"))
     }
 
     /// 四向移动光标：白线黑描边，十字＋四个箭头，和系统的「移动」手势一个意思。
@@ -10826,12 +10839,14 @@ class OverlayView: NSView {
            moveScreenshotMode, selectedAnnotations.isEmpty, currentAnnotation == nil,
            KeyboardShortcutMatcher.modifiers(in: event).subtracting(.shift).isEmpty {
             let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
+            let moved: Bool
             switch event.keyCode {
-            case 123: nudgeScreenshot(dx: -step, dy: 0)
-            case 124: nudgeScreenshot(dx: step, dy: 0)
-            case 125: nudgeScreenshot(dx: 0, dy: -step)
-            default: nudgeScreenshot(dx: 0, dy: step)
+            case 123: moved = nudgeScreenshot(dx: -step, dy: 0)
+            case 124: moved = nudgeScreenshot(dx: step, dy: 0)
+            case 125: moved = nudgeScreenshot(dx: 0, dy: -step)
+            default: moved = nudgeScreenshot(dx: 0, dy: step)
             }
+            if !moved { showEdgeLimitToast() }
             return
         }
 
@@ -10840,12 +10855,14 @@ class OverlayView: NSView {
            isKeyboardMoveSelectionActive, selectedAnnotations.isEmpty, currentAnnotation == nil,
            KeyboardShortcutMatcher.modifiers(in: event).subtracting(.shift).isEmpty {
             let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
+            let moved: Bool
             switch event.keyCode {
-            case 123: nudgeMoveSelection(dx: -step, dy: 0)
-            case 124: nudgeMoveSelection(dx: step, dy: 0)
-            case 125: nudgeMoveSelection(dx: 0, dy: -step)
-            default: nudgeMoveSelection(dx: 0, dy: step)
+            case 123: moved = nudgeMoveSelection(dx: -step, dy: 0)
+            case 124: moved = nudgeMoveSelection(dx: step, dy: 0)
+            case 125: moved = nudgeMoveSelection(dx: 0, dy: -step)
+            default: moved = nudgeMoveSelection(dx: 0, dy: step)
             }
+            if !moved { showEdgeLimitToast() }
             return
         }
 
