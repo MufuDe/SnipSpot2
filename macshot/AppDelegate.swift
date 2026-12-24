@@ -2262,7 +2262,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             return
         }
 
-        guard let screen = NSScreen.preferred else { return }
+        // 多屏：小窗要出现在「选区所在的那块屏」，跟着固定用主屏会跑到别的屏去。
+        guard let screen = Self.screen(containing: captureRect) ?? NSScreen.preferred else { return }
         let screenFrame = screen.visibleFrame
         let padding: CGFloat = 16
         let gap: CGFloat = 8
@@ -2394,7 +2395,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             self?.saveAllThumbnailsToFolder()
         }
         thumbnailControllers.append(controller)
-        controller.show(at: NSPoint(x: xOrigin, y: yOrigin), corner: corner)
+        controller.show(at: NSPoint(x: xOrigin, y: yOrigin), corner: corner, on: screen)
     }
 
     private func saveAllThumbnailsToFolder() {
@@ -2501,8 +2502,22 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         controller.editorDidClose(returnTo: origin)
     }
 
-    /// 截图预览贴在刚截取的区域旁边：优先落在选区内的右下角，其次选区正下方，
-    /// 再其次选区上方。返回 nil 表示这个选区放不下（或不在本屏），交给角落逻辑。
+    /// 选区落在哪块屏上。取「与选区重叠面积最大」的那块，跨屏选区就归到占得多的那块。
+    /// 没有选区信息时返回 nil，调用方回落 `NSScreen.preferred`。
+    static func screen(containing rect: NSRect?) -> NSScreen? {
+        guard let rect, rect.width >= 1, rect.height >= 1 else { return nil }
+        var best: (screen: NSScreen, area: CGFloat)?
+        for screen in NSScreen.screens {
+            let overlap = screen.frame.intersection(rect)
+            guard !overlap.isEmpty else { continue }
+            let area = overlap.width * overlap.height
+            if best == nil || area > best!.area { best = (screen, area) }
+        }
+        return best?.screen
+    }
+
+    /// 截图预览贴在刚截取的区域旁边：优先放在选区**外面**（下 → 右 → 上 → 左），
+    /// 都放不下才压进选区右下角；返回 nil 表示这个选区在本屏找不到位置，交给角落逻辑。
     static func thumbnailOrigin(
         near rect: NSRect,
         thumbSize: NSSize,
@@ -2522,20 +2537,32 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             NSPoint(x: min(max(p.x, minX), maxX), y: min(max(p.y, minY), maxY))
         }
 
-        // 1. 选区够大就贴在选区内的右下角
-        if rect.width >= thumbSize.width + inset * 2, rect.height >= thumbSize.height + inset * 2 {
-            return clamp(NSPoint(x: rect.maxX - thumbSize.width - inset,
-                                 y: rect.minY + inset))
-        }
-        // 2. 选区下方
+        // 落点优先级：先找选区外面能放的地方，实在没地方才压在选区上。
+        // 理由：预览小窗盖在刚截到的内容上，等于让你看不见自己截了什么。
+        // 1. 选区下方（最顺：跟着选区往下看）
         let below = rect.minY - gap - thumbSize.height
         if below >= minY {
             return clamp(NSPoint(x: rect.maxX - thumbSize.width, y: below))
+        }
+        // 2. 选区右侧
+        let right = rect.maxX + gap
+        if right <= maxX {
+            return clamp(NSPoint(x: right, y: rect.maxY - thumbSize.height))
         }
         // 3. 选区上方
         let above = rect.maxY + gap
         if above <= maxY {
             return clamp(NSPoint(x: rect.maxX - thumbSize.width, y: above))
+        }
+        // 4. 选区左侧
+        let left = rect.minX - gap - thumbSize.width
+        if left >= minX {
+            return clamp(NSPoint(x: left, y: rect.maxY - thumbSize.height))
+        }
+        // 5. 都不行（选区几乎占满屏幕）→ 压在选区内右下角
+        if rect.width >= thumbSize.width + inset * 2, rect.height >= thumbSize.height + inset * 2 {
+            return clamp(NSPoint(x: rect.maxX - thumbSize.width - inset,
+                                 y: rect.minY + inset))
         }
         return nil
     }

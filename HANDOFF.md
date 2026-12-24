@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.27**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.28**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -88,7 +88,17 @@ open -a "/Applications/一截.app"
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
-6. **多屏下预览小窗仍会跑主屏角**：`showFloatingThumbnail` 与 `FloatingThumbnailController.show(at:)` 都用 `NSScreen.preferred`，副屏选区的 rect 跟主屏 visibleFrame 不相交 → `thumbnailOrigin` 返回 nil → 回落屏幕角（落在主屏）。本机单屏，没法验证，没动。
+6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.28 已完成
+
+- **预览小窗优先放在选区外面**（`thumbnailOrigin` 顺序改为：下方 → 右侧 → 上方 → 左侧 → 选区内右下角）。理由：小窗盖在刚截到的内容上，等于让你看不见自己截了什么。选区大到四面都放不下（几乎全屏）时才退回「选区内右下角」，再不行才是屏幕角。
+- **多屏定位**：新增 `AppDelegate.screen(containing:)`（取与选区重叠面积最大的屏），`showFloatingThumbnail` 用它挑屏，`FloatingThumbnailController.show(at:corner:on:)` 新增可选 `on:` 参数（不传仍是 `NSScreen.preferred`，老调用点不用改）。
+
+实测（0.6.28，/Applications/一截.app，单屏 1512×982pt）：
+- 大选区 500,300–900,540 → 落在**下方** x 656..902 / y 551..705（理论 660/548），完全不再压内容。
+- 贴底小选区 600,700–780,820 → 下方放不下 → **右侧** x 789..、顶对齐选区顶边 y 705，理论 788/700。
+- 近乎全屏 60,60–1450,900 → 四面都放不下 → **选区内右下角** x ~1256..1496 / y 728..888（理论同值）。
 
 ## 八、0.6.27 已完成
 

@@ -368,9 +368,11 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
 
     // MARK: - Show
 
-    func show(at origin: NSPoint, corner: FloatingThumbnailCorner) {
+    /// `on` 指定小窗要出现在哪块屏上；多屏时由调用方按选区所在屏传入，
+    /// 不传则沿用主屏（老行为）。
+    func show(at origin: NSPoint, corner: FloatingThumbnailCorner, on preferredScreen: NSScreen? = nil) {
         self.corner = corner
-        guard let screen = NSScreen.preferred else { return }
+        guard let screen = preferredScreen ?? NSScreen.preferred else { return }
         let screenFrame = screen.visibleFrame
 
         // Fit image within max bounds preserving aspect ratio, then enforce
