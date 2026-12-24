@@ -180,6 +180,10 @@ class OverlayWindowController {
     var selectionRect: NSRect { overlayView?.selectionRect ?? .zero }
     var remoteSelectionRect: NSRect { overlayView?.remoteSelectionRect ?? .zero }
 
+    /// 确认截图那一刻的选区（屏幕坐标系，单位点）。`dismiss()` 会 reset overlayView，
+    /// 选区随即归零，所以必须在关掉浮层之前把它抄下来 —— 预览小窗要靠它贴着原选区出现。
+    private(set) var lastConfirmedScreenRect: NSRect?
+
     // Session recording overrides (from toolbar popover, nil = use UserDefaults default)
     var sessionRecordingFPS: Int? { overlayView?.sessionRecordingFPS }
     var sessionRecordingOnStop: String? { overlayView?.sessionRecordingOnStop }
@@ -545,8 +549,25 @@ class OverlayWindowController {
     }
 
     private func dismissConfirmedSelection() {
+        cacheConfirmedScreenRect()
         rememberSelection()
         dismiss()
+    }
+
+    /// 在选区还活着的时候把它换算到屏幕坐标存下来，供预览小窗定位。
+    private func cacheConfirmedScreenRect() {
+        guard let view = overlayView,
+              view.selectionRect.width >= 1, view.selectionRect.height >= 1
+        else {
+            lastConfirmedScreenRect = nil
+            return
+        }
+        let origin = screen.frame.origin
+        lastConfirmedScreenRect = NSRect(
+            x: origin.x + view.selectionRect.minX,
+            y: origin.y + view.selectionRect.minY,
+            width: view.selectionRect.width,
+            height: view.selectionRect.height)
     }
 
     // A pooled overlay also gets dismissed on Escape, Space changes and

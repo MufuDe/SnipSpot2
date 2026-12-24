@@ -3071,8 +3071,10 @@ extension AppDelegate: OverlayWindowControllerDelegate {
     func overlayDidConfirm(_ controller: OverlayWindowController, capturedImage: NSImage?, annotationData: CaptureAnnotationData?) {
         captureTimingTrace?.mark("overlayDidConfirm entered image=\(capturedImage != nil)")
         // 关掉 overlay 之前先记住选区在屏幕上的位置（点），预览小窗要贴着它出现。
+        // 注意：确认路径在回调前就 dismiss 并 reset 了 overlayView，这里直接读
+        // selectionRect 只会拿到 .zero —— 必须用 controller 在 dismiss 前缓存的那份。
         let selection = controller.selectionRect
-        let captureScreenRect: NSRect? = {
+        let captureScreenRect: NSRect? = controller.lastConfirmedScreenRect ?? {
             guard selection.width >= 1, selection.height >= 1 else { return nil }
             let origin = controller.screen.frame.origin
             return NSRect(x: origin.x + selection.minX,
