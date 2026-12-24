@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.30**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.31**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,19 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.31 已完成
+
+- **`avoidingOverlap` 加两级退路**：原来只会沿竖直方向（先下后上）找空地，整列排满就「保持原位」——新预览直接压在旧预览上。0.6.31 起：原列找不到 → 去左右两侧开新列（列宽 `size.width + 8`），每列都从底边 `minY` 重新往上找 → 两侧列也满了才回到原位。`columnIsFree` 走 16pt 步进，整屏塞满 30 张时实测 0.001s，不会卡。
+
+实测（0.6.31，/Applications/一截.app，带 `--no-thumbnail-auto-dismiss` 连截 6 张，选区同为 480,560–730,700）：
+- 前 4 张在 `x 490pt` 原列自下往上排；
+- 第 5 张原列放不下，落到**左侧新列 `x 240pt`、贴屏幕底部**（与几何脚本预测的 242 一致）；
+- 第 6 张顺着新列往上叠；6 张全部不重叠。
+
+几何自测 `/tmp/avoid2_test.swift`（与实现同构）：空屏原样；原列满 5 张 → `x 242,y 16`；左右两列都满 → `x 738`；整屏满 30 张 → 原样返回 0.001s。
+
+仍未验到：**副屏**（本机单屏）；也**没主动去试「十几张全屏塞满」**，只到 6 张 + 脚本模拟 30 张。
 
 ## 八、0.6.30 已完成
 
