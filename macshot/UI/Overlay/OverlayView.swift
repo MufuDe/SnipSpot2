@@ -214,6 +214,9 @@ class OverlayView: NSView {
     private var isDraggingSelection: Bool = false
     private var isResizingSelection: Bool = false
     private var resizeHandle: ResizeHandle = .none
+    /// 拖角时 ⇧ 锁轴的基准点与锁定状态（0 未锁 / 1 水平 / 2 垂直），一次拖动内固定
+    private var resizeAxisLock: Int = 0
+    private var resizeAxisStart: NSPoint = .zero
     private var dragOffset: NSPoint = .zero
     private var lastDragPoint: NSPoint?  // for shift constraint on flagsChanged
     private var spaceRepositioning: Bool = false  // Space held during drag to reposition
@@ -7061,6 +7064,8 @@ class OverlayView: NSView {
                     snappedWindowID = nil
                     snappedWindowImage = nil
                     resizeHandle = handle
+                    resizeAxisStart = point
+                    resizeAxisLock = 0
                     return
                 }
             }
@@ -8625,7 +8630,30 @@ class OverlayView: NSView {
         let r = selectionRect
         var newRect = r
 
-        switch resizeHandle {
+        // 按住 ⇧ 锁轴：拖角的时候只改位移大的那条边（跟「移动」的手感一致），
+        // 免得想对齐右边却把高度也带歪。方向按「按下点起算的累计位移」一次锁定，
+        // 逐帧比较会随矩形变化来回翻，反而两边都被拖动。
+        var handle = resizeHandle
+        if !modifiers.contains(.shift) {
+            resizeAxisLock = 0
+        } else if resizeAxisLock == 0 {
+            let adx = abs(point.x - resizeAxisStart.x)
+            let ady = abs(point.y - resizeAxisStart.y)
+            if adx > 3 || ady > 3 { resizeAxisLock = adx >= ady ? 1 : 2 }
+        }
+        if resizeAxisLock != 0 {
+            switch handle {
+            case .topLeft, .topRight, .bottomLeft, .bottomRight:
+                let movesLeft = (handle == .topLeft || handle == .bottomLeft)
+                let movesTop = (handle == .topLeft || handle == .topRight)
+                handle = resizeAxisLock == 1 ? (movesLeft ? .left : .right)
+                                             : (movesTop ? .top : .bottom)
+            default:
+                break
+            }
+        }
+
+        switch handle {
         case .topLeft:
             let newX = min(point.x, r.maxX - minSize)
             let newMaxY = max(point.y, r.minY + minSize)
@@ -8662,14 +8690,14 @@ class OverlayView: NSView {
         // Boundary snap (before aspect, so the locked ratio is preserved): snap
         // the dragged edge(s) to nearby strong image edges. Option bypasses.
         if boundarySnapEnabled, !modifiers.contains(.option), let index = boundarySnapIndex {
-            newRect = applyBoundarySnap(to: newRect, handle: resizeHandle, minSize: minSize, index: index)
+            newRect = applyBoundarySnap(to: newRect, handle: handle, minSize: minSize, index: index)
         } else if boundarySnapGuideX != nil || boundarySnapGuideY != nil {
             boundarySnapGuideX = nil
             boundarySnapGuideY = nil
         }
 
         if let aspect = lockedAspect, aspect > 0 {
-            newRect = constrainToAspect(newRect, aspect: aspect, handle: resizeHandle, minSize: minSize)
+            newRect = constrainToAspect(newRect, aspect: aspect, handle: handle, minSize: minSize)
         }
 
         selectionRect = newRect
