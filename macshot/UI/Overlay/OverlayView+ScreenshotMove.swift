@@ -9,6 +9,8 @@ extension OverlayView {
 
     func toggleMoveScreenshotMode() {
         guard !quadMode else { return }
+        // 两个「移动」是互斥的：从移动选区切过来时先把那边收掉，不然光标和按钮状态会打架
+        if isKeyboardMoveSelectionActive { endKeyboardMoveSelection() }
         moveScreenshotMode.toggle()
         resetScreenshotNudgeSession()
         rebuildToolbarLayout()
