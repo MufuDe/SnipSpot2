@@ -19,6 +19,9 @@ class ToolbarButtonView: NSView {
     var micLevel: Float = 0 { didSet { if abs(oldValue - micLevel) > 0.005 { needsDisplay = true } } }
 
     private var isHovered: Bool = false
+    /// 键盘触发的短暂高亮：让人看到「我按的这个键，对应的是这个按钮」。
+    private var isFlashing: Bool = false
+    private var flashToken: Int = 0
     var isPressed: Bool = false
     private var trackingArea: NSTrackingArea?
     private var suppressHoverStartPoint: NSPoint?
@@ -86,11 +89,26 @@ class ToolbarButtonView: NSView {
         needsDisplay = true
     }
 
+    /// 键盘触发对应按钮时闪一下（0.45s）。连续按同一个键会续期而不是叠加。
+    func flash(duration: TimeInterval = 0.45) {
+        flashToken &+= 1
+        let token = flashToken
+        isFlashing = true
+        needsDisplay = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
+            guard let self, self.flashToken == token else { return }
+            self.isFlashing = false
+            self.needsDisplay = true
+        }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         // Background
         let bg: NSColor
         if isPressed {
             bg = ToolbarLayout.accentColor.withAlphaComponent(0.6)
+        } else if isFlashing {
+            bg = ToolbarLayout.accentColor.withAlphaComponent(0.35)
         } else if isOn {
             bg = ToolbarLayout.accentColor
         } else if isHovered {
@@ -100,6 +118,13 @@ class ToolbarButtonView: NSView {
         }
         bg.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: Self.radius, yRadius: Self.radius).fill()
+        if isFlashing {
+            ToolbarLayout.accentColor.setStroke()
+            let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.75, dy: 0.75),
+                                    xRadius: Self.radius, yRadius: Self.radius)
+            ring.lineWidth = 1.5
+            ring.stroke()
+        }
 
         // Mic level fill — green bar rising from the bottom inside the button
         if micLevel > 0.001 {
