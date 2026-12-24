@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.19**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.20**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -26,9 +26,9 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 sed -i '' 's/MARKETING_VERSION = 0.6.5;/MARKETING_VERSION = 0.6.6;/g' macshot.xcodeproj/project.pbxproj
 
 ./tools/build.sh          # 约 2–4 分钟，产物落在仓库上一级：../SnipSpot2-X.Y.Z-universal.dmg
-osascript -e 'quit app "SnipSpot2"'
-rm -rf /Applications/SnipSpot2.app && cp -R build/Build/Products/Release/SnipSpot2.app /Applications/
-open -a SnipSpot2
+pkill -x SnipSpot2   # 进程名仍是 SnipSpot2（可执行文件名没改），只有 app 包名是「一截」
+rm -rf /Applications/一截.app && cp -R build/Build/Products/Release/一截.app /Applications/
+open -a "/Applications/一截.app"
 ```
 
 - 签名身份只有 `IceLite Local Signing`（`B582A0BD05D39F01CB65467E28A7798EE9C9CE20`），`tools/build.sh` 里已写死，别改。
@@ -85,6 +85,26 @@ open -a SnipSpot2
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.20 已完成
+
+**① 应用有了本土化中文名「一截」；② 操作反馈从顶部居中 toast 改成贴着选区的小气泡。**
+
+中文名落三处：
+- `macshot/Info.plist` 加 `CFBundleDisplayName` / `CFBundleName` = 一截；
+- 新建 `macshot/zh-Hans.lproj/InfoPlist.strings`、`zh-Hant.lproj/InfoPlist.strings`（各两行），Xcode 16 同步文件夹自动入包，不用动 pbxproj；
+- `tools/build.sh` 加 `DISPLAY_NAME=一截`：xcodebuild 之后把 `SnipSpot2.app` **mv 成 `一截.app`** 再签名，DMG `-volname` 用 一截，安装提示改成 `rm -rf /Applications/一截.app`。DMG 文件名仍是 `SnipSpot2-<ver>-universal.dmg`。
+
+验证：`/Applications/一截.app` 存在；`Finder displayed name` = 一截；`defaults read .../Info.plist CFBundleDisplayName` = 一截；`NSRunningApplication.localizedName` = 一截；**进程名/可执行文件名仍是 SnipSpot2**，所以 `pkill -x SnipSpot2` 照旧管用。注意 `Bundle.localizedInfoDictionary` 在命令行 swift 进程里读是空（preferredLocalizations=["en"]），别用它验证，用 `localizedName`。
+
+气泡（`showSelectionBubble(_:duration:)`，默认 1.4s）：
+- **必须是子视图，不能画在 `OverlayView.draw()` 里**。实测在 `draw()` 里画的药丸/toast 在这个 overlay 窗口上根本不合成（draw 确实被调用了，日志打得出来，像素就是不出现）；而工具条、`800 × 480` 尺寸框这些子视图一定可见。所以新增 `SelectionBubbleView: NSView`（圆角 7、黑 0.78、白 12.5pt medium），`addSubview` 到 OverlayView，定时器到点 removeFromSuperview。
+- 位置：**选区内侧底部居中**（`selectionRect.minY + 10`，水平居中再夹进 bounds）。放在选区外面（上/下）会正好落在工具条底下被完全挡住——踩过。
+- 已接入四处：`showEdgeLimitToast()`（已到屏幕边缘）、`enterMoveScreenshotModeRedirected()`（已切换移动截图）、`toggleMoveScreenshotMode()` 的开/关两句（含 `OverlayView+ScreenshotMove.swift` 里那个三元表达式）。
+
+实测（0.6.20，/Applications/一截.app）：选区拖到 x=0 后连按 ← → 框贴左边不动，选区内侧底部弹出「已到屏幕边缘」黑色小药丸，白色中文，不遮工具条。
+
+**这一版最大的坑：以为改了代码没生效，其实是本机跑着两份实例**——一份是很早从终端手工 `SnipSpot2 &` 起的旧二进制（`/Applications` 覆盖安装后它还在内存里跑旧代码），`pkill -x SnipSpot2` 之后 `open -a` 又拉起新的，于是你以为在测新版，其实两个都在。**排查任何「改了没变化」先 `ps -ax | grep SnipSpot2` 看 PID，不行就 `kill -9` 明确按 PID 杀，再确认只有一个进程、且 `defaults read /Applications/一截.app/Contents/Info.plist CFBundleShortVersionString` 是新版。**
 
 ## 八、0.6.19 已完成
 
