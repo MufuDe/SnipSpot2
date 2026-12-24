@@ -6050,6 +6050,11 @@ class OverlayView: NSView {
     var screenshotMoveStartAnnotations: [(Annotation, Annotation)] = []
     /// 本次拖动开始时是否已经「搬过画面」（撤销要还原这个标记，它决定工具条状态）
     var screenshotMoveWasShifted = false
+    /// 方向键微调「移动截图」的会话状态（基准图/基准框/累计位移）
+    var screenshotNudgeBaseImage: NSImage?
+    var screenshotNudgeBaseRect: NSRect = .zero
+    var screenshotNudgeOffset: NSPoint = .zero
+    var lastScreenshotNudgeAt = Date.distantPast
     var screenshotMoveTick = Date.distantPast
     /// 每条译注第一次打开改字面板时的机器译文（「复原」用）
     var translateMachineText: [ObjectIdentifier: String] = [:]
@@ -10798,6 +10803,21 @@ class OverlayView: NSView {
             return
         }
 
+        // 「移动截图」模式下方向键微调整块：1 pt，按住 ⇧ 10 pt。
+        // 放在标注微调之前——这时整块才是用户在挪的东西。
+        if (123...126).contains(event.keyCode), state == .selected, textEditView == nil,
+           moveScreenshotMode, selectedAnnotations.isEmpty, currentAnnotation == nil,
+           KeyboardShortcutMatcher.modifiers(in: event).subtracting(.shift).isEmpty {
+            let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
+            switch event.keyCode {
+            case 123: nudgeScreenshot(dx: -step, dy: 0)
+            case 124: nudgeScreenshot(dx: step, dy: 0)
+            case 125: nudgeScreenshot(dx: 0, dy: -step)
+            default: nudgeScreenshot(dx: 0, dy: step)
+            }
+            return
+        }
+
         // Arrow keys nudge the selected annotations: 1 pt, or 10 pt with Shift.
         if (123...126).contains(event.keyCode), state == .selected, textEditView == nil,
            !selectedAnnotations.isEmpty, !isDraggingAnnotation, !isResizingAnnotation, !isRotatingAnnotation,
@@ -11269,6 +11289,7 @@ class OverlayView: NSView {
             resetZoom()
         case .screenshotMove(let previousImage, let previousRect, let snapshots, let wasShifted):
             // 撤销「移动截图」：底图、选区、标注一起退回原处
+            resetScreenshotNudgeSession()
             let currentImage = screenshotImage?.copy() as? NSImage ?? previousImage
             let currentSnaps = restoreAnnotationSnapshots(snapshots)
             redoStack.append(.screenshotMove(previousImage: currentImage,
@@ -11384,6 +11405,7 @@ class OverlayView: NSView {
             cachedCompositedImage = nil
         case .screenshotMove(let nextImage, let nextRect, let snapshots, let wasShifted):
             // 重做「移动截图」
+            resetScreenshotNudgeSession()
             let currentImage = screenshotImage?.copy() as? NSImage ?? nextImage
             let currentSnaps = restoreAnnotationSnapshots(snapshots)
             undoStack.append(.screenshotMove(previousImage: currentImage,

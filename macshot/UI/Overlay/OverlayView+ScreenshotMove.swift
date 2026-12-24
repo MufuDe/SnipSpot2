@@ -10,6 +10,7 @@ extension OverlayView {
     func toggleMoveScreenshotMode() {
         guard !quadMode else { return }
         moveScreenshotMode.toggle()
+        resetScreenshotNudgeSession()
         rebuildToolbarLayout()
         repositionToolbars()
         needsDisplay = true
@@ -26,6 +27,7 @@ extension OverlayView {
         screenshotMoveAppliedDx = 0
         screenshotMoveAppliedDy = 0
         // 记下拖动前的样子，松手后整块入撤销栈（画面搬走了必须能撤回来）
+        resetScreenshotNudgeSession()
         screenshotMoveStartAnnotations = annotations.map { ($0, $0.clone()) }
         screenshotMoveWasShifted = screenshotShifted
         NSCursor.closedHand.set()
@@ -49,7 +51,7 @@ extension OverlayView {
         if dx == 0, dy == 0, screenshotMoveAppliedDx == 0, screenshotMoveAppliedDy == 0 { return }
 
         selectionRect = base.offsetBy(dx: dx, dy: dy)
-        stampFrame(base: start, dx: dx, dy: dy)
+        stampFrame(base: start, src: screenshotMoveStartRect, dx: dx, dy: dy)
         // 标注跟着框一起走：按「相对上一次」的增量平移，避免累积漂移
         let stepX = dx - screenshotMoveAppliedDx
         let stepY = dy - screenshotMoveAppliedDy
@@ -64,6 +66,7 @@ extension OverlayView {
             screenshotMoveAppliedDy = dy
             cachedCompositedImage = nil
         }
+        updateResolutionBox()   // 尺寸气泡（800 × 480）跟着整块一起走
         repositionToolbars()
     }
 
@@ -86,12 +89,64 @@ extension OverlayView {
         needsDisplay = true
     }
 
+    /// 方向键微调整块（1pt，按住 ⇧ 10pt）。
+    /// 连续按一小段时间算一次撤销，不会每按一下占一格。
+    func nudgeScreenshot(dx: CGFloat, dy: CGFloat) {
+        guard state == .selected, let current = screenshotImage else { return }
+        let now = Date()
+        let freshSession = screenshotNudgeBaseImage == nil
+            || now.timeIntervalSince(lastScreenshotNudgeAt) > 1.5
+        if freshSession {
+            screenshotNudgeBaseImage = current
+            screenshotNudgeBaseRect = selectionRect
+            screenshotNudgeOffset = .zero
+            undoStack.append(.screenshotMove(
+                previousImage: (current.copy() as? NSImage) ?? current,
+                previousSelectionRect: selectionRect,
+                annotationSnapshots: annotations.map { ($0, $0.clone()) },
+                wasShifted: screenshotShifted))
+            redoStack.removeAll()
+        }
+        lastScreenshotNudgeAt = now
+        guard let base = screenshotNudgeBaseImage else { return }
+
+        let baseRect = screenshotNudgeBaseRect
+        var nx = screenshotNudgeOffset.x + dx
+        var ny = screenshotNudgeOffset.y + dy
+        nx = max(-baseRect.minX, min(nx, bounds.width - baseRect.maxX))
+        ny = max(-baseRect.minY, min(ny, bounds.height - baseRect.maxY))
+        let realDx = nx - screenshotNudgeOffset.x
+        let realDy = ny - screenshotNudgeOffset.y
+        guard realDx != 0 || realDy != 0 else { return }   // 已经贴边，别再白重绘
+
+        screenshotNudgeOffset = NSPoint(x: nx, y: ny)
+        selectionRect = baseRect.offsetBy(dx: nx, dy: ny)
+        stampFrame(base: base, src: baseRect, dx: nx, dy: ny)
+        for ann in annotations {
+            ann.move(dx: realDx, dy: realDy)
+            if ann.tool == .loupe, let src = ann.loupeSourceRect {
+                ann.loupeSourceRect = src.offsetBy(dx: realDx, dy: realDy)
+            }
+        }
+        cachedCompositedImage = nil
+        updateResolutionBox()
+        repositionToolbars()
+        needsDisplay = true
+    }
+
+    /// 结束微调会话（换模式、开始拖动、撤销重做时都要断开基准）
+    func resetScreenshotNudgeSession() {
+        screenshotNudgeBaseImage = nil
+        screenshotNudgeBaseRect = .zero
+        screenshotNudgeOffset = .zero
+        lastScreenshotNudgeAt = .distantPast
+    }
+
     /// 以拖拽起点的底图为基准重新合成（不累积重采样，画质不会越拖越糊）。
     /// 底图原样铺满，只把「原框里那块内容」贴到框的新位置 ——
     /// 于是整块（框+画面）在一起挪，框外的背景完全不动。
-    private func stampFrame(base: NSImage, dx: CGFloat, dy: CGFloat) {
+    private func stampFrame(base: NSImage, src: NSRect, dx: CGFloat, dy: CGFloat) {
         let size = base.size
-        let src = screenshotMoveStartRect
         let dest = src.offsetBy(dx: dx, dy: dy)
         let out = NSImage(size: size, flipped: false) { rect in
             base.draw(in: rect, from: .zero, operation: .copy, fraction: 1.0)
