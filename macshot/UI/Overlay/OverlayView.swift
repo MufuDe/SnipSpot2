@@ -10908,7 +10908,7 @@ class OverlayView: NSView {
             case 125: moved = nudgeScreenshot(dx: 0, dy: -step)
             default: moved = nudgeScreenshot(dx: 0, dy: step)
             }
-            if !moved { showEdgeLimitToast() }
+            if moved { flashToolbarButton(for: .moveScreenshot) } else { showEdgeLimitToast() }
             return
         }
 
@@ -10924,7 +10924,7 @@ class OverlayView: NSView {
             case 125: moved = nudgeMoveSelection(dx: 0, dy: -step)
             default: moved = nudgeMoveSelection(dx: 0, dy: step)
             }
-            if !moved { showEdgeLimitToast() }
+            if moved { flashToolbarButton(for: .moveSelection) } else { showEdgeLimitToast() }
             return
         }
 
