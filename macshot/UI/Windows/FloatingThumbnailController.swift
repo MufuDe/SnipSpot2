@@ -459,6 +459,9 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         dismissTask?.cancel()
         dismissTask = nil
         guard !isEditing else { return }
+        // 验收时用 `--no-thumbnail-auto-dismiss` 启动，预览就一直留着，
+        // 才可能同时看到两个预览（验避让 / 按屏重排用）。
+        guard !LaunchFlags.disablesThumbnailAutoDismiss else { return }
         let seconds = UserDefaults.standard.object(forKey: "thumbnailAutoDismiss") as? Int ?? 5
         guard seconds > 0 else { return }
         let task = DispatchWorkItem { [weak self] in self?.animateOut() }
