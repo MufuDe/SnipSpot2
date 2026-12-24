@@ -2269,17 +2269,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let gap: CGFloat = 8
         let corner = thumbnailCorner()
         let thumbSize = FloatingThumbnailController.currentThumbnailSize()
-        let xOrigin: CGFloat
-        let yOrigin: CGFloat
+        let base: NSPoint
         if let rect = captureRect, rect.width >= 1, rect.height >= 1,
            let origin = Self.thumbnailOrigin(near: rect, thumbSize: thumbSize,
                                              in: screenFrame, padding: padding, gap: gap) {
-            xOrigin = origin.x
-            yOrigin = origin.y
+            base = origin
         } else {
-            xOrigin = thumbnailX(for: thumbSize.width, in: screenFrame, corner: corner, padding: padding)
-            yOrigin = nextThumbnailY(height: thumbSize.height, in: screenFrame, corner: corner, padding: padding, gap: gap)
+            base = NSPoint(
+                x: thumbnailX(for: thumbSize.width, in: screenFrame, corner: corner, padding: padding),
+                y: nextThumbnailY(height: thumbSize.height, in: screenFrame, corner: corner,
+                                  padding: padding, gap: gap, on: screen))
         }
+        // 屏上已经有小窗时别叠上去，先把位置让开。
+        let placed = Self.avoidingOverlap(origin: base, size: thumbSize,
+                                          occupied: visibleThumbnailFrames(),
+                                          in: screenFrame, padding: padding)
+        let xOrigin = placed.x
+        let yOrigin = placed.y
 
         let controller = FloatingThumbnailController(image: image)
         controller.historyEntryID = historyEntryID
@@ -2442,26 +2448,85 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     private func reflowThumbnails() {
         // Thumbnails reflow from a timer, which can fire while displays sleep.
-        guard let screen = NSScreen.preferred else { return }
+        // 按「小窗现在待在哪块屏」分组，各屏各排各的 —— 多屏下不会把副屏的窗拽回主屏。
         let padding: CGFloat = 16
         let gap: CGFloat = 8
-        let frame = screen.visibleFrame
         let corner = thumbnailCorner()
-        var y = corner.isTop ? frame.maxY - padding : frame.minY + padding
+
+        var groups: [(screen: NSScreen, items: [FloatingThumbnailController])] = []
         for c in thumbnailControllers where !c.isSuspended {
-            let size = c.windowFrame.size
-            let x = thumbnailX(for: size.width, in: frame, corner: corner, padding: padding)
-            let yOrigin: CGFloat
-            if corner.isTop {
-                y -= size.height
-                yOrigin = y
-                y -= gap
+            guard let screen = Self.screen(containing: c.windowFrame) ?? NSScreen.preferred else { continue }
+            if let i = groups.firstIndex(where: { $0.screen === screen }) {
+                groups[i].items.append(c)
             } else {
-                yOrigin = y
-                y += size.height + gap
+                groups.append((screen, [c]))
             }
-            c.moveTo(origin: NSPoint(x: x, y: yOrigin))
         }
+
+        for group in groups {
+            let frame = group.screen.visibleFrame
+            var y = corner.isTop ? frame.maxY - padding : frame.minY + padding
+            for c in group.items {
+                let size = c.windowFrame.size
+                let x = thumbnailX(for: size.width, in: frame, corner: corner, padding: padding)
+                let yOrigin: CGFloat
+                if corner.isTop {
+                    y -= size.height
+                    yOrigin = y
+                    y -= gap
+                } else {
+                    yOrigin = y
+                    y += size.height + gap
+                }
+                c.moveTo(origin: NSPoint(x: x, y: yOrigin))
+            }
+        }
+    }
+
+    /// 已经在屏上的预览小窗占的地方，用来给新小窗让位。
+    private func visibleThumbnailFrames() -> [NSRect] {
+        thumbnailControllers
+            .filter { !$0.isSuspended && $0.windowFrame.width >= 1 }
+            .map { $0.windowFrame }
+    }
+
+    /// 新小窗如果跟已有小窗叠在一起，就沿着竖直方向找第一块空地。
+    /// 先往下挪（跟「贴选区下方」的手感一致），到屏幕底下挪不动了就改往上。
+    static func avoidingOverlap(
+        origin: NSPoint,
+        size: NSSize,
+        occupied: [NSRect],
+        in frame: NSRect,
+        padding: CGFloat
+    ) -> NSPoint {
+        guard !occupied.isEmpty else { return origin }
+        let minY = frame.minY + padding
+        let maxY = max(frame.minY + padding, frame.maxY - size.height - padding)
+        let step: CGFloat = 16
+
+        func collides(_ p: NSPoint) -> Bool {
+            let probe = NSRect(x: p.x, y: p.y, width: size.width, height: size.height)
+                .insetBy(dx: -6, dy: -6)
+            return occupied.contains { $0.intersects(probe) }
+        }
+
+        if !collides(origin) { return origin }
+
+        var y = origin.y
+        while y > minY {
+            y = max(minY, y - step)
+            let candidate = NSPoint(x: origin.x, y: y)
+            if !collides(candidate) { return candidate }
+            if y <= minY { break }
+        }
+        y = origin.y
+        while y < maxY {
+            y = min(maxY, y + step)
+            let candidate = NSPoint(x: origin.x, y: y)
+            if !collides(candidate) { return candidate }
+            if y >= maxY { break }
+        }
+        return origin
     }
 
     /// Y origin of the next free slot on top of the visible stack.
@@ -2470,9 +2535,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         in frame: NSRect,
         corner: FloatingThumbnailCorner,
         padding: CGFloat,
-        gap: CGFloat
+        gap: CGFloat,
+        on screen: NSScreen? = nil
     ) -> CGFloat {
-        guard let top = thumbnailControllers.last(where: { !$0.isSuspended }) else {
+        // 只看同一块屏上的小窗 —— 副屏的窗口不该决定主屏的堆叠起点。
+        let sameScreen: (FloatingThumbnailController) -> Bool = { c in
+            guard !c.isSuspended else { return false }
+            guard let screen else { return true }
+            return c.windowFrame.intersects(screen.frame)
+        }
+        guard let top = thumbnailControllers.last(where: sameScreen) else {
             return corner.isTop ? frame.maxY - height - padding : frame.minY + padding
         }
         let topFrame = top.windowFrame
