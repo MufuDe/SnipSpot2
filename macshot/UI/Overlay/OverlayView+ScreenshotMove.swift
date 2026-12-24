@@ -91,8 +91,9 @@ extension OverlayView {
 
     /// 方向键微调整块（1pt，按住 ⇧ 10pt）。
     /// 连续按一小段时间算一次撤销，不会每按一下占一格。
-    func nudgeScreenshot(dx: CGFloat, dy: CGFloat) {
-        guard state == .selected, let current = screenshotImage else { return }
+    @discardableResult
+    func nudgeScreenshot(dx: CGFloat, dy: CGFloat) -> Bool {
+        guard state == .selected, let current = screenshotImage else { return false }
         let now = Date()
         let freshSession = screenshotNudgeBaseImage == nil
             || now.timeIntervalSince(lastScreenshotNudgeAt) > 1.5
@@ -108,7 +109,7 @@ extension OverlayView {
             redoStack.removeAll()
         }
         lastScreenshotNudgeAt = now
-        guard let base = screenshotNudgeBaseImage else { return }
+        guard let base = screenshotNudgeBaseImage else { return false }
 
         let baseRect = screenshotNudgeBaseRect
         var nx = screenshotNudgeOffset.x + dx
@@ -117,7 +118,7 @@ extension OverlayView {
         ny = max(-baseRect.minY, min(ny, bounds.height - baseRect.maxY))
         let realDx = nx - screenshotNudgeOffset.x
         let realDy = ny - screenshotNudgeOffset.y
-        guard realDx != 0 || realDy != 0 else { return }   // 已经贴边，别再白重绘
+        guard realDx != 0 || realDy != 0 else { return false }   // 已经贴边，别再白重绘
 
         screenshotNudgeOffset = NSPoint(x: nx, y: ny)
         selectionRect = baseRect.offsetBy(dx: nx, dy: ny)
@@ -132,6 +133,7 @@ extension OverlayView {
         updateResolutionBox()
         repositionToolbars()
         needsDisplay = true
+        return true
     }
 
     /// 结束微调会话（换模式、开始拖动、撤销重做时都要断开基准）

@@ -1018,3 +1018,4 @@
 "Move Selection (unavailable after editing)" = "移動選區（已新增標註，不可用）";
 "Move Selection (switches to Move Screenshot)" = "移動選區（將自動改用移動截圖）";
 "Switched to Move Screenshot: drag to move frame, annotations and image" = "已改用「移動截圖」：框、標註和畫面一起走";
+"Selection is already at the screen edge" = "已到螢幕邊緣";

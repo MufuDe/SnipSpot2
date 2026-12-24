@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.18**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.19**；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -85,6 +85,17 @@ open -a SnipSpot2
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.19 已完成
+
+**方向键微调贴边时给反馈**（用户：贴边后没有任何反馈，容易以为按键没生效）。
+
+- `nudgeScreenshot` / `nudgeMoveSelection` 改为 `@discardableResult -> Bool`：真挪了返回 true；已经贴边（clamp 后 origin 不变 / `realDx == realDy == 0`）返回 false。
+- `keyDown` 两个方向键分支检查返回值，`!moved` 时调 `showEdgeLimitToast()`。
+- `showEdgeLimitToast()` 用 `lastEdgeLimitToastAt` 做 0.9s 节流（按住方向键连发不会刷屏），弹 `L("Selection is already at the screen edge")`。
+- 新文案 zh-Hans「已到屏幕边缘」/ zh-Hant「已到螢幕邊緣」。
+
+实测：选区拖到最左边（x=19）后连按 ← 25 次 → 停在 x=0（紫色边框贴屏幕最左）；再按一次 ← → 顶部弹「已到屏幕边缘」，框不动。
 
 ## 八、0.6.18 已完成
 
