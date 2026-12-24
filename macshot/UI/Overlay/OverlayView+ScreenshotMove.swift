@@ -14,8 +14,8 @@ extension OverlayView {
         rebuildToolbarLayout()
         repositionToolbars()
         needsDisplay = true
-        showOverlayToast(moveScreenshotMode ? L("Move Screenshot: drag to move frame and image")
-                                            : L("Move Screenshot: off"))
+        showSelectionBubble(moveScreenshotMode ? L("Move Screenshot: drag to move frame and image")
+                                               : L("Move Screenshot: off"))
     }
 
     func beginScreenshotMove(at p: NSPoint) {
