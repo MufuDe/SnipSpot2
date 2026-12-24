@@ -11005,9 +11005,14 @@ class OverlayView: NSView {
 
         switch event.keyCode {
         case 53:  // Escape
-            // 移动选区模式下按 Esc 只退出模式，不取消整次截图。
+            // 移动选区 / 移动截图模式下按 Esc 只退出模式，不取消整次截图。
             if isKeyboardMoveSelectionActive {
                 endKeyboardMoveSelection()
+                needsDisplay = true
+                return
+            }
+            if moveScreenshotMode {
+                toggleMoveScreenshotMode()   // 自带「移动截图：已关闭」气泡
                 needsDisplay = true
                 return
             }
