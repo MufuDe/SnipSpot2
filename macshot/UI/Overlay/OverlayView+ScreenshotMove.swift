@@ -35,7 +35,7 @@ extension OverlayView {
         NSCursor.closedHand.set()
     }
 
-    func updateScreenshotMove(to p: NSPoint, force: Bool = false) {
+    func updateScreenshotMove(to p: NSPoint, force: Bool = false, modifiers: NSEvent.ModifierFlags? = nil) {
         guard let start = screenshotMoveStartImage,
               let origin = screenshotMoveStartPoint else { return }
         let now = Date()
@@ -45,6 +45,10 @@ extension OverlayView {
 
         var dx = (p.x - origin.x).rounded()
         var dy = (p.y - origin.y).rounded()
+        // 按住 ⇧ 锁轴：只走位移大的那个方向，方便把面板贴着某条边对齐
+        if (modifiers ?? NSEvent.modifierFlags).contains(.shift), dx != 0 || dy != 0 {
+            if abs(dx) >= abs(dy) { dy = 0 } else { dx = 0 }
+        }
         // 别让整块跑出屏幕
         let base = screenshotMoveStartRect
         dx = max(-base.minX, min(dx, bounds.width - base.maxX))
