@@ -2492,6 +2492,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     /// 新小窗如果跟已有小窗叠在一起，就沿着竖直方向找第一块空地。
     /// 先往下挪（跟「贴选区下方」的手感一致），到屏幕底下挪不动了就改往上。
+    /// 整列都排满了就换到旁边开一列（从下往上重新排），两边都排满才认命重叠。
     static func avoidingOverlap(
         origin: NSPoint,
         size: NSSize,
@@ -2502,7 +2503,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         guard !occupied.isEmpty else { return origin }
         let minY = frame.minY + padding
         let maxY = max(frame.minY + padding, frame.maxY - size.height - padding)
+        let minX = frame.minX + padding
+        let maxX = max(minX, frame.maxX - size.width - padding)
         let step: CGFloat = 16
+        let columnGap: CGFloat = 8
 
         func collides(_ p: NSPoint) -> Bool {
             let probe = NSRect(x: p.x, y: p.y, width: size.width, height: size.height)
@@ -2525,6 +2529,31 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             let candidate = NSPoint(x: origin.x, y: y)
             if !collides(candidate) { return candidate }
             if y >= maxY { break }
+        }
+
+        // 这一列塞满了：去左右两侧开新列，每列都从底部开始重新往上找。
+        func firstFreeY(inColumn x: CGFloat) -> CGFloat? {
+            var candidateY = minY
+            while true {
+                if !collides(NSPoint(x: x, y: candidateY)) { return candidateY }
+                if candidateY >= maxY { return nil }
+                candidateY = min(maxY, candidateY + step)
+            }
+        }
+
+        var column = 1
+        let columnSpan = size.width + columnGap
+        let maxColumns = max(1, Int((maxX - minX) / columnSpan) + 1)
+        while column <= maxColumns {
+            let dx = CGFloat(column) * columnSpan
+            for rawX in [origin.x - dx, origin.x + dx] {
+                let x = min(max(rawX, minX), maxX)
+                guard abs(x - origin.x) >= columnSpan - 0.5 else { continue }
+                if let freeY = firstFreeY(inColumn: x) {
+                    return NSPoint(x: x, y: freeY)
+                }
+            }
+            column += 1
         }
         return origin
     }
