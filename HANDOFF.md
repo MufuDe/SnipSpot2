@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.24**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.25**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -67,7 +67,9 @@ open -a "/Applications/一截.app"
 11. `xcodebuild test` 跑不了：scheme `macshot` 没配 test action（`Scheme macshot is not currently configured for the test action`）。单测只能靠改完手测，别在这上面耗时间。
 12. **`/tmp/click`、`/tmp/dragto` 现在一跑就 `Trace/BPT trap: 5` 崩**（0.6.9 这轮开始）。改用自己写的 `/tmp/mouse.swift`（CGEvent）：`swift /tmp/mouse.swift click X,Y`、`drag X1,Y1 X2,Y2`（24 步慢拖）、`move X1,Y1 X2,Y2`（只移动指针不开按键，配合空格移动用）、`key 键码 [fn]`。坐标是**左下角原点**（AppKit），而 AX 给的 position 是左上角原点，换算 `y = 982 - y_ax`。
 13. 状态栏菜单这样点才稳：先 `click menu bar item 1 of menu bar 2`（打开菜单），再 `perform action "AXPress" of (menu item "捕获区域" of menu 1 of menu bar item 1 of menu bar 2)`。直接 `click menu item ...` 只会把菜单关掉、动作不触发；按坐标点菜单项则取决于菜单实际弹出位置（AX 的 `position/size` 可以读到，0.6.10 实测是 `1091,43` 243×22）。
-14. 工具条按钮的坐标只能靠截图量：工具条是 chrome 面板里的自绘 NSView，AX 读不到子按钮；且工具条会随选区重新布局（并不总是左对齐选区）。测「按住按钮拖」这种交互，用 `drag` 从量化出来的按钮中心按下——量偏 20pt 就可能点到隔壁的 ✕ 直接把 overlay 关掉。
+15. **合成事件会残留修饰键**，现象是「单键快捷键全部失效、⇧ 锁轴也不生效」，看着像功能坏了。用 CGEvent 连发 ⇧/⌘ 后若没释放，`NSEvent.modifierFlags` 会一直带 `maskCommand`（1<<20），而 `keyDown` 里「无 ⌘/⌥/⌃」的守卫就永远不过。诊断：`/tmp/modcheck` 打印当前 flags；复位：`/tmp/clearflags`（对 56/60/55/54/58/61/59/62 逐个 keyUp 再补一个空 flags 的 flagsChanged）。0.6.25 这轮为这一个问题白跑了五六轮。
+16. **`W`（移动截图）只在非编辑态生效**：`isEditorMode` 为真时 `w` 被 `ToolShortcutManager.lookupAction(..., inEditor: true)` 解析成画笔类工具，`keyDown` 里 `if !isEditorMode` 直接把移动截图挡掉。要测 W 先确认当前没有工具被选中（工具条最左那个箭头图标不是紫色）。**但 `event.charactersIgnoringModifiers` 为空时也会静默无事发生**——合成键盘事件偶尔拿不到字符，重发即可。
+17. 工具条按钮的坐标只能靠截图量：工具条是 chrome 面板里的自绘 NSView，AX 读不到子按钮；且工具条会随选区重新布局（并不总是左对齐选区）。测「按住按钮拖」这种交互，用 `drag` 从量化出来的按钮中心按下——量偏 20pt 就可能点到隔壁的 ✕ 直接把 overlay 关掉。
 
 ## 六、已经拍板的方向（不要再来回问）
 
@@ -85,6 +87,15 @@ open -a "/Applications/一截.app"
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.25 已完成
+
+- **拖动时按住 ⇧ 锁轴**（两个「移动」都支持）：`updateScreenshotMove` 与 `updateKeyboardMoveSelection` 里，⇧ 时把位移小的那一轴归零。
+  - 移动截图用「相对起点的总位移」判断主轴，天然稳定；移动选区是逐帧增量，所以加了 `keyboardMoveAxisLock`（阈值 3pt 先定方向，一次拖动内固定，松开 ⇧ 复位），否则对角抖动会让方向来回翻。
+  - `updateScreenshotMove` 新增 `modifiers:` 参数，拖动/松手两个调用点传 `event.modifierFlags`——**不要用 `NSEvent.modifierFlags` 全局状态**，自动化测试里它是空的（见第五节坑 15）。
+- 保留：方向键微调 ⇧ = 10pt（0.6.18 起）。
+
+实测（0.6.25，/Applications/一截.app）：选区 499,299–900,540、按 W 进移动截图后，`/tmp/shiftdrag` 斜拖 (+60,+80) → 选区变成 499,379–900,620（x 完全没动，只走垂直）；紧接着普通拖 (+60,+60) → 559,439–960,680（两轴都跟）。移动选区（按住空格 + ⇧）斜拖 (+40,+70) → 299→369，x 仍 499，同样只走一轴。
 
 ## 八、0.6.24 已完成
 
