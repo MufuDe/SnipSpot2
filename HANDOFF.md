@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.25**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.26**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -87,6 +87,13 @@ open -a "/Applications/一截.app"
 3. **「拖动选区跳」0.6.11 已按最终结论收口**：现在移动选区是开关式模式 + 增量位移 + 边界夹取，四角实测都能贴边、松开不退出、不再有「抓取点 offset 很大导致整块瞬移」。**如果还说跳**，剩下的怀疑点只有 `boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时靠近别的窗口边缘会被吸过去，位移受 `boundarySnapRadiusPoints` 限制）。（历史：0.6.10 已按「选区被拖出屏幕」处理过一轮）：三处移动（按住选区拖 / 空格移 / 工具条「移动选区」按钮拖）都过了 `clampedSelectionToBounds`，选区不再能离开本屏。实测空格把选区推向右边，右边框停在屏幕内侧、手柄完整、尺寸不变。**如果用户还说跳**，下一个怀疑点：`boundarySnappedMovedRect` 的窗口吸附（吸附模式为「窗口」时，靠近另一个窗口边缘会被吸过去，位移量受 `boundarySnapRadiusPoints` 限制），以及从工具条按钮拖时抓取点在按钮上（offset 很大，1:1 跟手会显得整块瞬移）。
 4. **预览小窗新位置没做 GUI 实测**：0.6.9 把预览改成贴选区（`AppDelegate.thumbnailOrigin(near:...)`），只做了定位算式验证（大选区 → 664,292 即选区内右下角；全屏 → 1256,16 与旧行为一致；贴底小选区 → 上方），本机没能真正走完「选区 → 确认 → 看预览落点」。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
+
+## 八、0.6.26 已完成
+
+- **拖角改大小也支持 ⇧ 锁轴**：`resizeSelection(to:modifiers:)` 里，⇧ 时把四个角换算成对应的单边（`.left/.right/.top/.bottom`），于是只动一条边；`applyBoundarySnap` 与 `constrainToAspect` 都用换算后的 `handle`。
+- **方向只能锁一次，且必须按累计位移算**：新增 `resizeAxisLock`（0/1 水平/2 垂直）+ `resizeAxisStart`（mouseDown 时的点）。第一版我用「当前点离被拖角多远」逐帧比较，结果手一动矩形就变大，ax/ay 比例跟着变→方向来回翻、两边都被拖，实测 400×240 被拖成 441×299。改成「按下点起算的累计位移 > 3pt 就锁定」后一次到位。
+
+实测（0.6.26，/Applications/一截.app）：选区 500,300–900,540（400×240pt，标签 800×480）→ ⇧ 拖右下角 (+40,+60)：变成 499..902 × 299..600，**宽度一点没变**、高度 240→300（标签 803×600）；松手后普通拖左上角 (+40,+40)：宽高一起变（803×600 → 525×518）。
 
 ## 八、0.6.25 已完成
 
