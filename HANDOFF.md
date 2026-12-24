@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.29**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.30**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -90,6 +90,21 @@ open -a "/Applications/一截.app"
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
 
+## 八、0.6.30 已完成
+
+- **验收用启动开关 `--no-thumbnail-auto-dismiss`**：新增 `macshot/Capture/LaunchFlags.swift`，直接读 `ProcessInfo.processInfo.arguments`（绕开 UserDefaults，原因见下节）；`FloatingThumbnailController.scheduleAutoDismiss()` 里 `guard !LaunchFlags.disablesThumbnailAutoDismiss else { return }`。带上参数预览永不自动消失，不带参数行为完全不变（默认仍 5 秒，或设置里的秒数）。**只有验收用，没有进设置界面**（用户偏好：可见文案要中文，且这属于测试设施，不该出现在 UI 里）。
+- 目的：0.6.29 遗留的「两个预览同时在屏」这个集成场景验不出来，加了开关才验得到。
+
+启动方式：`open -a "/Applications/一截.app" --args --no-thumbnail-auto-dismiss`（`pgrep -fl SnipSpot2` 能看到参数）。
+
+实测（0.6.30，/Applications/一截.app，均以开关启动）：
+1. **开关生效**：连截两张，20 秒后两张都还在（`/tmp/t30a.png` 截图、`/tmp/t30b.png` 20 秒后，两图一致）。
+2. **避让在应用内验到（不再是单独跑的几何脚本）**：第一张（选区 480,560–730,700）落在下方 `x 490..731 / y 707..867`；第二张（选区 480,560–770,700，base x 530）本该也在 `y 707..867`，相撞后被挪到**正上方** `x 529..772 / y 532..691`，留 16pt 间隙、不重叠——与 `/tmp/avoid_test.swift` 预测一致。
+3. **重排验到**：点掉上面那张左上角 ✕（`550,556`），剩下那张自己回到角落，无闪无跳、应用未崩（`/tmp/t30e.png`）。
+4. **默认行为没坏**：不带参数重启后截一张，1.5 秒时小窗在选区下方 `~495..730 / 705..842`，8 秒后已消失（`/tmp/t30f/g.png`）。
+
+仍未验到：**副屏**（本机只有一块屏，`reflowThumbnails()` 的按屏分组只走到单屏分支）。
+
 ## 八、0.6.29 已完成
 
 - **`reflowThumbnails()` 按屏分组**：先按「小窗当前所在屏」（`screen(containing: c.windowFrame)`）分组，各屏用自己的 `visibleFrame` 从各自角落往下排，多屏下关掉一个预览不会再把副屏的窗拽回主屏。
@@ -100,14 +115,17 @@ open -a "/Applications/一截.app"
 - 避让算法用同构副本单独跑了几何自测（`/tmp/avoid_test.swift`）：无占位原样返回；下方已被占 → 从 530,114 挪到 530,290（正好落在已有窗 112..272 的上方）；整屏塞满 → 原样返回且 0.000s，不死循环。
 - **没能验到的**：两个预览同时在屏上这一个场景，本机自动化造不出来（见下一条）。
 
-## 八、测试限制：造两个同时存在的预览
+## 八、测试限制：造两个同时存在的预览（0.6.30 已解决）
 
-预览默认 5 秒自动消失，而一次「开 overlay → 拖选区 → 回车」的自动化要 7 秒以上，所以脚本连拍两张时第一张早就没了，`thumbnailControllers` 恒为 0（0.6.29 加日志实测见过 `count=0 occupied=[]` 两次）。想验堆叠 / 避让 / reflow，必须先把 **设置 → 捕获 → Dismiss after 调成 0**（界面里的 NSStepper 减 5 下），或者人工手快连截两张。
+预览默认 5 秒自动消失，而一次「开 overlay → 拖选区 → 回车」的自动化要 7 秒以上，所以脚本连拍两张时第一张早就没了，`thumbnailControllers` 恒为 0（0.6.29 加日志实测见过 `count=0 occupied=[]` 两次）。
 
-外部改这个键**基本无效**，别浪费时间：
+**0.6.30 起用 `open -a "/Applications/一截.app" --args --no-thumbnail-auto-dismiss` 启动即可**，预览不再自动消失，堆叠 / 避让 / reflow 都能脚本化验证。另一种办法是界面里把 Dismiss after（NSStepper）减到 0，但会改到用户偏好，别用。
+
+外部改这个键**基本无效**（正是这三条逼出了 0.6.30 的启动参数）：
 - 应用是沙盒的，真实偏好在 `~/Library/Containers/io.github.mufude.snipspot2/Data/Library/Preferences/io.github.mufude.snipspot2.plist`；`defaults write io.github.mufude.snipspot2 ...` 写的是外层域，应用读不到。
 - 直接 `PlistBuddy` 改容器里的 plist 也不生效（cfprefsd 缓存会把它盖回去，实测改了 `thumbnailAutoDismiss=0` 仍然 5 秒消失）。
 - `open -a ... --args -thumbnailAutoDismiss 0` 只是把参数注册成字符串，代码里 `object(forKey:) as? Int` 读不出 Int，等于没设。
+- 关闭预览窗请**点它左上角的 ✕**；用 `/tmp/mouse move` 悬停时两张小窗有概率一起消失（原因未查明，怀疑被当成拖拽关闭），别用悬停作为测试前置。
 
 ## 八、0.6.28 已完成
 
