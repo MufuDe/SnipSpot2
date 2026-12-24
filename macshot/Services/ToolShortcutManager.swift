@@ -24,6 +24,7 @@ enum ToolShortcutManager {
         case measure
         case loupe
         case moveSelection
+        case moveScreenshot
         case adjustSelection
         case openInEditor
         case pin
@@ -58,6 +59,7 @@ enum ToolShortcutManager {
             case .measure: return L("Measure")
             case .loupe: return L("Loupe")
             case .moveSelection: return L("Move Selection")
+            case .moveScreenshot: return L("Move Screenshot")
             case .adjustSelection: return L("Auto-Adjust Selection")
             case .openInEditor: return L("Open in Editor")
             case .pin: return L("Pin")
@@ -94,6 +96,7 @@ enum ToolShortcutManager {
             case .measure: return ""
             case .loupe: return ""
             case .moveSelection: return " "
+            case .moveScreenshot: return "w"
             case .adjustSelection: return "s"
             case .openInEditor: return "e"
             case .pin: return "f"
@@ -166,6 +169,7 @@ enum ToolShortcutManager {
             case .measure: lookup[k] = .tool(.measure)
             case .loupe: lookup[k] = .tool(.loupe)
             case .moveSelection: lookup[k] = .moveSelection
+            case .moveScreenshot: lookup[k] = .moveScreenshot
             case .adjustSelection: lookup[k] = .adjustSelection
             case .openInEditor: lookup[k] = .detach
             case .pin: lookup[k] = .pin
@@ -234,6 +238,7 @@ enum ToolShortcutManager {
         case .redo: return EditorCommandShortcutManager.displayString(for: .redo)
         case .loupe: action = .loupe
         case .moveSelection: action = .moveSelection
+        case .moveScreenshot: action = .moveScreenshot
         case .adjustSelection: action = .adjustSelection
         default: action = nil
         }

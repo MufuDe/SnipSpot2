@@ -2891,7 +2891,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         let browserElementSnap = UserDefaults.standard.object(
             forKey: OverlayView.browserElementSnapEnabledKey) as? Bool ?? true
         browserElementSnapCheckbox.state = browserElementSnap ? .on : .off
-        showToolShortcutsInTooltipsCheckbox.state = UserDefaults.standard.bool(forKey: "showToolShortcutsInTooltips") ? .on : .off
+        showToolShortcutsInTooltipsCheckbox.state = (UserDefaults.standard.object(forKey: "showToolShortcutsInTooltips") as? Bool ?? true) ? .on : .off
 
         captureCursorCheckbox.state = UserDefaults.standard.bool(forKey: "captureCursor") ? .on : .off
         overlayPointerDisplayOnlyCheckbox.state = OverlayDisplayScope.pointerDisplayOnly ? .on : .off

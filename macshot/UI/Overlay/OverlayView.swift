@@ -737,7 +737,8 @@ class OverlayView: NSView {
         UserDefaults.standard.object(forKey: "disableSelectionOutsideShadow") as? Bool ?? true
     }
     private var tooltipShortcutDisplayEnabled: Bool {
-        UserDefaults.standard.bool(forKey: "showToolShortcutsInTooltips")
+        // 默认开：快捷键是新加的「移动截图」这类操作唯一的发现入口，不显示等于没有
+        UserDefaults.standard.object(forKey: "showToolShortcutsInTooltips") as? Bool ?? true
     }
 
     var cachedCompositedImage: NSImage? = nil {  // invalidated when annotations change
@@ -801,7 +802,7 @@ class OverlayView: NSView {
     private var hoveredTooltip: String?
     private var hoveredTooltipButtonView: ToolbarButtonView?
     private var isToolbarMoveDragActive = false
-    private var isKeyboardMoveSelectionActive = false
+    var isKeyboardMoveSelectionActive = false
     private var keyboardMoveSelectionOffset: NSPoint = .zero
     /// 移动模式的增量基准点（上一个鼠标位置）
     private var keyboardMoveSelectionLastPoint: NSPoint = .zero
@@ -9249,7 +9250,7 @@ class OverlayView: NSView {
         }
     }
 
-    private func endKeyboardMoveSelection() {
+    func endKeyboardMoveSelection() {
         guard isKeyboardMoveSelectionActive else { return }
         isKeyboardMoveSelectionActive = false
         moveSelectionIsSticky = false
@@ -11081,7 +11082,7 @@ class OverlayView: NSView {
                         }
                     case .detach:
                         if shouldAllowDetach() { handleToolbarAction(.detach) }
-                    case .pin, .scrollCapture:
+                    case .pin, .scrollCapture, .moveScreenshot:
                         if !isEditorMode { handleToolbarAction(action) }
                     default:
                         handleToolbarAction(action)
