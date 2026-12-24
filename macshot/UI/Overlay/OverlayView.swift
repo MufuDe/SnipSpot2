@@ -5842,6 +5842,45 @@ class OverlayView: NSView {
         }
     }
 
+    /// 贴着选区边框显示一句操作反馈（比顶部居中的 toast 更跟手，不会被忽略）。
+    /// 用子视图画：overlay 自己的 draw() 输出在不同窗口层级下不一定可见，
+    /// 而工具条、尺寸框这类子视图一定可见（实测踩过）。
+    func showSelectionBubble(_ message: String, duration: TimeInterval = 1.4) {
+        selectionBubbleTimer?.invalidate()
+        selectionBubbleMessage = message
+
+        let bubble: SelectionBubbleView
+        if let existing = selectionBubbleView as? SelectionBubbleView {
+            bubble = existing
+        } else {
+            selectionBubbleView?.removeFromSuperview()
+            bubble = SelectionBubbleView(frame: .zero)
+            addSubview(bubble)
+            selectionBubbleView = bubble
+        }
+        bubble.text = message
+        bubble.frame = selectionBubbleFrame(for: message)
+        bubble.needsDisplay = true
+
+        selectionBubbleTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) {
+            [weak self] _ in
+            self?.selectionBubbleMessage = nil
+            self?.selectionBubbleView?.removeFromSuperview()
+            self?.selectionBubbleView = nil
+        }
+    }
+
+    /// 气泡摆放：贴在选区内侧底部居中——工具条在选区外面（上或下），
+    /// 放到外面会被工具条挡住，放里面一定看得见，也不会盖住工具条。
+    private func selectionBubbleFrame(for message: String) -> NSRect {
+        let size = SelectionBubbleView.size(for: message)
+        let inset: CGFloat = 10
+        let area = bounds
+        let y = max(area.minY + 2, selectionRect.minY + inset)
+        let x = max(area.minX + 4, min(selectionRect.midX - size.width / 2, area.maxX - size.width - 4))
+        return NSRect(x: x, y: y, width: size.width, height: size.height)
+    }
+
     func showOverlayError(_ message: String, isError: Bool = true) {
         overlayErrorTimer?.invalidate()
         overlayMessageIsError = isError
@@ -6057,6 +6096,10 @@ class OverlayView: NSView {
     var lastScreenshotNudgeAt = Date.distantPast
     /// 贴边提示的节流时间戳
     var lastEdgeLimitToastAt = Date.distantPast
+    /// 贴着选区显示的操作反馈气泡（到边了 / 已切换模式这类）
+    var selectionBubbleMessage: String?
+    var selectionBubbleTimer: Timer?
+    var selectionBubbleView: NSView?
     var screenshotMoveTick = Date.distantPast
     /// 每条译注第一次打开改字面板时的机器译文（「复原」用）
     var translateMachineText: [ObjectIdentifier: String] = [:]
@@ -9051,13 +9094,13 @@ class OverlayView: NSView {
             rebuildToolbarLayout()
             repositionToolbars()
             needsDisplay = true
-            showOverlayToast(L("Move Screenshot: off"))
+            showSelectionBubble(L("Move Screenshot: off"))
             return
         }
         rebuildToolbarLayout()
         repositionToolbars()
         needsDisplay = true
-        showOverlayToast(L("Switched to Move Screenshot: drag to move frame, annotations and image"))
+        showSelectionBubble(L("Switched to Move Screenshot: drag to move frame, annotations and image"))
     }
 
     @discardableResult
@@ -9152,7 +9195,7 @@ class OverlayView: NSView {
         let now = Date()
         guard now.timeIntervalSince(lastEdgeLimitToastAt) > 0.9 else { return }
         lastEdgeLimitToastAt = now
-        showOverlayToast(L("Selection is already at the screen edge"))
+        showSelectionBubble(L("Selection is already at the screen edge"))
     }
 
     /// 四向移动光标：白线黑描边，十字＋四个箭头，和系统的「移动」手势一个意思。
@@ -12154,6 +12197,31 @@ extension OverlayView: AnnotationCanvas {
 extension OverlayView: TextEditingCanvas {}
 
 /// Small rounded-rect tooltip view used for editor mode toolbar hover labels.
+/// 贴着选区边框的小气泡（操作反馈）。自绘圆角黑底 + 白字，尺寸按文案算。
+private class SelectionBubbleView: NSView {
+    var text: String = ""
+
+    private static let font = NSFont.systemFont(ofSize: 12.5, weight: .medium)
+    private static let padX: CGFloat = 10
+    private static let padY: CGFloat = 5
+
+    static func size(for text: String) -> NSSize {
+        let attrs: [NSAttributedString.Key: Any] = [.font: font]
+        let textSize = (text as NSString).size(withAttributes: attrs)
+        return NSSize(width: ceil(textSize.width) + padX * 2, height: ceil(textSize.height) + padY * 2)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: Self.font,
+            .foregroundColor: NSColor.white,
+        ]
+        NSColor.black.withAlphaComponent(0.78).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 7, yRadius: 7).fill()
+        (text as NSString).draw(at: NSPoint(x: Self.padX, y: Self.padY), withAttributes: attrs)
+    }
+}
+
 private class TooltipBackgroundView: NSView {
     var text: String = ""
 
