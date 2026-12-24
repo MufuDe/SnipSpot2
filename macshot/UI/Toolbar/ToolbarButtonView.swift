@@ -107,7 +107,7 @@ class ToolbarButtonView: NSView {
         let bg: NSColor
         if isPressed {
             bg = ToolbarLayout.accentColor.withAlphaComponent(0.6)
-        } else if isFlashing {
+        } else if isFlashing && !isOn {
             bg = ToolbarLayout.accentColor.withAlphaComponent(0.35)
         } else if isOn {
             bg = ToolbarLayout.accentColor
@@ -119,7 +119,8 @@ class ToolbarButtonView: NSView {
         bg.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: Self.radius, yRadius: Self.radius).fill()
         if isFlashing {
-            ToolbarLayout.accentColor.setStroke()
+            // 已经点亮（isOn）的按钮底色本来就是强调色，描边改用白色才看得见
+            (isOn ? NSColor.white.withAlphaComponent(0.9) : ToolbarLayout.accentColor).setStroke()
             let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.75, dy: 0.75),
                                     xRadius: Self.radius, yRadius: Self.radius)
             ring.lineWidth = 1.5
