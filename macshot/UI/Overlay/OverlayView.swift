@@ -806,6 +806,8 @@ class OverlayView: NSView {
     private var keyboardMoveSelectionOffset: NSPoint = .zero
     /// 移动模式的增量基准点（上一个鼠标位置）
     private var keyboardMoveSelectionLastPoint: NSPoint = .zero
+    /// 移动模式下 ⇧ 锁轴：0 不锁 / 1 只走水平 / 2 只走垂直（一次拖动内固定，避免对角抖动来回翻）
+    private var keyboardMoveAxisLock: Int = 0
     /// 移动模式是否为工具条按钮触发的「开关式」模式
     private var moveSelectionIsSticky = false
     /// 开关式模式下「正在按住拖动」的标志
@@ -7144,7 +7146,7 @@ class OverlayView: NSView {
             return
         }
         if screenshotMoveStartPoint != nil {
-            updateScreenshotMove(to: point)
+            updateScreenshotMove(to: point, modifiers: event.modifierFlags)
             return
         }
         if let pending = pendingDoubleClickCopy {
@@ -7838,7 +7840,7 @@ class OverlayView: NSView {
             return
         }
         if screenshotMoveStartPoint != nil {
-            updateScreenshotMove(to: convert(event.locationInWindow, from: nil), force: true)
+            updateScreenshotMove(to: convert(event.locationInWindow, from: nil), force: true, modifiers: event.modifierFlags)
             endScreenshotMove()
             return
         }
@@ -9162,6 +9164,7 @@ class OverlayView: NSView {
         // 其余三个角永远够不到边界（鼠标先出屏了）。改存上一个鼠标点，
         // 每帧按位移增量移动，四个方向都能一路推到边。
         keyboardMoveSelectionLastPoint = convert(win.mouseLocationOutsideOfEventStream, from: nil)
+        keyboardMoveAxisLock = 0
 
         setMoveButtonActive(true)
         showMoveDragTooltip(anchor: moveButton)
@@ -9174,9 +9177,16 @@ class OverlayView: NSView {
         guard isKeyboardMoveSelectionActive else { return }
         let last = keyboardMoveSelectionLastPoint
         keyboardMoveSelectionLastPoint = point
-        let dx = point.x - last.x
-        let dy = point.y - last.y
+        var dx = point.x - last.x
+        var dy = point.y - last.y
         guard dx != 0 || dy != 0 else { return }
+        // 按住 ⇧ 锁轴：一次拖动内锁定到先跑出来的那个方向，避免对角抖动来回翻
+        if !modifiers.contains(.shift) {
+            keyboardMoveAxisLock = 0
+        } else if keyboardMoveAxisLock == 0, abs(dx) > 3 || abs(dy) > 3 {
+            keyboardMoveAxisLock = abs(dx) >= abs(dy) ? 1 : 2
+        }
+        if keyboardMoveAxisLock == 1 { dy = 0 } else if keyboardMoveAxisLock == 2 { dx = 0 }
         var moved = selectionRect
         moved.origin.x += dx
         moved.origin.y += dy
