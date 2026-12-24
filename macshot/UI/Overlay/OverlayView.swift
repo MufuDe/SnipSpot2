@@ -9125,6 +9125,23 @@ class OverlayView: NSView {
         needsDisplay = true
     }
 
+    /// 「移动选区」模式下的方向键微调：只挪框，不动画面（跟拖动同一个语义）。
+    func nudgeMoveSelection(dx: CGFloat, dy: CGFloat) {
+        guard state == .selected else { return }
+        var moved = selectionRect
+        moved.origin.x += dx
+        moved.origin.y += dy
+        let clamped = clampedSelectionToBounds(moved)
+        guard clamped.origin != selectionRect.origin else { return }   // 已经贴边
+        selectionRect = clamped
+        if webcamSetupPreview != nil { repositionWebcamSetupPreview() }
+        overlayDelegate?.overlayViewSelectionDidChange(selectionRect)
+        updateResolutionBox()
+        repositionToolbars()
+        if moveSelectionIsSticky { updateMoveCursor() }
+        needsDisplay = true
+    }
+
     /// 四向移动光标：白线黑描边，十字＋四个箭头，和系统的「移动」手势一个意思。
     static let moveCursor: NSCursor = {
         let side: CGFloat = 20
@@ -10814,6 +10831,20 @@ class OverlayView: NSView {
             case 124: nudgeScreenshot(dx: step, dy: 0)
             case 125: nudgeScreenshot(dx: 0, dy: -step)
             default: nudgeScreenshot(dx: 0, dy: step)
+            }
+            return
+        }
+
+        // 「移动选区」模式（按钮开关 or 按住空格）下，方向键微调框：1 pt / ⇧ 10 pt。
+        if (123...126).contains(event.keyCode), state == .selected, textEditView == nil,
+           isKeyboardMoveSelectionActive, selectedAnnotations.isEmpty, currentAnnotation == nil,
+           KeyboardShortcutMatcher.modifiers(in: event).subtracting(.shift).isEmpty {
+            let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
+            switch event.keyCode {
+            case 123: nudgeMoveSelection(dx: -step, dy: 0)
+            case 124: nudgeMoveSelection(dx: step, dy: 0)
+            case 125: nudgeMoveSelection(dx: 0, dy: -step)
+            default: nudgeMoveSelection(dx: 0, dy: step)
             }
             return
         }
