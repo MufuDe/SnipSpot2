@@ -326,6 +326,9 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
 
     private var window: NSPanel?
     private var dismissTask: DispatchWorkItem?
+    /// 用户点了卡片上的「稍后」：这张预览先不自动消失，也不再是贴图形态。
+    /// 再点一次恢复自动消失（比「固定」轻 —— 固定会转成常驻贴图，还得手动收拾）。
+    private(set) var isDeferred = false
     private var countdownTimer: Timer?
     private var countdownStartTask: DispatchWorkItem?
     private(set) var image: NSImage
@@ -457,6 +460,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         view.onSave     = { [weak self] in self?.onSave?() }
         view.onSaveToDesktop = { [weak self] in self?.onSaveToDesktop?() }
         view.onPin      = { [weak self] in self?.onPin?();      self?.dismiss() }
+        view.onLater    = { [weak self] in self?.toggleDeferred() }
         view.onEdit     = { [weak self] in self?.openEditor() }
         view.onBodyClick = { [weak self] in self?.handleBodyClick() }
         #if !OFFLINE
@@ -486,6 +490,18 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         scheduleAutoDismiss()
     }
 
+    /// 卡片上的「稍后」：把这张预览留着，但不转成常驻贴图。
+    func toggleDeferred() {
+        isDeferred.toggle()
+        thumbnailView?.isDeferred = isDeferred
+        if isDeferred {
+            // 取消已排好的消失任务，底部的倒计时条也一起收掉。
+            pauseAutoDismiss()
+        } else {
+            scheduleAutoDismiss()
+        }
+    }
+
     private func pauseAutoDismiss() {
         dismissTask?.cancel()
         dismissTask = nil
@@ -496,6 +512,8 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         dismissTask?.cancel()
         dismissTask = nil
         guard !isEditing else { return }
+        // 点了「稍后」就不自动消失，等用户自己关或再点一次取消。
+        guard !isDeferred else { return }
         // 验收时用 `--no-thumbnail-auto-dismiss` 启动，预览就一直留着，
         // 才可能同时看到两个预览（验避让 / 按屏重排用）。
         guard !LaunchFlags.disablesThumbnailAutoDismiss else { return }
@@ -1027,6 +1045,8 @@ class ThumbnailView: NSView {
     var onSaveToDesktop: (() -> Void)?
     var onPin:      (() -> Void)?
     var onEdit:     (() -> Void)?
+    /// 「稍后」：这张预览先不自动消失（可再点取消）。
+    var onLater:    (() -> Void)?
     /// Click on the image itself (outside the buttons).
     var onBodyClick: (() -> Void)?
     #if !OFFLINE
@@ -1049,6 +1069,11 @@ class ThumbnailView: NSView {
     @objc dynamic var dismissContentOffsetX: CGFloat = 0 {
         didSet { needsDisplay = true }
     }
+    /// 已经点过「稍后」：小标常显，提示这张不会自己走。
+    var isDeferred: Bool = false {
+        didSet { if isDeferred != oldValue { needsDisplay = true } }
+    }
+
     /// Drawn grayed out while the capture is open in an editor.
     var isDimmed: Bool = false {
         didSet { if isDimmed != oldValue { needsDisplay = true } }
@@ -1087,6 +1112,7 @@ class ThumbnailView: NSView {
     #endif
     private(set) var copyBtnRect:   NSRect = .zero
     private(set) var saveBtnRect:   NSRect = .zero
+    private(set) var laterBtnRect:  NSRect = .zero
 
     private var hoveredRect: NSRect = .zero
 
@@ -1204,7 +1230,7 @@ class ThumbnailView: NSView {
 
     override func mouseMoved(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
-        var rects = [closeBtnRect, pinBtnRect, editBtnRect, copyBtnRect, saveBtnRect]
+        var rects = [closeBtnRect, pinBtnRect, editBtnRect, copyBtnRect, saveBtnRect, laterBtnRect]
         #if !OFFLINE
         rects.insert(uploadBtnRect, at: 3)
         #endif
@@ -1270,6 +1296,7 @@ class ThumbnailView: NSView {
             NSBezierPath(roundedRect: barRect, xRadius: barH / 2, yRadius: barH / 2).fill()
         }
 
+        if isDeferred && !isHovering { drawLaterPill(in: r) }
         guard isHovering else { return }
 
         // Semi-transparent dark overlay
@@ -1366,6 +1393,51 @@ class ThumbnailView: NSView {
             let strSize = str.size(withAttributes: attrs)
             str.draw(at: NSPoint(x: rect.midX - strSize.width/2, y: rect.midY - strSize.height/2), withAttributes: attrs)
         }
+
+        drawLaterPill(in: r)
+    }
+
+    /// 「稍后」小胶囊：把这张预览先留着，不转贴图。悬停时是按钮；
+    /// 点过之后不悬停也常显一行「稍后中」，免得用户以为它还会自己走。
+    private func drawLaterPill(in r: NSRect) {
+        guard isHovering || isDeferred else { laterBtnRect = .zero; return }
+        let insetX = scaled(10, minimum: 5) + scaled(28, minimum: 18)
+        let laterH = scaled(22, minimum: 16)
+        let laterFont = NSFont.systemFont(ofSize: scaled(11, minimum: 8), weight: .medium)
+        let title = (isDeferred ? L("Keeping") : L("Later")) as NSString
+        let fontAttrs: [NSAttributedString.Key: Any] = [.font: laterFont]
+        let textW = title.size(withAttributes: fontAttrs).width
+        let wantW = ceil(textW + scaled(24, minimum: 14))
+        let pillW = min(wantW, max(laterH, r.width - insetX * 2))
+        var x = r.midX - pillW / 2
+        x = min(max(x, r.minX + insetX), r.maxX - insetX - pillW)
+        // 固定在卡片底边内侧居中：左下是铅笔、右下是上传，中间这块正好空着，
+        // 也不会和「拷贝 / 存储」叠在一起。
+        let y = r.minY + scaled(8, minimum: 5)
+        let rect = NSRect(x: x, y: y, width: pillW, height: laterH)
+        laterBtnRect = isHovering ? rect : .zero
+
+        let isHit = rect == hoveredRect
+        let pill = NSBezierPath(roundedRect: rect, xRadius: laterH / 2, yRadius: laterH / 2)
+        // 悬停时卡片压了一层深色，白胶囊看得见；不悬停时底下就是截图本身，
+        // 白底截图上的白胶囊等于隐形（0.6.45 的倒计时白细线踩过同一个坑），所以改深底白字。
+        if !isHovering {
+            NSColor.black.withAlphaComponent(0.55).setFill()
+        } else if isDeferred {
+            NSColor.white.withAlphaComponent(isHit ? 0.95 : 0.3).setFill()
+        } else {
+            NSColor.white.withAlphaComponent(isHit ? 0.95 : 0.2).setFill()
+        }
+        pill.fill()
+        (isHovering ? NSColor.white.withAlphaComponent(0.45) : NSColor.white.withAlphaComponent(0.28)).setStroke()
+        pill.lineWidth = 1
+        pill.stroke()
+
+        var attrs = fontAttrs
+        attrs[.foregroundColor] = (isHovering && isHit) ? NSColor.black : NSColor.white
+        let strSize = title.size(withAttributes: attrs)
+        title.draw(at: NSPoint(x: rect.midX - strSize.width / 2, y: rect.midY - strSize.height / 2),
+                   withAttributes: attrs)
     }
 
     private func tintedWhite(_ img: NSImage) -> NSImage {
@@ -1452,6 +1524,7 @@ class ThumbnailView: NSView {
             if optionDown { onCopyFile?() } else { onCopy?() }
             return
         }
+        if laterBtnRect.contains(p)  { onLater?();  return }
         if saveBtnRect.contains(p) {
             // ⌥ 点「存储」= 这次存到桌面，不动记住的存储目录。
             // 合成事件的 modifierFlags 不一定带上 ⌥，所以同时看全局状态。
@@ -1549,7 +1622,7 @@ class ThumbnailView: NSView {
     }
 
     private func actionButtonRect(containing point: NSPoint) -> NSRect? {
-        var rects = [closeBtnRect, pinBtnRect, editBtnRect, copyBtnRect, saveBtnRect]
+        var rects = [closeBtnRect, pinBtnRect, editBtnRect, copyBtnRect, saveBtnRect, laterBtnRect]
         #if !OFFLINE
         rects.insert(uploadBtnRect, at: 3)
         #endif
