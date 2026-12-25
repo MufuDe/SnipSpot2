@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.35**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.36**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,14 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.36 已完成
+
+- **点「存储 / 存储为…」不再先把卡片关掉**：0.6.35 及以前，按下按钮的同一拍就 `dismiss()`，然后才弹面板——面板到写完这段空档屏幕上什么都没有，中途取消还白丢一张预览。现在 `FloatingThumbnailController` 里 `view.onSave`、`contextSave()`、`contextSaveAs()` 三处去掉 `dismiss()`；`AppDelegate.saveThumbnailImage(_:onSaved:)` / `saveThumbnailImageAs(_:onSaved:)` 新增回调，在 `completion(true)` 分支里播声音 → HUD「已保存」→ 才 `onSaved()`（即关卡片）。失败 / 取消 → 卡片原地不动。「拷贝」不变（同步，即时关卡片 + 「已复制」）。
+
+实测（0.6.36，/Applications/一截.app，带 `--no-thumbnail-auto-dismiss`）：点「存储」→ 卡片留到「已保存」浮出那一刻才消失，落地文件在 `~/Library/Mobile Documents/com~apple~CloudDocs/`（测试图已删）。**没验到「取消保存后卡片保留」**：本机保存目录已被记住（0.6.35 那次选目录时写入），之后点「存储」直接静默保存、不再弹面板，取消路径无从复现；想复现得先清掉那个目录缓存，而 `saveDirectory` / `saveDirectoryBookmark` 两个键在容器 plist 和 `defaults read io.github.mufude.snipspot2` 里都读不到（疑为 cfprefsd 内存态 / security-scoped bookmark 另存）。
+
+**顺手办的清理**：按用户新规则「打出新包即清旧包」，把项目目录里 40 个历史 DMG（0.1.0–0.6.35，共 525 MB）全删了，只留 `SnipSpot2-0.6.36-universal.dmg`；上游 `SnipSpot-*.dmg` 若干（22 MB）未动（不属于我们自己的产物）。
 
 ## 八、0.6.35 已完成
 
