@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.43**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.44**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,18 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.44 已完成
+
+- 浮窗「位置」设置真正生效：`FloatingThumbnailCorner` 加 `nearCapture`；设置 → 捕获 → 预览 → 位置 五项（截图附近 / 右下 / 左下 / 右上 / 左上），值存 `thumbnailCorner`（`nearCapture` = 默认）。**以前四角只是"贴选区放不下时的退路"，选了没用**。
+- `showFloatingThumbnail` 里 `corner == .nearCapture` 才走 `thumbnailOrigin(near:)`，否则直接落角；`reflowThumbnails` 把 `nearCapture` 的窗排除出角落堆叠列，只按屏幕边界夹一下；`FloatingThumbnailCorner.direction(for:size:in:)` 按落点推滑入/滑出方向。`thumbnailEditorDidClose` 里 nearCapture 回落右下。
+- 本地化新增 `"Near capture"`（截图附近 / 截圖附近）。
+
+实测（0.6.44）：下拉五项且选中「截图附近」；默认在屏幕中部截 260×160 → 浮窗贴选区正下方；改「右下」后在左上角截 → 浮窗在右下角；改「左上」在下方截 → 浮窗在左上角；自动隐藏默认 5 秒（1.8s 在、7.3s 消失）；悬停 9 秒不消失、移开 6.5 秒后消失；先截 A 隔 4.5 秒截 B → A 按自己 5 秒消失而 B 仍在（计时器各自独立）。
+
+**没验到的**：「固定」转贴图后不自动消失（贴图无计时器，属既有行为）本轮没做实测，别在汇报里当已验证。
+
+工具坑：`/tmp/mouse`（drag/move/key）本轮起 `Trace/BPT trap: 5` 全崩，改用新编的 `/tmp/optool/drag x1 y1 x2 y2`（源码 `/tmp/optool/drag.swift`，hidSystemState 源 + warp），按键改用 `osascript -e 'tell application "System Events" to key code 36'`。另外合成点击**落到浮窗外面**会直接点到下层的 app 里（曾误触聊天输入框）——点之前先量准浮窗边界。
 
 ## 八、0.6.43 已完成
 
