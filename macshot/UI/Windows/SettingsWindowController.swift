@@ -1044,7 +1044,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         let browseBtn = NSButton(title: L("Browse…"), target: self, action: #selector(browseSavePath(_:)))
         browseBtn.bezelStyle = .rounded
 
-        stack.addArrangedSubview(labeledRow(L("Save folder:"), controls: [savePathField, browseBtn]))
+        let clearSaveBtn = NSButton(title: L("Clear"), target: self, action: #selector(clearSavePath(_:)))
+        clearSaveBtn.bezelStyle = .rounded
+
+        stack.addArrangedSubview(labeledRow(L("Save folder:"), controls: [savePathField, browseBtn, clearSaveBtn]))
         stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
 
         copyPathAfterSaveCheckbox = NSButton(
@@ -2820,7 +2823,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         // Load shortcut fields
         refreshShortcutDisplaysForKeyboardLayout()
 
-        savePathField.stringValue = SaveDirectoryAccess.displayPath
+        refreshSavePathField()
         selectSaveAction(SaveActionPreference.current)
         copyPathAfterSaveCheckbox.state = ImageSaveService.copyPathAfterSave ? .on : .off
 
@@ -3046,8 +3049,23 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         panel.begin { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
             SaveDirectoryAccess.save(url: url)
-            self?.savePathField.stringValue = url.path
+            self?.refreshSavePathField()
         }
+    }
+
+    /// 清掉记住的存储目录，下次「存储」重新弹选取文件夹。
+    @objc private func clearSavePath(_ sender: NSButton) {
+        SaveDirectoryAccess.clear()
+        refreshSavePathField()
+    }
+
+    /// 没配置目录时把字段显示成「未设置」，而不是骗人的 `~/Pictures`。
+    private func refreshSavePathField() {
+        let configured = SaveDirectoryAccess.hasConfiguredDirectory
+        savePathField.stringValue = configured
+            ? SaveDirectoryAccess.displayPath
+            : L("Not set (ask on first save)")
+        savePathField.textColor = configured ? .labelColor : .secondaryLabelColor
     }
 
     @objc private func ocrActionChanged(_ sender: NSPopUpButton) {
