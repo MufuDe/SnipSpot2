@@ -2465,20 +2465,24 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
         for group in groups {
             let frame = group.screen.visibleFrame
+            // 重排跟新预览用同一套落位规则：先照光标往下排，排不下就交给
+            // `avoidingOverlap` 去旁边开一列 —— 关掉一张不会把其余挤回一列再叠上。
+            var placed: [NSRect] = []
             var y = corner.isTop ? frame.maxY - padding : frame.minY + padding
             for c in group.items {
                 let size = c.windowFrame.size
                 let x = thumbnailX(for: size.width, in: frame, corner: corner, padding: padding)
-                let yOrigin: CGFloat
-                if corner.isTop {
-                    y -= size.height
-                    yOrigin = y
-                    y -= gap
-                } else {
-                    yOrigin = y
-                    y += size.height + gap
-                }
-                c.moveTo(origin: NSPoint(x: x, y: yOrigin))
+                let candidateY = corner.isTop ? y - size.height : y
+                let origin = Self.avoidingOverlap(
+                    origin: NSPoint(x: x, y: candidateY),
+                    size: size,
+                    occupied: placed,
+                    in: frame,
+                    padding: padding
+                )
+                c.moveTo(origin: origin)
+                placed.append(NSRect(origin: origin, size: size))
+                y = corner.isTop ? origin.y - gap : origin.y + size.height + gap
             }
         }
     }
