@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.46**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.47**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,16 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.47 已完成
+
+- 浮窗底部中间新增「稍后」胶囊（`ThumbnailView.drawLaterPill(in:)`，在铅笔和上传两个角按钮之间，固定在 `r.minY + scaled(8)`）：点一下这张预览不再自动消失，底部变常显「稍后中」；再点一次恢复自动消失。
+- 与「固定」的区别：固定是转成常驻贴图；稍后只是这张预览先不走，形态不变、可拷贝/存储/编辑，各张独立。
+- 实现：`FloatingThumbnailController.isDeferred` + `toggleDeferred()`；`scheduleAutoDismiss()` 里 `guard !isDeferred else { return }`；`ThumbnailView.isDeferred`（didSet 重画）、`onLater`、`laterBtnRect`（已加进 `actionButtonRect` / `mouseMoved` 的命中列表和 `mouseUp` 分支）。
+- 新键：`Later`（稍后/稍後，与「检查更新」菜单里已有的 `Later` 同文案）、`Keeping`（稍后中/稍後中）。
+- 三个坑：① 常显小标一开始画不出来——绘制代码在 `guard isHovering else { return }` 之后，抽成 `drawLaterPill` 并在守卫前单独调用；② 半透明白胶囊在白底截图上隐形，非悬停态改黑 0.55 底 + 白字；③ 胶囊原先跟着「拷贝/存储」堆浮动，点偏会点到存储（弹出选文件夹面板），改成固定底边居中。
+- 实测（`thumbnailAutoDismiss=3`）：悬停出现「稍后」→ 点击 → 移开等 8 秒卡片仍在、常显「稍后中」→ 再点 → 移开等 5.5 秒卡片正常飞走。测完 `thumbnailAutoDismiss` 键已删除（回默认 5 秒）。
+- 工具：新编 `/tmp/optool/mv x y`（CGWarpMouseCursorPosition + 补发 mouseMoved 才能触发悬停）；定位卡片用「悬停时卡片被压暗」做灰度扫描，稳定拿到 520..761 × 628..788，`稍后` 点 (640,769)。
 
 ## 八、0.6.46 已完成
 
