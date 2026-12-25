@@ -329,6 +329,8 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     /// 按住空格临时放大：存着放回小卡片时用的矩形（nil = 没放大）。
     private var magnifyRestoreFrame: NSRect?
     private var magnifyPollTimer: Timer?
+    /// 甩出时屏幕边缘的那条提示光带。
+    private let edgeHint = SwipeAwayEdgeHint()
     /// 用户点了卡片上的「稍后」：这张预览先不自动消失，也不再是贴图形态。
     /// 再点一次恢复自动消失（比「固定」轻 —— 固定会转成常驻贴图，还得手动收拾）。
     private(set) var isDeferred = false
@@ -732,6 +734,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     }
 
     func dismiss() {
+        edgeHint.hide()
         dismissTask?.cancel()
         dismissTask = nil
         stopMagnifyPoll()
@@ -995,6 +998,17 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         if kind == .scroll {
             prepareScrollDismissHost()
         }
+        updateSwipeHint(progress: 0.12)
+    }
+
+    /// 甩出提示：跟着拖动进度变亮，越接近「甩得掉」越明显。
+    private func updateSwipeHint(progress: CGFloat) {
+        guard let window, let screen = window.screen ?? NSScreen.preferred else {
+            edgeHint.hide()
+            return
+        }
+        edgeHint.show(on: screen, towardLeft: dismissDirection < 0,
+                      intensity: max(0.12, min(1, progress)))
     }
 
     private func updateDismissDrag(offset: CGFloat) {
@@ -1005,6 +1019,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         let startFrame = dismissDragStartFrame ?? window.frame
         let clampedOffset = max(0, offset)
         let progress = min(1, clampedOffset / dismissProgressDistance(for: startFrame))
+        updateSwipeHint(progress: progress)
 
         if isScrollDismissHostActive {
             thumbnailView?.dismissContentOffsetX = clampedOffset * dismissDirection
@@ -1023,6 +1038,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     }
 
     private func endDismissDrag(offset: CGFloat) {
+        edgeHint.hide()
         let startFrame = dismissDragStartFrame ?? targetFrame
         if offset >= dismissCompletionThreshold(for: startFrame) {
             dismissDragStartFrame = nil
@@ -1033,6 +1049,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     }
 
     private func cancelDismissDrag() {
+        edgeHint.hide()
         guard let window = window else { return }
         let restoreFrame = dismissDragStartFrame ?? targetFrame
         let wasScrollDismissHostActive = isScrollDismissHostActive
