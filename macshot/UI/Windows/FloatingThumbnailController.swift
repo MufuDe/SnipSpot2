@@ -326,6 +326,9 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
 
     private var window: NSPanel?
     private var dismissTask: DispatchWorkItem?
+    /// 按住空格临时放大：存着放回小卡片时用的矩形（nil = 没放大）。
+    private var magnifyRestoreFrame: NSRect?
+    private var magnifyPollTimer: Timer?
     /// 用户点了卡片上的「稍后」：这张预览先不自动消失，也不再是贴图形态。
     /// 再点一次恢复自动消失（比「固定」轻 —— 固定会转成常驻贴图，还得手动收拾）。
     private(set) var isDeferred = false
@@ -469,8 +472,17 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         view.onDelete   = { [weak self] in self?.onDelete?();   self?.dismiss() }
         view.onCloseAll = { [weak self] in self?.onCloseAll?() }
         view.onSaveAll  = { [weak self] in self?.onSaveAll?() }
-        view.onHoverEnter = { [weak self] in self?.pauseAutoDismiss() }
-        view.onHoverExit  = { [weak self] in self?.scheduleAutoDismiss() }
+        view.onHoverEnter = { [weak self] in
+            self?.pauseAutoDismiss()
+            self?.startMagnifyPoll()
+        }
+        view.onHoverExit = { [weak self] in
+            guard let self else { return }
+            // 放大状态下手一挪开不恢复计时，等松手（或点别处）再恢复。
+            guard !self.isMagnified else { return }
+            self.stopMagnifyPoll()
+            self.scheduleAutoDismiss()
+        }
 
         panel.contentView = view
         self.window = panel
@@ -488,6 +500,75 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         })
 
         scheduleAutoDismiss()
+    }
+
+    // MARK: - 按住空格临时放大
+
+    var isMagnified: Bool { magnifyRestoreFrame != nil }
+
+    /// 鼠标停在卡片上时按住 ⌃：放大到屏幕中间看细节，松开回到原位。
+    /// 只改窗口尺寸、不动任何持久设置，也不抢焦点。
+    func setMagnified(_ on: Bool) {
+        guard let window else { return }
+        if on {
+            guard magnifyRestoreFrame == nil else { return }
+            guard let screen = window.screen ?? NSScreen.preferred ?? NSScreen.main else { return }
+            magnifyRestoreFrame = targetFrame
+            pauseAutoDismiss()
+            let vf = screen.visibleFrame
+            let aspect = targetFrame.height > 0 ? targetFrame.width / targetFrame.height : 1.5
+            // 最多放到屏幕可用区域的 72%，同时不超过小卡片的三倍多，免得一下子糊成一片。
+            var h = min(vf.height * 0.72, max(targetFrame.height * 2.6, 320))
+            var w = h * aspect
+            if w > vf.width * 0.76 { w = vf.width * 0.76; h = w / aspect }
+            let big = NSRect(x: vf.midX - w / 2, y: vf.midY - h / 2, width: w, height: h)
+            applyMagnifiedFrame(big)
+            return
+        }
+        guard let restore = magnifyRestoreFrame else { return }
+        magnifyRestoreFrame = nil
+        applyMagnifiedFrame(restore)
+        guard !isMagnified else { return }
+        if thumbnailView?.isHovering == true {
+            stopMagnifyPoll()
+        } else {
+            stopMagnifyPoll()
+            scheduleAutoDismiss()
+        }
+    }
+
+    /// 直接换窗口尺寸（不走动画）：窗口和视图的逻辑尺寸必须同步改，
+    /// 动画中间态会出现「按钮放大了、卡片还是原尺寸」的糊图。
+    private func applyMagnifiedFrame(_ frame: NSRect) {
+        guard let window else { return }
+        thumbnailView?.setThumbSize(frame.size)
+        thumbnailView?.frame = NSRect(origin: .zero, size: frame.size)
+        window.setFrame(frame, display: true)
+        window.contentView?.needsDisplay = true
+    }
+
+    /// 卡片是 nonactivating 面板，拿不到键盘焦点；本机也没给「一截」辅助功能权限，
+    /// 全局 keyDown 监视器收不到空格（0.6.48 实测按空格毫无反应）。
+    /// 所以改用「按住 ⌃」——修饰键状态用 NSEvent.modifierFlags 就能读到，
+    /// 和 0.6.42「⌥ 改写按钮文案」是同一条路，不需要任何权限。
+    private func startMagnifyPoll() {
+        guard magnifyPollTimer == nil else { return }
+        let timer = Timer(timeInterval: 0.06, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            let down = NSEvent.modifierFlags.contains(.control)
+            if down, !self.isMagnified {
+                self.setMagnified(true)
+            } else if !down, self.isMagnified {
+                self.setMagnified(false)
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        magnifyPollTimer = timer
+    }
+
+    private func stopMagnifyPoll() {
+        magnifyPollTimer?.invalidate()
+        magnifyPollTimer = nil
     }
 
     /// 卡片上的「稍后」：把这张预览留着，但不转成常驻贴图。
@@ -653,6 +734,8 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     func dismiss() {
         dismissTask?.cancel()
         dismissTask = nil
+        stopMagnifyPoll()
+        magnifyRestoreFrame = nil
         stopCountdown()
         isInteractiveDismissActive = false
         isScrollDismissHostActive = false
@@ -833,6 +916,8 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     func moveTo(origin: NSPoint) {
         guard let window = window else { return }
         guard !isInteractiveDismissActive else { return }
+        // 放大着的时候别把它拽回小窗位置，等松手再说。
+        guard !isMagnified else { return }
         guard targetFrame.origin != origin else { return }
         let newFrame = NSRect(x: origin.x, y: origin.y, width: targetFrame.width, height: targetFrame.height)
         targetFrame = newFrame
@@ -1086,7 +1171,7 @@ class ThumbnailView: NSView {
     }
 
     private var image: NSImage
-    private let thumbSize: NSSize
+    private var thumbSize: NSSize
     private let fitsImageInPreview = UserDefaults.standard.bool(forKey: "thumbnailLetterbox")
     private var dragStartScreenPoint: NSPoint?
     private var pressedButtonRect: NSRect?
@@ -1158,6 +1243,13 @@ class ThumbnailView: NSView {
             width: thumbSize.width,
             height: thumbSize.height
         )
+    }
+
+    /// 临时放大时把「逻辑尺寸」一起换掉：`thumbnailDrawRect` 用的是 thumbSize，
+    /// 只改窗口大小会让按钮按 bounds 放大、卡片却还画成原尺寸，整块糊在一起。
+    func setThumbSize(_ size: NSSize) {
+        thumbSize = size
+        needsDisplay = true
     }
 
     private func scaled(_ value: CGFloat, minimum: CGFloat = 0) -> CGFloat {
