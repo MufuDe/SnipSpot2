@@ -1023,3 +1023,6 @@
 "Switched to Move Screenshot: drag to move frame, annotations and image" = "已改用「移動截圖」：框、標註和畫面一起走";
 "Selection is already at the screen edge" = "已到螢幕邊緣";
 "Not set (ask on first save)" = "未設定（首次儲存時詢問）";
+"Every save opens a save panel - you pick the name and the folder." = "每次儲存都會彈出儲存面板，檔名和位置都由你選。";
+"No folder yet: the first save asks once, later saves go there silently." = "還沒設目錄：第一次儲存會詢問一次，之後靜默存到那個目錄。";
+"Saves go straight into the folder above, without asking." = "儲存會直接寫進上面這個目錄，不再詢問。";

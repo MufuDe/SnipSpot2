@@ -1059,3 +1059,6 @@
 "Don't Ask Again" = "不再询问";
 "Selection is already at the screen edge" = "已到屏幕边缘";
 "Not set (ask on first save)" = "未设置（首次存储时询问）";
+"Every save opens a save panel - you pick the name and the folder." = "每次存储都会弹出保存面板，文件名和位置都由你选。";
+"No folder yet: the first save asks once, later saves go there silently." = "还没设目录：第一次存储会询问一次，之后静默存到那个目录。";
+"Saves go straight into the folder above, without asking." = "存储会直接写进上面这个目录，不再询问。";
