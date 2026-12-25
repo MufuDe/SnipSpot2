@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.39**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.40**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,16 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.40 已完成
+
+- 预览卡片**右键菜单**（`FloatingThumbnailController.showContextMenu`）新增两项：
+  - **「存到桌面」**（在「存储」下面）→ 复用 `onSaveToDesktop`，一次性、不改默认目录、HUD「已保存到桌面」；
+  - **「显示存储文件夹」**（在「存储为…」下面）→ `NSWorkspace.selectFile(nil, inFileViewerRootedAtPath: SaveDirectoryAccess.displayPath)`，**只在 `hasConfiguredDirectory` 为真时出现**。
+
+实测（0.6.40）：右键菜单顺序为 拷贝 ⌘C / 存储 / 存到桌面 / 存储为… /（有目录时）显示存储文件夹 / 在编辑器中打开…；点「存到桌面」桌面出现 png + HUD「已保存到桌面」+ 卡片关闭；把目录设成 `/private/tmp` 后点「显示存储文件夹」，访达直接开在 `tmp`。
+
+**推翻旧结论**：HANDOFF 里「卡片窗口 AX 探不到、右键弹不出菜单」**是合成事件写法的问题，不是 app 的问题**。`CGEvent(mouseEventSource: nil, …)` 发到别的进程会被丢；换成 `CGEventSource(stateID: .hidSystemState)` + `CGWarpMouseCursorPosition` + down/up 就正常。另外 `/tmp/mouse` 在菜单弹出时会 `Trace/BPT trap: 5` 崩溃，点菜单项改用 `/tmp/optool/click <x> <y>`、右键用 `/tmp/optool/rclick <x> <y>`、⌥ 点击用 `/tmp/optool/optclick <x> <y>`。
 
 ## 八、0.6.39 已完成
 
