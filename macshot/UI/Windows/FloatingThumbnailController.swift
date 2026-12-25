@@ -421,6 +421,12 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         view.onContextMenu = { [weak self] event, view in self?.showContextMenu(event: event, in: view) }
         view.onClose    = { [weak self] in self?.dismiss() }
         view.onCopy     = { [weak self] in self?.onCopy?();     self?.dismiss() }
+        // ⌥ 点「拷贝」= 拷的是文件，不是图片数据（和右键「拷贝文件」同一条路）。
+        view.onCopyFile = { [weak self] in
+            guard let self else { return }
+            self.copyFileToPasteboard()
+            self.dismiss()
+        }
         // 存储/另存为要等真的存成功再关卡片：保存面板弹着的时候卡片留在原地，
         // 用户取消也不会莫名其妙少一张。关窗由 AppDelegate 在成功回调里做。
         view.onSave     = { [weak self] in self?.onSave?() }
@@ -659,13 +665,17 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
 
     /// 把这张图写成临时文件，再把**文件**（而不是图片数据）放进剪贴板，
     /// 这样在访达、聊天窗口里都能直接粘出一个文件。
-    @objc private func contextCopyFile() {
+    private func copyFileToPasteboard() {
         guard let url = makeCurrentImageFileURL() else { return }
         let pb = NSPasteboard.general
         pb.clearContents()
         if pb.writeObjects([url as NSURL]) {
             InfoHUDController.shared.show(L("File copied"))
         }
+    }
+
+    @objc private func contextCopyFile() {
+        copyFileToPasteboard()
         dismiss()
     }
     @objc private func contextSave() { onSave?() }
@@ -931,6 +941,8 @@ class ThumbnailView: NSView {
     var onDragStarted: ((NSEvent) -> Void)?
     var onClose:    (() -> Void)?
     var onCopy:     (() -> Void)?
+    /// ⌥ 点「拷贝」：拷文件而不是图片数据。
+    var onCopyFile: (() -> Void)?
     var onSave:     (() -> Void)?
     var onSaveToDesktop: (() -> Void)?
     var onPin:      (() -> Void)?
@@ -1216,6 +1228,7 @@ class ThumbnailView: NSView {
         let titleAttrs: [NSAttributedString.Key: Any] = [.font: titleFont]
         let maxTitleW = max(
             (L("Copy") as NSString).size(withAttributes: titleAttrs).width,
+            (L("Copy File") as NSString).size(withAttributes: titleAttrs).width,
             (L("Save") as NSString).size(withAttributes: titleAttrs).width
         )
         let horizontalTextPadding = scaled(32, minimum: 18)
@@ -1229,10 +1242,11 @@ class ThumbnailView: NSView {
         copyBtnRect = copyRect
         saveBtnRect = saveRect
 
-        // 按住 ⌥ 时「存储」直接改写成「存到桌面」，不用猜这次会存哪。
+        // 按住 ⌥ 时「拷贝」改写成「拷贝文件」、「存储」改写成「存到桌面」，不用猜这次的效果。
         let optionDown = NSEvent.modifierFlags.contains(.option)
+        let copyTitle = optionDown ? L("Copy File") : L("Copy")
         let saveTitle = optionDown ? L("Save to Desktop") : L("Save")
-        for (rect, title) in [(copyRect, L("Copy")), (saveRect, saveTitle)] {
+        for (rect, title) in [(copyRect, copyTitle), (saveRect, saveTitle)] {
             let isHit = rect == hoveredRect
             let bg = NSBezierPath(roundedRect: rect, xRadius: centerBtnH/2, yRadius: centerBtnH/2)
             if isHit {
@@ -1329,7 +1343,13 @@ class ThumbnailView: NSView {
         #if !OFFLINE
         if uploadBtnRect.contains(p) { onUpload?(); return }
         #endif
-        if copyBtnRect.contains(p)   { onCopy?();   return }
+        if copyBtnRect.contains(p) {
+            // ⌥ 点「拷贝」= 这次拷文件（能粘成文件，不再只是图片数据）。
+            let optionDown = event.modifierFlags.contains(.option)
+                || NSEvent.modifierFlags.contains(.option)
+            if optionDown { onCopyFile?() } else { onCopy?() }
+            return
+        }
         if saveBtnRect.contains(p) {
             // ⌥ 点「存储」= 这次存到桌面，不动记住的存储目录。
             // 合成事件的 modifierFlags 不一定带上 ⌥，所以同时看全局状态。
