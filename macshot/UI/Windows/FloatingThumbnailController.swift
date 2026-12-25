@@ -610,6 +610,9 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         copyItem.keyEquivalentModifierMask = [.command]
         menu.addItem(copyItem)
 
+        // ⌘C 拷的是图片本身，粘进访达不会变成文件；「拷贝文件」补这个缺口。
+        menu.addItem(ImageContextMenu.item(title: L("Copy File"), symbolName: "doc.on.clipboard", action: #selector(contextCopyFile), target: self))
+
         menu.addItem(ImageContextMenu.item(title: L("Save"), symbolName: "square.and.arrow.down", action: #selector(contextSave), target: self))
         menu.addItem(ImageContextMenu.item(title: L("Save to Desktop"), symbolName: "desktopcomputer", action: #selector(contextSaveToDesktop), target: self))
         menu.addItem(ImageContextMenu.item(title: L("Save As..."), symbolName: "square.and.arrow.down.on.square", action: #selector(contextSaveAs), target: self))
@@ -653,6 +656,18 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     }
 
     @objc private func contextCopy() { onCopy?(); dismiss() }
+
+    /// 把这张图写成临时文件，再把**文件**（而不是图片数据）放进剪贴板，
+    /// 这样在访达、聊天窗口里都能直接粘出一个文件。
+    @objc private func contextCopyFile() {
+        guard let url = makeCurrentImageFileURL() else { return }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        if pb.writeObjects([url as NSURL]) {
+            InfoHUDController.shared.show(L("File copied"))
+        }
+        dismiss()
+    }
     @objc private func contextSave() { onSave?() }
     @objc private func contextSaveAs() { onSaveAs?() }
     @objc private func contextSaveToDesktop() { onSaveToDesktop?() }
