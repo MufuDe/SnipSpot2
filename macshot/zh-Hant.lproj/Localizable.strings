@@ -1028,3 +1028,4 @@
 "Saves go straight into the folder above, without asking." = "儲存會直接寫進上面這個目錄，不再詢問。";
 "Save to Desktop" = "存到桌面";
 "Saved to Desktop" = "已儲存到桌面";
+"Show Save Folder" = "顯示儲存資料夾";
