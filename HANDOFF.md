@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.34**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.35**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,16 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.35 已完成
+
+- **预览卡片的「拷贝」「存储」成功后浮出轻提示**（复用 `InfoHUDController`）：拷贝成功 → 「已复制」；存储 / 另存为成功（`ImageSaveService` 的 `completion(true)`）→ 「已保存」。失败仍走原来的错误弹窗，不浮这句。「固定到屏幕」没加：贴图窗口本身就是可见反馈。
+
+实测（0.6.35）：点「拷贝」→ 卡片消失 + 底部「已复制」，2 秒后提示自行消失；点「存储」（当前设置是「每次问我存哪」）→ 选目录 + 选取文件夹 → 浮出「已保存」，落地文件确认存在于 `~/Library/Mobile Documents/com~apple~CloudDocs/Screenshot 2026-12-25 at 09-44-04.png`（验证后已删）。
+
+**坑（量坐标/找文件必看）**：这台机器桌面/文稿同步在 iCloud，`find ~ -not -path "*/Library/*"` 会把 `~/Library/Mobile Documents/com~apple~CloudDocs` 一起过滤掉，于是「保存成功但找不到文件」是假象。找落地文件必须把 Mobile Documents 算进去。
+
+**网络坑（0.6.35 发版时踩到）**：`20.200.245.247` 这次 0/3（`github.com` 首页偶发 200，但 `/MufuDe`、`/login` 全 000，git 连接 75s 超时）。按排障手册 §1 判成「IP 劣化」而不是「热点抖动」：串行测速 20.27.177.113 / 20.205.243.166 / 20.6.7.17 均 3/3，遂备份 hosts（`/tmp/hosts.bak.HHMMSS`）→ osascript 提权改回 `20.27.177.113` → `dscacheutil` 验证解析一致 → main 与 tag 一次推成功。**手册里「首页 200 就算正常」要修正心眼：单看首页会误判，必须再打一个仓库路径。**
 
 ## 八、0.6.34 已完成
 
