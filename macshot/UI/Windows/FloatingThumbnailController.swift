@@ -663,10 +663,18 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
 
     @objc private func contextCopy() { onCopy?(); dismiss() }
 
+    /// 把这张图写成**给剪贴板用**的文件（放 Caches，保留 7 天），再把这个文件 URL
+    /// 放进剪贴板。不能用 `makeCurrentImageFileURL()`：那个目录启动后 5 分钟就被清掉，
+    /// 用户过一会儿再粘贴就只剩一个坏链接。
+    private func makeClipboardFileURL() -> URL? {
+        guard let encodedData = ImageEncoder.encode(image) else { return nil }
+        return ClipboardFileBacking.write(encodedData, filename: FilenameFormatter.defaultImageFilename())
+    }
+
     /// 把这张图写成临时文件，再把**文件**（而不是图片数据）放进剪贴板，
     /// 这样在访达、聊天窗口里都能直接粘出一个文件。
     private func copyFileToPasteboard() {
-        guard let url = makeCurrentImageFileURL() else { return }
+        guard let url = makeClipboardFileURL() else { return }
         let pb = NSPasteboard.general
         pb.clearContents()
         if pb.writeObjects([url as NSURL]) {

@@ -130,6 +130,7 @@ enum LaunchCleanup {
         TmpFileCleaner(),
         EditorSourceCleaner(),
         ScratchDirectoryCleaner(),
+        ClipboardFileBackingCleaner(),
         LegacyClipboardBackingDirectoryCleaner(),
         LegacyClipboardTmpDirectoryCleaner(),
     ]
@@ -267,6 +268,28 @@ private struct ScratchDirectoryCleaner: LaunchCleaner {
         )
         result.removed += directories.removed
         result.bytesFreed += directories.bytesFreed
+        return result
+    }
+}
+
+/// Sweeps `~/Library/Caches/<bundle-id>/clipboard/` older than 7 days.
+/// That folder backs the file URLs that 「拷贝文件」 puts on the pasteboard —
+/// long enough that a copied screenshot is still pasteable later in the day,
+/// but not forever.
+private struct ClipboardFileBackingCleaner: LaunchCleaner {
+    let name = "ClipboardFileBackingCleaner"
+
+    func sweep() -> DirectorySweeper.Result {
+        let url = ClipboardFileBacking.directory
+        var result = DirectorySweeper.sweep(
+            directory: url,
+            olderThan: ClipboardFileBacking.retention,
+            shouldDelete: { _ in true }
+        )
+        result.removed += DirectorySweeper.sweepDirectories(
+            in: url,
+            olderThan: ClipboardFileBacking.retention
+        ).removed
         return result
     }
 }
