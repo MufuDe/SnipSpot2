@@ -326,6 +326,8 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
 
     private var window: NSPanel?
     private var dismissTask: DispatchWorkItem?
+    private var countdownTimer: Timer?
+    private var countdownStartTask: DispatchWorkItem?
     private(set) var image: NSImage
     private var thumbnailView: ThumbnailView?
     private var corner: FloatingThumbnailCorner = .bottomRight
@@ -487,6 +489,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     private func pauseAutoDismiss() {
         dismissTask?.cancel()
         dismissTask = nil
+        stopCountdown()
     }
 
     private func scheduleAutoDismiss() {
@@ -500,7 +503,50 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         guard seconds > 0 else { return }
         let task = DispatchWorkItem { [weak self] in self?.animateOut() }
         dismissTask = task
+        let deadline = Date().addingTimeInterval(Double(seconds))
         DispatchQueue.main.asyncAfter(deadline: .now() + Double(seconds), execute: task)
+        startCountdown(until: deadline)
+    }
+
+    // MARK: - 消失倒计时
+
+    /// 消失前最后这段时间，在卡片底边画一条会缩短的细线 —— 让「还剩几秒」看得见，
+    /// 而不是等卡片突然飞走。悬停会暂停计时，这条线也跟着消失（悬停时本来不会自动关）。
+    private static let countdownWindow: TimeInterval = 1.6
+
+    private func startCountdown(until deadline: Date) {
+        stopCountdown()
+        // 离消失还早的时候不画，避免一出现就顶着一条线；到点了再真的开画。
+        let remaining = deadline.timeIntervalSinceNow
+        guard remaining > 0 else { return }
+        if remaining > Self.countdownWindow {
+            let delay = remaining - Self.countdownWindow
+            let task = DispatchWorkItem { [weak self] in self?.startCountdown(until: deadline) }
+            countdownStartTask = task
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: task)
+            return
+        }
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            let left = deadline.timeIntervalSinceNow
+            if left <= 0 {
+                self.thumbnailView?.dismissProgress = nil
+                timer.invalidate()
+                self.countdownTimer = nil
+                return
+            }
+            self.thumbnailView?.dismissProgress = CGFloat(min(1, left / Self.countdownWindow))
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        countdownTimer = timer
+    }
+
+    private func stopCountdown() {
+        countdownStartTask?.cancel()
+        countdownStartTask = nil
+        countdownTimer?.invalidate()
+        countdownTimer = nil
+        thumbnailView?.dismissProgress = nil
     }
 
     // MARK: - Editing
@@ -589,6 +635,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     func dismiss() {
         dismissTask?.cancel()
         dismissTask = nil
+        stopCountdown()
         isInteractiveDismissActive = false
         isScrollDismissHostActive = false
         dismissDragStartFrame = nil
@@ -833,6 +880,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         guard let window = window else { return }
         dismissTask?.cancel()
         dismissTask = nil
+        stopCountdown()
         isInteractiveDismissActive = true
 
         if dismissDragStartFrame == nil {
@@ -959,6 +1007,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         draggingItem.setDraggingFrame(view.bounds, contents: image)
         view.beginDraggingSession(with: [draggingItem], event: event, source: self)
         dismissTask?.cancel()
+        stopCountdown()
     }
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { .copy }
@@ -1003,6 +1052,12 @@ class ThumbnailView: NSView {
     /// Drawn grayed out while the capture is open in an editor.
     var isDimmed: Bool = false {
         didSet { if isDimmed != oldValue { needsDisplay = true } }
+    }
+
+    /// 自动消失的剩余比例（1 = 刚开始倒计时，0 = 马上消失）；nil 表示不显示。
+    /// 只在消失前的最后一段由 controller 推过来，底部细线用它画长度。
+    var dismissProgress: CGFloat? {
+        didSet { if dismissProgress != oldValue { needsDisplay = true } }
     }
 
     private var image: NSImage
@@ -1198,6 +1253,22 @@ class ThumbnailView: NSView {
         let border = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: cr, yRadius: cr)
         border.lineWidth = 1.5
         border.stroke()
+
+        // 消失倒计时：卡片底边一条会缩短的细线。深色轨道 + 白色进度，
+        // 截图本身偏白或偏黑时都还看得见（纯白细线在白底上=看不见）。
+        if let progress = dismissProgress, progress > 0.001 {
+            let barH: CGFloat = 3
+            let inset: CGFloat = 10
+            let fullW = max(0, r.width - inset * 2)
+            let trackRect = NSRect(x: r.midX - fullW / 2, y: r.minY + 3, width: fullW, height: barH)
+            NSColor.black.withAlphaComponent(0.38).setFill()
+            NSBezierPath(roundedRect: trackRect, xRadius: barH / 2, yRadius: barH / 2).fill()
+
+            let barW = fullW * progress
+            let barRect = NSRect(x: r.midX - barW / 2, y: trackRect.minY, width: barW, height: barH)
+            NSColor.white.withAlphaComponent(0.95).setFill()
+            NSBezierPath(roundedRect: barRect, xRadius: barH / 2, yRadius: barH / 2).fill()
+        }
 
         guard isHovering else { return }
 
