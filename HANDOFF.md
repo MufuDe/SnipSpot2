@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.31**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.32**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,18 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.32 已完成
+
+- **`reflowThumbnails()` 复用换列落位**：原来每一项都无条件按「角落一列、逐张往下」摆放，排不下也硬排（关掉一张后 8 张会重新压成一列）。现在每张先按光标位置算出候选点，再走 `Self.avoidingOverlap(...)`，占位表用本次已排好的 `placed`，落不下就自动去旁边开列，跟新预览的规则完全一致。
+
+实测（0.6.32，带 `--no-thumbnail-auto-dismiss`）：
+- 8 张并存：角落列 5 张 + `x 490pt` 列 3 张。用像素量角落列：5 张每张高 160pt、间距 168pt、顶端 134 到底端 966，完全不重叠（方法是把别的窗口隐掉，让卡片落在壁纸上再用亮度掩膜按行剖面切段，见下条坑）。
+- 点掉中间一张的 ✕ 后重排：剩下 5 张在角落列重新排开，间距仍 168pt、无重叠。
+
+坑（重要）：`moveTo` 带动画，关窗后 1.8 秒截图量到的还是**过程中**的位置（曾误判成「卡片挤到 x 1200 重叠」），要等 2 秒以上再截图。另外卡片落在白色窗口上时亮度掩膜失效，量坐标前先 `cmd+opt+H` 把别的窗口隐掉，量完 `tell application "System Events" to set visible of every process whose visible is false to true` 还原。
+
+仍未验到：**副屏**（本机单屏）。
 
 ## 八、0.6.31 已完成
 
