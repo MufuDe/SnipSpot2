@@ -56,6 +56,9 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var recordingToolAction: ToolShortcutManager.Action?
     private var savePathField: NSTextField!
     private var saveActionPopup: NSPopUpButton!
+    private var saveBrowseButton: NSButton!
+    private var saveClearButton: NSButton!
+    private var saveHintLabel: NSTextField!
     private var copyPathAfterSaveCheckbox: NSButton!
     private var ocrActionPopup: NSPopUpButton!
     private var pinPlacementPopup: NSPopUpButton!
@@ -1033,6 +1036,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         saveActionPopup.action = #selector(saveActionChanged(_:))
 
         stack.addArrangedSubview(labeledRow(L("Save action:"), controls: [saveActionPopup]))
+        stack.setCustomSpacing(4, after: stack.arrangedSubviews.last!)
+
+        // 一句话说明「保存动作」和下面「存储文件夹」是怎么配合的
+        saveHintLabel = NSTextField(wrappingLabelWithString: "")
+        saveHintLabel.font = .systemFont(ofSize: 11)
+        saveHintLabel.textColor = .secondaryLabelColor
+        stack.addArrangedSubview(indented(saveHintLabel))
         stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
 
         // Save folder
@@ -1041,13 +1051,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         savePathField.isSelectable = false
         savePathField.lineBreakMode = .byTruncatingMiddle
 
-        let browseBtn = NSButton(title: L("Browse…"), target: self, action: #selector(browseSavePath(_:)))
-        browseBtn.bezelStyle = .rounded
+        saveBrowseButton = NSButton(title: L("Browse…"), target: self, action: #selector(browseSavePath(_:)))
+        saveBrowseButton.bezelStyle = .rounded
 
-        let clearSaveBtn = NSButton(title: L("Clear"), target: self, action: #selector(clearSavePath(_:)))
-        clearSaveBtn.bezelStyle = .rounded
+        saveClearButton = NSButton(title: L("Clear"), target: self, action: #selector(clearSavePath(_:)))
+        saveClearButton.bezelStyle = .rounded
 
-        stack.addArrangedSubview(labeledRow(L("Save folder:"), controls: [savePathField, browseBtn, clearSaveBtn]))
+        stack.addArrangedSubview(labeledRow(L("Save folder:"), controls: [savePathField, saveBrowseButton, saveClearButton]))
         stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
 
         copyPathAfterSaveCheckbox = NSButton(
@@ -3066,6 +3076,25 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             ? SaveDirectoryAccess.displayPath
             : L("Not set (ask on first save)")
         savePathField.textColor = configured ? .labelColor : .secondaryLabelColor
+        refreshSaveActionRow()
+    }
+
+    /// 「保存动作」和「存储文件夹」原本各说各的：选了「每次询问」却还在静默存，
+    /// 或者目录没设却显示得像已经配好了。这里把两者联动 —— 选「每次询问」时
+    /// 整行目录控件灰掉，并永远用一句话说清接下来会发生什么。
+    private func refreshSaveActionRow() {
+        let asking = SaveActionPreference.current == .askWhereToSave
+        let configured = SaveDirectoryAccess.hasConfiguredDirectory
+        savePathField.isEnabled = !asking
+        saveBrowseButton.isEnabled = !asking
+        saveClearButton.isEnabled = !asking && configured
+        if asking {
+            saveHintLabel.stringValue = L("Every save opens a save panel - you pick the name and the folder.")
+        } else if !configured {
+            saveHintLabel.stringValue = L("No folder yet: the first save asks once, later saves go there silently.")
+        } else {
+            saveHintLabel.stringValue = L("Saves go straight into the folder above, without asking.")
+        }
     }
 
     @objc private func ocrActionChanged(_ sender: NSPopUpButton) {
@@ -3075,6 +3104,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         guard let raw = sender.selectedItem?.representedObject as? Int,
               let action = SaveActionPreference(rawValue: raw) else { return }
         SaveActionPreference.current = action
+        refreshSaveActionRow()
     }
     @objc private func pinPlacementChanged(_ sender: NSPopUpButton) {
         guard let raw = sender.selectedItem?.representedObject as? Int,
