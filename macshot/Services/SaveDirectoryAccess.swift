@@ -85,6 +85,22 @@ enum SaveDirectoryAccess {
         UserDefaults.standard.string(forKey: pathKey) ?? "~/Pictures"
     }
 
+    /// 是否真的选过目录。`displayPath` 在没配置时也会回落成 `~/Pictures`，
+    /// 光看它分不出「用户选过」和「从没选过」，设置界面需要区分这两态。
+    static var hasConfiguredDirectory: Bool {
+        UserDefaults.standard.data(forKey: bookmarkKey) != nil
+            || UserDefaults.standard.string(forKey: pathKey) != nil
+    }
+
+    /// 忘掉记住的存储目录，下次存储重新询问。
+    /// 0.6.37 之前没有任何入口能撤销这份记忆：设置里只能改、不能清，
+    /// 外部 `defaults` 也清不掉（偏好实际在 `~/Library/Preferences`，
+    /// 不是容器里），于是「存储」会一直静默写进一个用户早已忘记的目录。
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: pathKey)
+        UserDefaults.standard.removeObject(forKey: bookmarkKey)
+    }
+
     // MARK: - Recording save directory (optional, falls back to general)
 
     private static let recBookmarkKey = "recordingSaveDirectoryBookmark"

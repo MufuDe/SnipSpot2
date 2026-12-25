@@ -1022,3 +1022,4 @@
 "Move Selection (switches to Move Screenshot)" = "移動選區（將自動改用移動截圖）";
 "Switched to Move Screenshot: drag to move frame, annotations and image" = "已改用「移動截圖」：框、標註和畫面一起走";
 "Selection is already at the screen edge" = "已到螢幕邊緣";
+"Not set (ask on first save)" = "未設定（首次儲存時詢問）";

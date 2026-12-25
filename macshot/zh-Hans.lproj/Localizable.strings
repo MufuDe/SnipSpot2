@@ -1058,3 +1058,4 @@
 "Not Now" = "以后再说";
 "Don't Ask Again" = "不再询问";
 "Selection is already at the screen edge" = "已到屏幕边缘";
+"Not set (ask on first save)" = "未设置（首次存储时询问）";

@@ -556,6 +556,8 @@ class ToolbarLayout {
     static var saveTooltip: String {
         switch SaveActionPreference.current {
         case .saveToFolder:
+            // 还没选过目录时别写「存储到 Pictures」——那是 displayPath 的回落值，不是用户的目录。
+            guard SaveDirectoryAccess.hasConfiguredDirectory else { return L("Ask where to save") }
             return "\(L("Save to")) \(URL(fileURLWithPath: SaveDirectoryAccess.displayPath).lastPathComponent)"
         case .askWhereToSave:
             return L("Ask where to save")
