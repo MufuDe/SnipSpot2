@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.37**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.38**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,20 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.38 已完成
+
+- **「保存操作」和「存储文件夹」联动**：`saveActionPopup` 下面加一行 11pt 灰字（`saveHintLabel`），按三种状态换文案：
+  - 询问保存位置 → 「每次存储都会弹出保存面板，文件名和位置都由你选。」并把「存储文件夹」整行（路径框 + 浏览… + 清除）**变灰disabled**；
+  - 保存到默认文件夹且**未设目录** → 「还没设目录：第一次存储会询问一次，之后静默存到那个目录。」；
+  - 已设目录 → 「存储会直接写进上面这个目录，不再询问。」。
+- `refreshSaveActionRow()` 在 `loadSettings` / `saveActionChanged` / `refreshSavePathField` 三处调用；「清除」只在真的设了目录时可点。
+
+实测（0.6.38）：三种状态各截一张，切换「询问保存位置」时三个控件确实一起灰掉，选 `/private/tmp` 后小字变成「直接写进上面这个目录」、「清除」恢复可点；测完点「清除」回到「未设置」，`saveAction` 仍是 0。
+
+**小坑**：`NSTextField(wrappingLabelWithString:)` 塞进 `indented(...)` 后行高随文字换行变，刚切换过状态再按旧坐标点「浏览…」会点空，坐标要重量。
+
+**发版网络坑（这次比较绕）**：`20.6.7.17` 用了几分钟就劣化成 000，换回 `20.27.177.113` 后 `dscacheutil` 却解析出 `20.247.166.64`（机器上大概有 DNS 代理/VPN 在劫持），而 `20.247.166.64` 实测 200/0.76s 可用，直接 push 就成功了。**结论：`/etc/hosts` 里写的 IP 和系统实际解析出来的可能不一致，这时别死磕 hosts，先用 `--resolve` 验一下实际解析到的那个 IP，能通就照常 push。**
 
 ## 八、0.6.37 已完成
 
