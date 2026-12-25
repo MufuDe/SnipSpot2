@@ -419,7 +419,9 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         view.onContextMenu = { [weak self] event, view in self?.showContextMenu(event: event, in: view) }
         view.onClose    = { [weak self] in self?.dismiss() }
         view.onCopy     = { [weak self] in self?.onCopy?();     self?.dismiss() }
-        view.onSave     = { [weak self] in self?.onSave?();     self?.dismiss() }
+        // 存储/另存为要等真的存成功再关卡片：保存面板弹着的时候卡片留在原地，
+        // 用户取消也不会莫名其妙少一张。关窗由 AppDelegate 在成功回调里做。
+        view.onSave     = { [weak self] in self?.onSave?() }
         view.onPin      = { [weak self] in self?.onPin?();      self?.dismiss() }
         view.onEdit     = { [weak self] in self?.openEditor() }
         view.onBodyClick = { [weak self] in self?.handleBodyClick() }
@@ -642,8 +644,8 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     }
 
     @objc private func contextCopy() { onCopy?(); dismiss() }
-    @objc private func contextSave() { onSave?(); dismiss() }
-    @objc private func contextSaveAs() { onSaveAs?(); dismiss() }
+    @objc private func contextSave() { onSave?() }
+    @objc private func contextSaveAs() { onSaveAs?() }
     @objc private func contextPin() { onPin?(); dismiss() }
     #if !OFFLINE
     @objc private func contextUpload() { onUpload?(); dismiss() }
