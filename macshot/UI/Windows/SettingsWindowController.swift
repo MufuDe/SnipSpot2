@@ -955,7 +955,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
 
         thumbnailCornerPopup = NSPopUpButton()
-        thumbnailCornerPopup.addItems(withTitles: [L("Bottom Right"), L("Bottom Left"), L("Top Right"), L("Top Left")])
+        thumbnailCornerPopup.addItems(withTitles: [L("Near capture"), L("Bottom Right"), L("Bottom Left"), L("Top Right"), L("Top Left")])
         thumbnailCornerPopup.target = self
         thumbnailCornerPopup.action = #selector(thumbnailCornerChanged(_:))
         stack.addArrangedSubview(indented(labeledRow(L("  Position:"), controls: [thumbnailCornerPopup!])))
@@ -2879,11 +2879,12 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             thumbnailEditBehaviorPopup.select(item)
         }
 
-        let thumbnailCorner = UserDefaults.standard.string(forKey: "thumbnailCorner") ?? "bottomRight"
+        let thumbnailCorner = UserDefaults.standard.string(forKey: "thumbnailCorner") ?? "nearCapture"
         switch thumbnailCorner {
-        case "bottomLeft": thumbnailCornerPopup.selectItem(at: 1)
-        case "topRight": thumbnailCornerPopup.selectItem(at: 2)
-        case "topLeft": thumbnailCornerPopup.selectItem(at: 3)
+        case "bottomRight": thumbnailCornerPopup.selectItem(at: 1)
+        case "bottomLeft": thumbnailCornerPopup.selectItem(at: 2)
+        case "topRight": thumbnailCornerPopup.selectItem(at: 3)
+        case "topLeft": thumbnailCornerPopup.selectItem(at: 4)
         default: thumbnailCornerPopup.selectItem(at: 0)
         }
 
@@ -3165,7 +3166,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         UserDefaults.standard.set(raw, forKey: ThumbnailEditBehavior.userDefaultsKey)
     }
     @objc private func thumbnailCornerChanged(_ sender: NSPopUpButton) {
-        let values = ["bottomRight", "bottomLeft", "topRight", "topLeft"]
+        let values = ["nearCapture", "bottomRight", "bottomLeft", "topRight", "topLeft"]
         UserDefaults.standard.set(values[sender.indexOfSelectedItem], forKey: "thumbnailCorner")
     }
     @objc private func quickModeChanged(_ sender: NSPopUpButton) {

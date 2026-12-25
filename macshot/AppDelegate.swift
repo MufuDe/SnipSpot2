@@ -2294,15 +2294,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let gap: CGFloat = 8
         let corner = thumbnailCorner()
         let thumbSize = FloatingThumbnailController.currentThumbnailSize()
+        // 角落落位只用四角；「截图附近」贴在选区边上，只有放不下时才退回右下。
+        let placeCorner: FloatingThumbnailCorner = corner == .nearCapture ? .bottomRight : corner
         let base: NSPoint
-        if let rect = captureRect, rect.width >= 1, rect.height >= 1,
+        if corner == .nearCapture,
+           let rect = captureRect, rect.width >= 1, rect.height >= 1,
            let origin = Self.thumbnailOrigin(near: rect, thumbSize: thumbSize,
                                              in: screenFrame, padding: padding, gap: gap) {
             base = origin
         } else {
             base = NSPoint(
-                x: thumbnailX(for: thumbSize.width, in: screenFrame, corner: corner, padding: padding),
-                y: nextThumbnailY(height: thumbSize.height, in: screenFrame, corner: corner,
+                x: thumbnailX(for: thumbSize.width, in: screenFrame, corner: placeCorner, padding: padding),
+                y: nextThumbnailY(height: thumbSize.height, in: screenFrame, corner: placeCorner,
                                   padding: padding, gap: gap, on: screen))
         }
         // 屏上已经有小窗时别叠上去，先把位置让开。
@@ -2481,7 +2484,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         // 按「小窗现在待在哪块屏」分组，各屏各排各的 —— 多屏下不会把副屏的窗拽回主屏。
         let padding: CGFloat = 16
         let gap: CGFloat = 8
-        let corner = thumbnailCorner()
+        let mode = thumbnailCorner()
+        // 「截图附近」的小窗各自待在自己选区边上，不进角落里那列堆叠 —— 只把它按屏幕边界收回来。
+        let corner: FloatingThumbnailCorner = mode == .nearCapture ? .bottomRight : mode
 
         var groups: [(screen: NSScreen, items: [FloatingThumbnailController])] = []
         for c in thumbnailControllers where !c.isSuspended {
@@ -2495,11 +2500,25 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
         for group in groups {
             let frame = group.screen.visibleFrame
+            let floating = group.items.filter { $0.positionMode == .nearCapture }
+            // 位置模式是「截图附近」：别把它们拽到角落，就地按屏幕边界夹一下即可。
+            for c in floating {
+                let size = c.windowFrame.size
+                let clamped = NSPoint(
+                    x: min(max(c.windowFrame.origin.x, frame.minX + padding), max(frame.minX + padding, frame.maxX - size.width - padding)),
+                    y: min(max(c.windowFrame.origin.y, frame.minY + padding), max(frame.minY + padding, frame.maxY - size.height - padding))
+                )
+                if abs(clamped.x - c.windowFrame.origin.x) > 0.5 || abs(clamped.y - c.windowFrame.origin.y) > 0.5 {
+                    c.moveTo(origin: clamped)
+                }
+            }
+            let stacked = group.items.filter { $0.positionMode != .nearCapture }
+            guard !stacked.isEmpty else { continue }
             // 重排跟新预览用同一套落位规则：先照光标往下排，排不下就交给
             // `avoidingOverlap` 去旁边开一列 —— 关掉一张不会把其余挤回一列再叠上。
             var placed: [NSRect] = []
             var y = corner.isTop ? frame.maxY - padding : frame.minY + padding
-            for c in group.items {
+            for c in stacked {
                 let size = c.windowFrame.size
                 let x = thumbnailX(for: size.width, in: frame, corner: corner, padding: padding)
                 let candidateY = corner.isTop ? y - size.height : y
@@ -2627,7 +2646,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         thumbnailControllers.removeAll { $0 === controller }
         reflowThumbnails()
         let frame = screen.visibleFrame
-        let corner = thumbnailCorner()
+        let mode = thumbnailCorner()
+        let corner: FloatingThumbnailCorner = mode == .nearCapture ? .bottomRight : mode
         let size = controller.windowFrame.size
         let origin = NSPoint(
             x: thumbnailX(for: size.width, in: frame, corner: corner, padding: 16),
@@ -2702,8 +2722,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         return nil
     }
 
-    private func thumbnailCorner() -> FloatingThumbnailCorner {        let rawValue = UserDefaults.standard.string(forKey: "thumbnailCorner") ?? FloatingThumbnailCorner.bottomRight.rawValue
-        return FloatingThumbnailCorner(rawValue: rawValue) ?? .bottomRight
+    private func thumbnailCorner() -> FloatingThumbnailCorner {
+        // 未设置时默认「截图附近」——和一直以来的实际手感一致，四角是显式选择才生效。
+        let rawValue = UserDefaults.standard.string(forKey: "thumbnailCorner") ?? FloatingThumbnailCorner.nearCapture.rawValue
+        return FloatingThumbnailCorner(rawValue: rawValue) ?? .nearCapture
     }
 
     private func thumbnailX(

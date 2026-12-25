@@ -290,6 +290,9 @@ enum FloatingThumbnailCorner: String {
     case bottomLeft
     case topRight
     case topLeft
+    /// 贴在刚截取的区域旁边（设置里「截图附近」）。落在哪由 `thumbnailOrigin(near:)` 决定，
+    /// 滑入/滑出方向按实际落点推出来。
+    case nearCapture
 
     var isLeft: Bool {
         self == .bottomLeft || self == .topLeft
@@ -297,6 +300,19 @@ enum FloatingThumbnailCorner: String {
 
     var isTop: Bool {
         self == .topLeft || self == .topRight
+    }
+
+    /// 给定小窗落点，推出「最接近哪个角」，用来决定滑入/滑出的方向。
+    static func direction(for origin: NSPoint, size: NSSize, in frame: NSRect) -> FloatingThumbnailCorner {
+        let isLeft = origin.x + size.width / 2 < frame.midX
+        // AppKit 的 y 轴朝上：小窗中心在屏幕中线以下 = 底部。
+        let isBottom = origin.y + size.height / 2 < frame.midY
+        switch (isLeft, isBottom) {
+        case (true, true):   return .bottomLeft
+        case (true, false):  return .topLeft
+        case (false, true):  return .bottomRight
+        case (false, false): return .topRight
+        }
     }
 }
 
@@ -313,6 +329,8 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     private(set) var image: NSImage
     private var thumbnailView: ThumbnailView?
     private var corner: FloatingThumbnailCorner = .bottomRight
+    /// 用户选的位置模式（可能是 `.nearCapture`）。`corner` 只负责滑入/滑出方向。
+    private(set) var positionMode: FloatingThumbnailCorner = .nearCapture
     /// History entry ID — used to match and update the thumbnail when the editor saves.
     var historyEntryID: String?
     /// Editable raw image + annotations for opening the thumbnail back in the editor.
@@ -373,7 +391,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     /// `on` 指定小窗要出现在哪块屏上；多屏时由调用方按选区所在屏传入，
     /// 不传则沿用主屏（老行为）。
     func show(at origin: NSPoint, corner: FloatingThumbnailCorner, on preferredScreen: NSScreen? = nil) {
-        self.corner = corner
+        positionMode = corner
         guard let screen = preferredScreen ?? NSScreen.preferred else { return }
         let screenFrame = screen.visibleFrame
 
@@ -391,7 +409,12 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         let clampedY = min(origin.y, screenFrame.maxY - thumbSize.height - padding)
         let finalY   = max(screenFrame.minY + padding, clampedY)
 
-        let startX = corner.isLeft ? screenFrame.minX - thumbSize.width - 10 : screenFrame.maxX + 10
+        // 「截图附近」不在角上，滑入/滑出方向按实际落点推；四角模式照旧。
+        self.corner = corner == .nearCapture
+            ? FloatingThumbnailCorner.direction(for: NSPoint(x: finalX, y: finalY),
+                                               size: thumbSize, in: screenFrame)
+            : corner
+        let startX = self.corner.isLeft ? screenFrame.minX - thumbSize.width - 10 : screenFrame.maxX + 10
 
         let panel = NSPanel(
             contentRect: NSRect(x: startX, y: finalY, width: thumbSize.width, height: thumbSize.height),
@@ -411,7 +434,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         let view = ThumbnailView(image: image, thumbSize: thumbSize)
         view.frame = NSRect(origin: .zero, size: thumbSize)
         view.autoresizingMask = [.width, .height]
-        view.dismissesTowardLeft = corner.isLeft
+        view.dismissesTowardLeft = self.corner.isLeft
 
         view.onDragStarted = { [weak self] event in self?.startDrag(event: event) }
         view.onDismissDragStarted = { [weak self] kind in self?.beginDismissDrag(kind: kind) }
