@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.45**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.46**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,15 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.46 已完成
+
+- 浮窗数量上限 **3 张**：`AppDelegate.showFloatingThumbnail` 末尾 append + show 之后，`visible = thumbnailControllers.filter { !$0.isSuspended }`，`count > 3` 时把最早的逐个 `removeAll` + `dismiss()`，并 `InfoHUDController.shared.show(L("Older previews are in History"))`。
+- 收起不等于丢：每张截图在弹浮窗前就已由 `overlayDidConfirm` 写进 `ScreenshotHistory`（顺序是先 `add` 再 `DispatchQueue.main.async { showFloatingThumbnail }`）。
+- 新键 `"Older previews are in History"` = 较早的浮窗已收进历史 / 較早的浮窗已收進歷史。
+- 实测：`--no-thumbnail-auto-dismiss` 启动、`thumbnailCorner=bottomRight`，连截 3 张 → 3 张浮窗；截第 4 张 → 仍 3 张 + 底部 HUD 文案；`history/index.json` 里这 4 张**全在**（时间戳 819877219/226/234/242），确认被收起的只是浮窗。
+- 测试后已把 `thumbnailCorner` 复位成 `nearCapture`，并以正常参数（不带 `--no-thumbnail-auto-dismiss`）重启。
+- 网络坑依旧：本轮 `git push` 第一次 `Failed to connect ... 75037 ms`，重试即成；`git ls-remote` 连失两次（`Operation too slow` / 443 超时），改用 `gh api repos/MufuDe/SnipSpot2/commits/main --jq .sha` 核对远端 = `0b7e7d1`。
 
 ## 八、0.6.45 已完成
 
