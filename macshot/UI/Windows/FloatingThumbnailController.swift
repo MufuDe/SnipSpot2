@@ -611,7 +611,13 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         menu.addItem(copyItem)
 
         menu.addItem(ImageContextMenu.item(title: L("Save"), symbolName: "square.and.arrow.down", action: #selector(contextSave), target: self))
+        menu.addItem(ImageContextMenu.item(title: L("Save to Desktop"), symbolName: "desktopcomputer", action: #selector(contextSaveToDesktop), target: self))
         menu.addItem(ImageContextMenu.item(title: L("Save As..."), symbolName: "square.and.arrow.down.on.square", action: #selector(contextSaveAs), target: self))
+
+        // 「存完找不到文件」的唯一解法：直接把人送到存储文件夹。
+        if SaveDirectoryAccess.hasConfiguredDirectory {
+            menu.addItem(ImageContextMenu.item(title: L("Show Save Folder"), symbolName: "folder", action: #selector(contextRevealSaveFolder), target: self))
+        }
 
         menu.addItem(NSMenuItem.separator())
 
@@ -649,6 +655,11 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     @objc private func contextCopy() { onCopy?(); dismiss() }
     @objc private func contextSave() { onSave?() }
     @objc private func contextSaveAs() { onSaveAs?() }
+    @objc private func contextSaveToDesktop() { onSaveToDesktop?() }
+    @objc private func contextRevealSaveFolder() {
+        guard SaveDirectoryAccess.hasConfiguredDirectory else { return }
+        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: SaveDirectoryAccess.displayPath)
+    }
     @objc private func contextPin() { onPin?(); dismiss() }
     #if !OFFLINE
     @objc private func contextUpload() { onUpload?(); dismiss() }
