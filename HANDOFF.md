@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.47**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.48**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,14 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.48 已完成
+
+- 悬停时**按住 ⌃** 临时放大浮窗（居中、最多到屏可用区 72%），松开回原位原尺寸；放大期间不倒数、`moveTo()` 也不拽它。
+- **空格方案被实测否掉**：面板是 nonactivating、本机也没给「一截」辅助功能/输入监控权限，`NSEvent` 全局 `keyDown` 监视器收不到空格（按下去毫无反应）。改用 ⌃ 是因为修饰键状态 `NSEvent.modifierFlags` 不需要任何权限（同 0.6.42 的 ⌥ 改写）。⌥ 已占给拷贝文件、⌘ 会撞系统快捷键。
+- 实现：`magnifyRestoreFrame` + `setMagnified(_:)` + `applyMagnifiedFrame(_:)`（直接 `window.setFrame` + `thumbnailView.setThumbSize(size)` + 设 view frame，**不走动画**）；`startMagnifyPoll()/stopMagnifyPoll()` 60ms Timer 轮询 `NSEvent.modifierFlags.contains(.control)`，悬停时开、离开且未放大时关；`moveTo()` 加 `guard !isMagnified`。
+- **关键坑**：`ThumbnailView.thumbnailDrawRect` 用固定的 `thumbSize`，而 `controlScale` 用 `bounds`。只改窗口大小 → 按钮按 bounds 放大、卡片还按旧 thumbSize 画，整块错位糊在一起。必须同步 `thumbSize`（`private let` 已改 `private var` + `setThumbSize()`）。
+- 实测（0.6.48）：悬停按 ⌃ → 卡片 240×160 → 约 625×416 居中、内容清晰；松开 → 一秒内回原位；移开等 7 秒按默认 5 秒正常消失。
 
 ## 八、0.6.47 已完成
 
