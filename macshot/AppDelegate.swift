@@ -2325,6 +2325,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         controller.onCopy = { [weak controller] in
             guard let image = controller?.image else { return }
             ImageEncoder.copyToClipboard(image)
+            InfoHUDController.shared.show(L("Copied"))
         }
         controller.onSave = { [weak self, weak controller] in
             guard let self = self, let image = controller?.image else { return }
@@ -2760,6 +2761,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         ImageSaveService.save(image, panelLevel: .floating, activateApp: true) { [weak self] success in
             if success {
                 self?.playCopySound()
+                InfoHUDController.shared.show(L("Image saved"))
             }
         }
     }
@@ -2768,6 +2770,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         ImageSaveService.showSavePanel(for: image, panelLevel: .floating, activateApp: true) { [weak self] success in
             if success {
                 self?.playCopySound()
+                InfoHUDController.shared.show(L("Image saved"))
             }
         }
     }
