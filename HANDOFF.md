@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.42**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.43**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,15 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.43 已完成
+
+- 「拷贝文件」落地的文件不再用 `TmpScratchDirectory`（那个目录启动 5 分钟后被 `ScratchDirectoryCleaner` 清空，拷了文件过一会儿/重启后粘出来是坏链接）。新增 `macshot/Services/ClipboardFileBacking.swift`：写到 `~/Library/Caches/<bundle-id>/clipboard/<UUID>/<文件名>`，**保留 7 天**；`LaunchCleanup` 注册 `ClipboardFileBackingCleaner` 按 7 天扫。拖拽/共享那条路继续用 5 分钟 scratch。
+- `FloatingThumbnailController.copyFileToPasteboard()` 改调新加的 `makeClipboardFileURL()`；`makeCurrentImageFileURL()` 保持原用途（打开方式/共享/快速预览）。
+
+实测（0.6.43）：⌥ 点「拷贝文件」→ HUD「已拷贝文件」，剪贴板路径为 `~/Library/Caches/io.github.mufude.snipspot2/clipboard/<UUID>/Screenshot ….png`，`file` = `PNG image data, 500 x 280`；往同目录塞一个 12/10 的旧目录后重启 app，旧目录被清、新拷的文件保留。
+
+踩坑：`git push origin main` 可能返回 “Everything up-to-date” 但远端没动（那次实际没推上去）——推完必须 `git ls-remote origin refs/heads/main` 核对，别信输出。
 
 ## 八、0.6.42 已完成
 
