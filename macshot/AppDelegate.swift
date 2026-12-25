@@ -2435,6 +2435,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         }
         thumbnailControllers.append(controller)
         controller.show(at: NSPoint(x: xOrigin, y: yOrigin), corner: corner, on: screen)
+
+        // 连拍时别让浮窗在屏幕边上叠成一长列：最多留 3 张，第 4 张来了就把最早的收起。
+        // 收起不等于丢：每张截图在弹浮窗之前就已经写进历史（见 overlayDidConfirm）。
+        let maxPreviews = 3
+        let visible = thumbnailControllers.filter { !$0.isSuspended }
+        if visible.count > maxPreviews {
+            for old in visible.prefix(visible.count - maxPreviews) {
+                thumbnailControllers.removeAll { $0 === old }
+                old.dismiss()
+            }
+            InfoHUDController.shared.show(L("Older previews are in History"))
+        }
     }
 
     private func saveAllThumbnailsToFolder() {
