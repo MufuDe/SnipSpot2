@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.41**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.42**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,13 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.42 已完成
+
+- 卡片正面「拷贝」按钮支持 **⌥**：按住 ⌥ 时按钮文案变「拷贝文件」，点下去走 `copyFileToPasteboard()`（写临时 PNG → 剪贴板放 **file URL** → HUD「已拷贝文件」）；不按 ⌥ 仍是老行为（图片数据）。逻辑与右键「拷贝文件」共用同一个 private 方法 `copyFileToPasteboard()`，`contextCopyFile` 也改成调它。
+- `draw` 里 `maxTitleW` 把 "Copy File" 也算进宽度，按钮宽度不会因文案变长而截字。
+
+实测（0.6.42）：按住 ⌥ → 「拷贝文件 / 存到桌面」；⌥ 点 → HUD「已拷贝文件」+ `clipboard info` 为 **«class furl», 150**，路径 `file` 判定 `PNG image data, 500 x 280`；松手恢复「拷贝 / 存储」，单击「拷贝」→ 剪贴板为 «class PNGf» / TIFF picture 等图片类型。
 
 ## 八、0.6.41 已完成
 
