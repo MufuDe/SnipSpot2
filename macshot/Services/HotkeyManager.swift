@@ -29,6 +29,8 @@ class HotkeyManager {
         case togglePins = 15
         /// 独立取色器（不用选区）
         case colorPicker = 16
+        /// 关闭所有预览小窗（连拍后一键清空）
+        case dismissPreviews = 17
 
         var keyCodeKey: String {
             switch self {
@@ -48,6 +50,7 @@ class HotkeyManager {
             case .captureAndCopy: return "hotkeyCaptureAndCopyKeyCode"
             case .togglePins: return "hotkeyTogglePinsKeyCode"
             case .colorPicker: return "hotkeyColorPickerKeyCode"
+            case .dismissPreviews: return "hotkeyDismissPreviewsKeyCode"
             }
         }
 
@@ -69,6 +72,7 @@ class HotkeyManager {
             case .captureAndCopy: return "hotkeyCaptureAndCopyModifiers"
             case .togglePins: return "hotkeyTogglePinsModifiers"
             case .colorPicker: return "hotkeyColorPickerModifiers"
+            case .dismissPreviews: return "hotkeyDismissPreviewsModifiers"
             }
         }
 
@@ -94,6 +98,7 @@ class HotkeyManager {
             case .captureAndCopy: return L("Capture & Copy")
             case .togglePins: return L("Show / Hide Pins")
             case .colorPicker: return L("Color Picker")
+            case .dismissPreviews: return L("Dismiss All Previews")
             }
         }
 
@@ -117,6 +122,7 @@ class HotkeyManager {
             case .clearHistory: return 0        // no default hotkey
             case .recordGIF: return 0           // no default hotkey
             case .colorPicker: return UInt32(kVK_ANSI_C)   // ⌃⌥C
+            case .dismissPreviews: return UInt32(kVK_ANSI_W)  // ⌃⌥W
             }
         }
 
@@ -127,6 +133,7 @@ class HotkeyManager {
             case .quickCapture: return UInt32(shiftKey)                          // ⇧F1
             case .togglePins: return UInt32(shiftKey)                            // ⇧F3
             case .colorPicker: return UInt32(controlKey | optionKey)
+            case .dismissPreviews: return UInt32(controlKey | optionKey)   // ⌃⌥W（⇧⌘W 会抢 Safari 的关窗）
             case .recordScreen, .scrollCapture, .openFromClipboard, .captureLastArea, .clearHistory, .recordGIF: return 0
             default: return UInt32(cmdKey | shiftKey)
             }
@@ -177,7 +184,7 @@ class HotkeyManager {
     }
 
     /// Register all hotkeys with their callbacks.
-    func registerAll(captureArea: @escaping () -> Void, captureFullScreen: @escaping () -> Void, recordArea: @escaping () -> Void, recordScreen: @escaping () -> Void, historyOverlay: @escaping () -> Void, captureOCR: @escaping () -> Void, quickCapture: @escaping () -> Void, scrollCapture: @escaping () -> Void, openFromClipboard: @escaping () -> Void, captureLastArea: @escaping () -> Void, pinFromClipboard: @escaping () -> Void, clearHistory: @escaping () -> Void, recordGIF: @escaping () -> Void, captureAndCopy: @escaping () -> Void, togglePins: @escaping () -> Void, colorPicker: @escaping () -> Void) {
+    func registerAll(captureArea: @escaping () -> Void, captureFullScreen: @escaping () -> Void, recordArea: @escaping () -> Void, recordScreen: @escaping () -> Void, historyOverlay: @escaping () -> Void, captureOCR: @escaping () -> Void, quickCapture: @escaping () -> Void, scrollCapture: @escaping () -> Void, openFromClipboard: @escaping () -> Void, captureLastArea: @escaping () -> Void, pinFromClipboard: @escaping () -> Void, clearHistory: @escaping () -> Void, recordGIF: @escaping () -> Void, captureAndCopy: @escaping () -> Void, togglePins: @escaping () -> Void, colorPicker: @escaping () -> Void, dismissPreviews: @escaping () -> Void) {
         unregisterAll()
         Self.resolveDuplicateHotkeys()
         register(slot: .captureArea, callback: captureArea)
@@ -195,6 +202,7 @@ class HotkeyManager {
         register(slot: .recordGIF, callback: recordGIF)
         register(slot: .captureAndCopy, callback: captureAndCopy)
         register(slot: .togglePins, callback: togglePins)
+        register(slot: .dismissPreviews, callback: dismissPreviews)
         register(slot: .colorPicker, callback: colorPicker)
     }
 

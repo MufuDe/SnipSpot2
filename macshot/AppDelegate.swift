@@ -1048,6 +1048,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         dismissAllItem.image = NSImage(systemSymbolName: "rectangle.stack.badge.minus",
                                        accessibilityDescription: nil)
         dismissAllItem.isEnabled = !thumbnailControllers.isEmpty
+        HotkeyManager.applyMenuShortcut(for: .dismissPreviews, to: dismissAllItem)
         menu.addItem(dismissAllItem)
 
         // 贴图阴影的全局开关：单张贴图自己设过的，以单张为准。
@@ -1187,6 +1188,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             },
             colorPicker: { [weak self] in
                 DispatchQueue.main.async { self?.openStandaloneColorPicker() }
+            },
+            dismissPreviews: { [weak self] in
+                DispatchQueue.main.async { self?.dismissAllThumbnails() }
             }
         )
     }
@@ -1425,6 +1429,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         thumbnailControllers.removeAll()
         all.forEach { $0.dismiss() }
         rebuildStatusBarMenu()
+        InfoHUDController.shared.show(String(format: L("Closed %d previews"), all.count))
     }
 
     /// 暂停 / 恢复所有全局快捷键（SnipSpot 菜单里的「暂停快捷键」）。
