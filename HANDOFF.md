@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.38**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.39**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,18 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.39 已完成
+
+- **⌥ 点预览卡片的「存储」＝这次存到桌面**，不改记住的存储目录：`ImageSaveService.saveOnce(_:to:)`（不碰 `SaveDirectoryAccess`）+ `FloatingThumbnailController.onSaveToDesktop` + `AppDelegate.saveThumbnailImageToDesktop` → HUD「已保存到桌面」。
+- 按住 ⌥ 时按钮文案实时变「存到桌面」（`saveTitle = optionDown ? L("Save to Desktop") : L("Save")`）。
+
+实测（0.6.39）：按住 ⌥ 按钮显示「存到桌面」；⌥ 点 → 桌面出现 png + HUD「已保存到桌面」+ 卡片关闭，而 `saveDirectory` 仍是 `~/Pictures`。普通「存储」行为未变。
+
+**两个坑（很值钱）**：
+
+1. **卡片是 nonactivating 面板，`flagsChanged` 收不到**。只写 `flagsChanged` 的话按住 ⌥ 按钮文案不会变。解法：hover 时挂 `NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged)` + 本地监视器，`mouseExited` 和 `deinit` 里都摘掉。
+2. **`CGEvent(mouseEventSource: nil, …)` 发的合成点击在别的 app 上无效**（连点「拷贝」都没反应，曾误判成代码 bug）。可用写法：`CGEventSource(stateID: .hidSystemState)` + `CGWarpMouseCursorPosition` + 带 `.maskAlternate` 的 down/up。工具留在 `/tmp/optool/optclick <x> <y>`；判断 ⌥ 时除了 `event.modifierFlags` 还要看 `NSEvent.modifierFlags`。
 
 ## 八、0.6.38 已完成
 
