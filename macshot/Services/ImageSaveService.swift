@@ -180,6 +180,19 @@ enum ImageSaveService {
         }
     }
 
+    /// 存到指定目录一次：不改「记住的存储目录」，也不弹面板。
+    /// 预览卡片上 ⌥ 点「存储」用它 —— 临时存一张到桌面，不该把默认目录带跑。
+    static func saveOnce(_ image: NSImage, to directory: URL, completion: Completion?) {
+        guard let prepared = prepare(image, completion: completion) else { return }
+        let filename = defaultRelativePath(windowTitle: nil, appName: nil, format: prepared.format)
+        writePreparedImage(prepared, to: directory.appendingPathComponent(filename),
+                           chooseAvailableName: true,
+                           lease: SaveDirectoryLease(alreadyAccessing: nil),
+                           subfoldersBelow: directory,
+                           copyPathToClipboard: nil,
+                           completion: completion)
+    }
+
     static func showSavePanel(
         for image: NSImage,
         suggestedFilename: String? = nil,

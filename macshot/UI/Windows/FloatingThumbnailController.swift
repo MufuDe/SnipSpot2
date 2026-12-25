@@ -344,6 +344,8 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     // Action callbacks
     var onCopy:     (() -> Void)?
     var onSave:     (() -> Void)?
+    /// ⌥ 点「存储」：这一次存到桌面，不改记住的存储目录。
+    var onSaveToDesktop: (() -> Void)?
     var onSaveAs:   (() -> Void)?
     var onPin:      (() -> Void)?
     var onEdit:     (() -> Void)?
@@ -422,6 +424,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         // 存储/另存为要等真的存成功再关卡片：保存面板弹着的时候卡片留在原地，
         // 用户取消也不会莫名其妙少一张。关窗由 AppDelegate 在成功回调里做。
         view.onSave     = { [weak self] in self?.onSave?() }
+        view.onSaveToDesktop = { [weak self] in self?.onSaveToDesktop?() }
         view.onPin      = { [weak self] in self?.onPin?();      self?.dismiss() }
         view.onEdit     = { [weak self] in self?.openEditor() }
         view.onBodyClick = { [weak self] in self?.handleBodyClick() }
@@ -903,6 +906,7 @@ class ThumbnailView: NSView {
     var onClose:    (() -> Void)?
     var onCopy:     (() -> Void)?
     var onSave:     (() -> Void)?
+    var onSaveToDesktop: (() -> Void)?
     var onPin:      (() -> Void)?
     var onEdit:     (() -> Void)?
     /// Click on the image itself (outside the buttons).
@@ -946,6 +950,8 @@ class ThumbnailView: NSView {
     private var scrollDismissGlobalMonitor: Any?
     private var scrollDismissLocalMonitor: Any?
     private(set) var isHovering: Bool = false
+    private var modifierMonitor: Any?
+    private var localModifierMonitor: Any?
     private var trackingArea: NSTrackingArea?
 
     // Corner button hit rects (in view coords, updated in draw)
@@ -979,6 +985,7 @@ class ThumbnailView: NSView {
 
     deinit {
         removeScrollDismissMonitors()
+        stopModifierMonitor()
     }
 
     func resetDismissContentPosition() {
@@ -1040,6 +1047,7 @@ class ThumbnailView: NSView {
     override func mouseEntered(with event: NSEvent) {
         isHovering = true
         needsDisplay = true
+        startModifierMonitor()
         onHoverEnter?()
     }
 
@@ -1047,7 +1055,27 @@ class ThumbnailView: NSView {
         isHovering = false
         hoveredRect = .zero
         needsDisplay = true
+        stopModifierMonitor()
         onHoverExit?()
+    }
+
+    /// 卡片是 nonactivating 面板，⌥ 按下时 `flagsChanged` 根本不会送进来，
+    /// 于是「存储 → 存到桌面」的按钮改写永远不会刷新。这里用事件监视器补上：
+    /// 全局监视器管 app 不在前台的情况，本地监视器管前台。
+    private func startModifierMonitor() {
+        stopModifierMonitor()
+        modifierMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged]) { [weak self] _ in
+            DispatchQueue.main.async { self?.needsDisplay = true }
+        }
+        localModifierMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
+            self?.needsDisplay = true
+            return event
+        }
+    }
+
+    private func stopModifierMonitor() {
+        if let monitor = modifierMonitor { NSEvent.removeMonitor(monitor); modifierMonitor = nil }
+        if let monitor = localModifierMonitor { NSEvent.removeMonitor(monitor); localModifierMonitor = nil }
     }
 
     override func mouseMoved(with event: NSEvent) {
@@ -1175,7 +1203,10 @@ class ThumbnailView: NSView {
         copyBtnRect = copyRect
         saveBtnRect = saveRect
 
-        for (rect, title) in [(copyRect, L("Copy")), (saveRect, L("Save"))] {
+        // 按住 ⌥ 时「存储」直接改写成「存到桌面」，不用猜这次会存哪。
+        let optionDown = NSEvent.modifierFlags.contains(.option)
+        let saveTitle = optionDown ? L("Save to Desktop") : L("Save")
+        for (rect, title) in [(copyRect, L("Copy")), (saveRect, saveTitle)] {
             let isHit = rect == hoveredRect
             let bg = NSBezierPath(roundedRect: rect, xRadius: centerBtnH/2, yRadius: centerBtnH/2)
             if isHit {
@@ -1273,10 +1304,23 @@ class ThumbnailView: NSView {
         if uploadBtnRect.contains(p) { onUpload?(); return }
         #endif
         if copyBtnRect.contains(p)   { onCopy?();   return }
-        if saveBtnRect.contains(p)   { onSave?();   return }
+        if saveBtnRect.contains(p) {
+            // ⌥ 点「存储」= 这次存到桌面，不动记住的存储目录。
+            // 合成事件的 modifierFlags 不一定带上 ⌥，所以同时看全局状态。
+            let optionDown = event.modifierFlags.contains(.option)
+                || NSEvent.modifierFlags.contains(.option)
+            if optionDown { onSaveToDesktop?() } else { onSave?() }
+            return
+        }
 
         // Click anywhere else on the thumbnail: the action chosen in Settings
         if isHovering { onBodyClick?() }
+    }
+
+    /// ⌥ 按下/松开时重画，按钮上的「存储 / 存到桌面」跟着变。
+    override func flagsChanged(with event: NSEvent) {
+        if isHovering { needsDisplay = true }
+        super.flagsChanged(with: event)
     }
 
     override func scrollWheel(with event: NSEvent) {
