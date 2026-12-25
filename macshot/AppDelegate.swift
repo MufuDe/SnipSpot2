@@ -2329,11 +2329,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         }
         controller.onSave = { [weak self, weak controller] in
             guard let self = self, let image = controller?.image else { return }
-            self.saveThumbnailImage(image)
+            self.saveThumbnailImage(image) { controller?.dismiss() }
         }
         controller.onSaveAs = { [weak self, weak controller] in
             guard let self = self, let image = controller?.image else { return }
-            self.saveThumbnailImageAs(image)
+            self.saveThumbnailImageAs(image) { controller?.dismiss() }
         }
         controller.onPin = { [weak self, weak controller] in
             guard let self = self, let controller = controller else { return }
@@ -2757,21 +2757,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         }
     }
 
-    private func saveThumbnailImage(_ image: NSImage) {
+    private func saveThumbnailImage(_ image: NSImage, onSaved: @escaping () -> Void) {
         ImageSaveService.save(image, panelLevel: .floating, activateApp: true) { [weak self] success in
-            if success {
-                self?.playCopySound()
-                InfoHUDController.shared.show(L("Image saved"))
-            }
+            guard success else { return }
+            self?.playCopySound()
+            InfoHUDController.shared.show(L("Image saved"))
+            onSaved()
         }
     }
 
-    private func saveThumbnailImageAs(_ image: NSImage) {
+    private func saveThumbnailImageAs(_ image: NSImage, onSaved: @escaping () -> Void) {
         ImageSaveService.showSavePanel(for: image, panelLevel: .floating, activateApp: true) { [weak self] success in
-            if success {
-                self?.playCopySound()
-                InfoHUDController.shared.show(L("Image saved"))
-            }
+            guard success else { return }
+            self?.playCopySound()
+            InfoHUDController.shared.show(L("Image saved"))
+            onSaved()
         }
     }
 
