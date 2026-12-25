@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.48**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.49**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,14 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.49 已完成
+
+- 把浮窗往屏幕外侧甩掉时，那一侧屏幕边缘出现一条**随拖动进度变亮的光带**（渐变 + 外沿细线 + 中部朝外箭头），让「往哪边甩、甩到什么程度算甩出去」看得见。松手/取消/收起一律 `hide()`。
+- 实现：新文件 `macshot/UI/Windows/SwipeAwayEdgeHint.swift`，一个 borderless `.nonactivatingPanel`（`.floating`、`ignoresMouseEvents`、`.canJoinAllSpaces/.stationary/.ignoresCycle`、`backgroundColor = .clear` + `isOpaque = false`），宽 92pt 贴屏边，内含 `BandView`；controller 侧 `edgeHint` + `updateSwipeHint(progress:)` 接在 `beginDismissDrag`(0.12) / `updateDismissDrag`(随 progress) / `endDismissDrag` / `cancelDismissDrag` / `dismiss`。
+- **最大的坑（花了整轮）：「画不出来」其实是「白色画在白底上看不见」**。一开始用白色渐隐（0.6.45 白细线、0.6.47 白胶囊同一个病根），屏幕左边缘正好压在白色侧边栏上，于是怎么调 alpha 都像没生效；期间还误判成「透明窗口 + NSGradient 不参与合成」，试了 `.screenSaver` 层级、`isOpaque=true` 红底、视图内 `r.fill()` 红块——后两个都能看到，说明绘制和合成本来就是好的，只是透明底上的白色光带被白底窗口吃掉。定案：光带改成 `NSColor.systemBlue` 系（蓝在白底和深底上都读得出），箭头先描一道黑色半透明底、再描白线。
+- 另一个自查点：`BandView` 早先只在创建时 `draw` 一次（只更新 intensity 不重绘），已改成 `didSet { needsDisplay = true }` 双保险。
+- 实测（0.6.49）：向左拖浮窗，起拖即出现淡蓝光带、拖近左边缘变亮变大；松手越过阈值 → 浮窗收起、光带同时消失。证据 `/tmp/g1_left.png`（起拖）、`/tmp/g2_left.png`（拖到左边缘、卡片浮在光带上）、`/tmp/g3_left.png`（松手后光带与卡片都没了）。
 
 ## 八、0.6.48 已完成
 
