@@ -2331,6 +2331,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             guard let self = self, let image = controller?.image else { return }
             self.saveThumbnailImage(image) { controller?.dismiss() }
         }
+        controller.onSaveToDesktop = { [weak self, weak controller] in
+            guard let self = self, let image = controller?.image else { return }
+            self.saveThumbnailImageToDesktop(image) { controller?.dismiss() }
+        }
         controller.onSaveAs = { [weak self, weak controller] in
             guard let self = self, let image = controller?.image else { return }
             self.saveThumbnailImageAs(image) { controller?.dismiss() }
@@ -2754,6 +2758,19 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
                     }
                 }
             }
+        }
+    }
+
+    /// ⌥ 点卡片「存储」：一次性存到桌面，不改记住的存储目录。
+    private func saveThumbnailImageToDesktop(_ image: NSImage, onSaved: @escaping () -> Void) {
+        guard let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first else {
+            return
+        }
+        ImageSaveService.saveOnce(image, to: desktop) { [weak self] success in
+            guard success else { return }
+            self?.playCopySound()
+            InfoHUDController.shared.show(L("Saved to Desktop"))
+            onSaved()
         }
     }
 
