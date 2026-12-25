@@ -1042,6 +1042,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         HotkeyManager.applyMenuShortcut(for: .togglePins, to: togglePinsItem)
         menu.addItem(togglePinsItem)
 
+        let dismissAllItem = NSMenuItem(title: L("Dismiss All Previews"),
+                                        action: #selector(dismissAllThumbnails), keyEquivalent: "")
+        dismissAllItem.target = self
+        dismissAllItem.image = NSImage(systemSymbolName: "rectangle.stack.badge.minus",
+                                       accessibilityDescription: nil)
+        dismissAllItem.isEnabled = !thumbnailControllers.isEmpty
+        menu.addItem(dismissAllItem)
+
         // 贴图阴影的全局开关：单张贴图自己设过的，以单张为准。
         let pinShadowItem = NSMenuItem(
             title: L("Pin Shadow"), action: #selector(togglePinShadowGlobal), keyEquivalent: "")
@@ -1404,6 +1412,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let hide = !PinWindowController.pinsHidden
         PinWindowController.pinsHidden = hide
         for pin in pinControllers { pin.setHiddenByToggle(hide) }
+        rebuildStatusBarMenu()
+    }
+
+    /// 一键清空所有预览小窗（连拍十几张后不用一张张点 ✕）。
+    @objc func dismissAllThumbnails() {
+        guard !thumbnailControllers.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        let all = thumbnailControllers
+        thumbnailControllers.removeAll()
+        all.forEach { $0.dismiss() }
         rebuildStatusBarMenu()
     }
 
