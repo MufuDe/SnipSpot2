@@ -7141,7 +7141,15 @@ class OverlayView: NSView {
             var moved = selectionRect
             moved.origin.x += point.x - last.x
             moved.origin.y += point.y - last.y
-            selectionRect = clampedSelectionToBounds(boundarySnappedMovedRect(moved, modifiers: event.modifierFlags))
+            let proposed = boundarySnappedMovedRect(moved, modifiers: event.modifierFlags)
+            let clamped = clampedSelectionToBounds(proposed)
+            selectionRect = clamped
+            // 和「移动截图」同一套贴边反馈：框被夹住就亮那一条边的琥珀色线。
+            updateMoveLimitLines(
+                hitLeft: proposed.minX < clamped.minX - 0.5,
+                hitRight: proposed.maxX > clamped.maxX + 0.5,
+                hitBottom: proposed.minY < clamped.minY - 0.5,
+                hitTop: proposed.maxY > clamped.maxY + 0.5)
             if webcamSetupPreview != nil { repositionWebcamSetupPreview() }
             updateResolutionBox()
             repositionToolbars()
@@ -7837,6 +7845,7 @@ class OverlayView: NSView {
         if isMoveModeDragging {
             // 松开只是这次拖完，模式还在，可以接着拖、接着挪。
             isMoveModeDragging = false
+            hideMoveLimitLines()
             boundarySnapGuideX = nil
             boundarySnapGuideY = nil
             lastMouseUpAt = event.timestamp
@@ -9239,6 +9248,13 @@ class OverlayView: NSView {
         moved.origin.x += dx
         moved.origin.y += dy
         let clamped = clampedSelectionToBounds(moved)
+        // 贴边判定必须在「已经贴边就返回」之前做，否则顶住的提示永远出不来（0.6.56 在移动截图上踩过同一个坑）。
+        updateMoveLimitLines(
+            hitLeft: moved.minX < clamped.minX - 0.5,
+            hitRight: moved.maxX > clamped.maxX + 0.5,
+            hitBottom: moved.minY < clamped.minY - 0.5,
+            hitTop: moved.maxY > clamped.maxY + 0.5)
+        if moveLimitLines.contains(where: { !$0.isHidden }) { scheduleMoveLimitAutoHide() }
         guard clamped.origin != selectionRect.origin else { return false }   // 已经贴边
         selectionRect = clamped
         if webcamSetupPreview != nil { repositionWebcamSetupPreview() }

@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.56**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.57**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,16 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.57 已完成
+
+- 「移动选区」也接上了贴边反馈：拖动框到屏幕边时亮琥珀色线，松手收线；方向键微调（`nudgeMoveSelection`）顶边时同样亮线并 0.4 秒自动收。现在三个入口（移动截图拖动 / 移动截图方向键 / 移动选区拖动与方向键）看到的是同一套反馈。
+- 复用同一个坑的教训：`nudgeMoveSelection` 原来是 `guard clamped.origin != selectionRect.origin else { return false }`（已贴边就返回），贴边判定必须放在这个 guard **之前**，否则顶住的提示永远出不来——和 0.6.56 在移动截图上撞的是同一处。
+- 实测（0.6.57）：点工具条「移动选区」(本机约 (284,646) pt) 后把框拖到最左 → 左侧橙色竖线 + 气泡「已到屏幕边缘」`/tmp/u1_zoom.png`；松手后线消失（边缘像素回到 (249,249,249)）`/tmp/u2_zoom.png`。
+
+### 未做 / 待验：跨屏移动
+
+- 原计划的「移动截图/选区跨到另一块屏幕」**没做**：本机只有一块内置屏（`system_profiler` 只报 Built-in Liquid Retina XDR，Main Display: Yes），`OverlayView.bounds` 就是这单块的坐标，跨屏行为无从验证。按「不许把没验证的说成已验证」的约定，这条留在这里，等有副屏时再动 `NSScreen.screens` 那一层。
 
 ## 八、0.6.56 已完成
 
