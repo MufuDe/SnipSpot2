@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.57**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.58**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,27 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.58 已完成
+
+- 贴边琥珀色线改成**按段自绘**（`EdgeLimitLineView` 不再用 layer 底色整条画，改成 `segments: [NSRect]` + `draw()`）。
+  一条边只画「手柄与手柄之间」的两段，两角手柄、边中点手柄各留 8pt 空隙。以前线从手柄底下穿过去，像手柄被染色。
+- 四角双重贴边不再叠成粗线：两条线的转角处各自留空，只画成「L」的两臂。
+- **最大的坑（推翻 0.6.55–0.6.57 的判定方式）**：原来用位移判断「贴边」——
+  `hitRight: rawDx > bounds.width - base.maxX + 0.5`，本质是要求「这一帧推得比允许的更多」。
+  但选区被夹住以后手指已经贴在屏幕边、根本推不动，rawDx 恰好停在剩余距离以内（实测 -358 vs 允许 -362），
+  于是拖到右下角只亮一条边、甚至一边都不亮。0.6.56 里「按方向键毫无反应」也是同一病根的另一面。
+  现在统一成 `refreshMoveLimitLinesForCurrentRect()`：只看**结果**——这条边是否和屏幕边齐平，
+  四条路径（移动选区拖动 / `nudgeMoveSelection` / 移动截图拖动 / `nudgeScreenshot`）都走这一个入口。
+- 容差取 **3pt**：夹取后的选区不一定精确等于屏幕 `bounds`（实测底边差 2.5pt），0.5pt 判不出来。
+- 改成状态式判定后每帧都会命中，所以气泡「已到屏幕边缘」加了 `moveLimitToastNotified` 门闩：一轮只说一次，
+  离开边缘再贴上才再说（否则会每 0.9 秒弹一次）。
+- `OverlayView.handleSize` 去掉 `private`：贴边线要按手柄位置分段，`OverlayView+ScreenshotMove.swift` 是另一个文件，`private` 读不到。
+- 实测（0.6.58，本机 1512×982 pt，png/2）：
+  - 右下角双贴边（移动选区）：底边橙色两段 154pt + 154pt，右边两段 84pt + 84pt，手柄处都有空隙 —— `/tmp/b1_cornerL.png`、`/tmp/b1_rightZ.png`；松手后两条线全消失（`b2.png` 里橙色像素计数为 0）。
+  - 左上角双贴边：上、左两条边各 4pt 橙线同时亮（`/tmp/c1.png`）；松手消失（`/tmp/c2.png`）。
+  - 移动截图路径拖到右边缘：右线两段 84pt + 84pt（`/tmp/e1.png`），松手消失。
+  - 单边（底边）纯竖拖：两段 154pt + 154pt，中点手柄处留 16pt 空（`/tmp/z2_bottom.png`）。
 
 ## 八、0.6.57 已完成
 
