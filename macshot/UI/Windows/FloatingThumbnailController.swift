@@ -974,12 +974,16 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         return corner.isLeft ? screenFrame.minX - frame.width - 10 : screenFrame.maxX + 10
     }
 
+    /// 「松手就甩掉」的位移阈值。以前是 宽*0.05 夹在 8…16（卡片宽 240 → 只有 12pt），
+    /// 想轻拖挪个位置也会被甩掉。改成 宽*0.12 夹在 28…34（240 → 28.8pt），
+    /// 轻拖挪位和真的甩出去就分开了。
     private func dismissCompletionThreshold(for frame: NSRect) -> CGFloat {
-        min(max(frame.width * 0.05, 8), 16)
+        min(max(frame.width * 0.12, 28), 34)
     }
 
+    /// 光带的进度尺子。和阈值取同一个值，于是「光带满格」正好等于「松手就甩掉」。
     private func dismissProgressDistance(for frame: NSRect) -> CGFloat {
-        dismissCompletionThreshold(for: frame) * 1.4
+        dismissCompletionThreshold(for: frame)
     }
 
     private func beginDismissDrag(kind: ThumbnailDismissGesture) {
