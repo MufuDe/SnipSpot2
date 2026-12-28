@@ -1239,7 +1239,8 @@ class OverlayView: NSView {
     private var webcamSetupPreview: WebcamOverlay?
 
     // Handle
-    private let handleSize: CGFloat = 10
+    /// 手柄边长。贴边线要绕开手柄，所以 OverlayView+ScreenshotMove 里也要读它，不能 private。
+    let handleSize: CGFloat = 10
 
     enum ResizeHandle {
         case none
@@ -6106,6 +6107,9 @@ class OverlayView: NSView {
     var moveLimitLines: [EdgeLimitLineView] = []
     /// 方向键微调顶边后自动收起贴边线的任务
     var moveLimitHideTask: DispatchWorkItem?
+    /// 贴边提示气泡是否已经为本轮「贴着边」说过一次（改成状态式判定后，
+    /// 每一帧都会命中，得只提醒一次，不然气泡会每 0.9 秒弹一次）
+    var moveLimitToastNotified = false
     /// 贴着选区显示的操作反馈气泡（到边了 / 已切换模式这类）
     var selectionBubbleMessage: String?
     var selectionBubbleTimer: Timer?
@@ -7144,12 +7148,10 @@ class OverlayView: NSView {
             let proposed = boundarySnappedMovedRect(moved, modifiers: event.modifierFlags)
             let clamped = clampedSelectionToBounds(proposed)
             selectionRect = clamped
-            // 和「移动截图」同一套贴边反馈：框被夹住就亮那一条边的琥珀色线。
-            updateMoveLimitLines(
-                hitLeft: proposed.minX < clamped.minX - 0.5,
-                hitRight: proposed.maxX > clamped.maxX + 0.5,
-                hitBottom: proposed.minY < clamped.minY - 0.5,
-                hitTop: proposed.maxY > clamped.maxY + 0.5)
+            // 和「移动截图」同一套贴边反馈：框贴着屏幕边就亮那一条边的琥珀色线。
+            // 用「框和屏幕边齐平」判断，而不是「这一帧推过头」——后者在贴住不动/小增量拖时
+            // delta 经常正好为 0，线会闪掉（实测右下角就是这样只亮一条）。
+            refreshMoveLimitLinesForCurrentRect()
             if webcamSetupPreview != nil { repositionWebcamSetupPreview() }
             updateResolutionBox()
             repositionToolbars()
@@ -9249,11 +9251,7 @@ class OverlayView: NSView {
         moved.origin.y += dy
         let clamped = clampedSelectionToBounds(moved)
         // 贴边判定必须在「已经贴边就返回」之前做，否则顶住的提示永远出不来（0.6.56 在移动截图上踩过同一个坑）。
-        updateMoveLimitLines(
-            hitLeft: moved.minX < clamped.minX - 0.5,
-            hitRight: moved.maxX > clamped.maxX + 0.5,
-            hitBottom: moved.minY < clamped.minY - 0.5,
-            hitTop: moved.maxY > clamped.maxY + 0.5)
+        refreshMoveLimitLinesForCurrentRect()
         if moveLimitLines.contains(where: { !$0.isHidden }) { scheduleMoveLimitAutoHide() }
         guard clamped.origin != selectionRect.origin else { return false }   // 已经贴边
         selectionRect = clamped

@@ -52,16 +52,8 @@ extension OverlayView {
         }
         // 别让整块跑出屏幕
         let base = screenshotMoveStartRect
-        let rawDx = dx, rawDy = dy
         dx = max(-base.minX, min(dx, bounds.width - base.maxX))
         dy = max(-base.minY, min(dy, bounds.height - base.maxY))
-        // 顶住屏幕边时给点反馈：沿顶住的那条边亮一根细线，第一次再配一句轻提示。
-        // 容差 0.5pt，免得手指抖一下就闪。
-        updateMoveLimitLines(
-            hitLeft: rawDx < -base.minX - 0.5,
-            hitRight: rawDx > bounds.width - base.maxX + 0.5,
-            hitBottom: rawDy < -base.minY - 0.5,
-            hitTop: rawDy > bounds.height - base.maxY + 0.5)
         // 拖回起点时 dx/dy 会归零，此时要把标注也退回去，不能直接 return
         if dx == 0, dy == 0, screenshotMoveAppliedDx == 0, screenshotMoveAppliedDy == 0 { return }
 
@@ -83,6 +75,26 @@ extension OverlayView {
         }
         updateResolutionBox()   // 尺寸气泡（800 × 480）跟着整块一起走
         repositionToolbars()
+        refreshMoveLimitLinesForCurrentRect()
+    }
+
+    /// 统一入口：只看「现在这条边是不是贴着屏幕边」，而不是看这一帧推了多少。
+    /// 为什么不用位移判断：「推过头才算贴边」在手指停在屏边不动、或拖动是分帧增量时，
+    /// 这一帧的 delta 可能正好是 0/刚好够，线就闪掉不亮 —— 实测踩到底边亮、右边缘灭。
+    /// 改成看结果：只要那条边和屏幕边齐平（容差 0.5pt）就亮，稳、也不会有符号搞反的问题。
+    func refreshMoveLimitLinesForCurrentRect() {
+        // 3pt 而不是 0.5pt：夹取后的选区并不总是精确等于屏幕 bounds（实测底边差 2.5pt），
+        // 手柄那圈边框本身也有厚度，3pt 以内肉眼看就是贴住了。
+        let tol: CGFloat = 3
+        guard !selectionRect.isEmpty else {
+            hideMoveLimitLines()
+            return
+        }
+        updateMoveLimitLines(
+            hitLeft: selectionRect.minX <= tol,
+            hitRight: selectionRect.maxX >= bounds.width - tol,
+            hitBottom: selectionRect.minY <= tol,
+            hitTop: selectionRect.maxY >= bounds.height - tol)
     }
 
     /// 显示 / 收起贴边高亮线。四条边各一根，跟着选区那条边摆。
@@ -100,27 +112,64 @@ extension OverlayView {
             for line in moveLimitLines { line.isHidden = true }
             return
         }
-        let t = EdgeLimitLineView.thickness
         let r = selectionRect
         // 往里缩 2pt 画：贴着边框外面画会和选区边框重叠，看起来像边框变了个颜色。
+        // 沿边方向按段画，绕开三个手柄（两角 + 中点），每侧各留 handleHalf 的空隙。
         let inset: CGFloat = 2
-        let frames = [
-            NSRect(x: r.minX + inset, y: r.minY, width: t, height: r.height),        // 左
-            NSRect(x: r.maxX - inset - t, y: r.minY, width: t, height: r.height),    // 右
-            NSRect(x: r.minX, y: r.minY + inset, width: r.width, height: t),         // 下
-            NSRect(x: r.minX, y: r.maxY - inset - t, width: r.width, height: t),     // 上
+        let handleHalf = handleSize / 2 + 3
+        let t = EdgeLimitLineView.thickness
+
+        func spans(length: CGFloat) -> [CGFloat] {
+            guard length > 0 else { return [] }
+            let a = (handleHalf, length / 2 - handleHalf)
+            let b = (length / 2 + handleHalf, length - handleHalf)
+            return [a, b].filter { $0.1 - $0.0 > 1 }.flatMap { [$0.0, $0.1] }
+        }
+
+        let vertical = spans(length: r.height)
+        let horizontal = spans(length: r.width)
+        // 每根边：strip 矩形 + 本地的两段
+        let strips: [NSRect] = [
+            NSRect(x: r.minX + inset, y: r.minY, width: t, height: r.height),          // 左
+            NSRect(x: r.maxX - inset - t, y: r.minY, width: t, height: r.height),      // 右
+            NSRect(x: r.minX, y: r.minY + inset, width: r.width, height: t),           // 下
+            NSRect(x: r.minX, y: r.maxY - inset - t, width: r.width, height: t),       // 上
         ]
+        var localSegs: [[NSRect]] = [[], [], [], []]
+        for k in stride(from: 0, to: vertical.count, by: 2) {
+            let y0 = vertical[k], y1 = vertical[k + 1]
+            localSegs[0].append(NSRect(x: 0, y: y0, width: t, height: y1 - y0))
+            localSegs[1].append(NSRect(x: 0, y: y0, width: t, height: y1 - y0))
+        }
+        for k in stride(from: 0, to: horizontal.count, by: 2) {
+            let x0 = horizontal[k], x1 = horizontal[k + 1]
+            localSegs[2].append(NSRect(x: x0, y: 0, width: x1 - x0, height: t))
+            localSegs[3].append(NSRect(x: x0, y: 0, width: x1 - x0, height: t))
+        }
+
         for (i, hit) in hits.enumerated() {
             let line = moveLimitLines[i]
             line.isHidden = !hit
-            if hit { line.frame = frames[i] }
+            if hit {
+                line.frame = strips[i]
+                line.segments = localSegs[i]
+            }
         }
-        if hits.contains(true) { showEdgeLimitToast() }
+        // 状态式判定下这里每帧都会命中，气泡只说一次（离开边缘后再贴上才会再说）
+        if hits.contains(true) {
+            if !moveLimitToastNotified {
+                moveLimitToastNotified = true
+                showEdgeLimitToast()
+            }
+        } else {
+            moveLimitToastNotified = false
+        }
     }
 
     func hideMoveLimitLines() {
         moveLimitHideTask?.cancel()
         moveLimitHideTask = nil
+        moveLimitToastNotified = false
         for line in moveLimitLines { line.isHidden = true }
     }
 
@@ -169,19 +218,13 @@ extension OverlayView {
         let baseRect = screenshotNudgeBaseRect
         var nx = screenshotNudgeOffset.x + dx
         var ny = screenshotNudgeOffset.y + dy
-        let rawNx = nx, rawNy = ny
         nx = max(-baseRect.minX, min(nx, bounds.width - baseRect.maxX))
         ny = max(-baseRect.minY, min(ny, bounds.height - baseRect.maxY))
         let realDx = nx - screenshotNudgeOffset.x
         let realDy = ny - screenshotNudgeOffset.y
-        let hitLeft = rawNx < -baseRect.minX - 0.5
-        let hitRight = rawNx > bounds.width - baseRect.maxX + 0.5
-        let hitBottom = rawNy < -baseRect.minY - 0.5
-        let hitTop = rawNy > bounds.height - baseRect.maxY + 0.5
         if realDx == 0, realDy == 0 {
             // 已经贴边：这次不动画面，但「顶住了」这件事必须让人看见 —— 亮线就走这里。
-            updateMoveLimitLines(hitLeft: hitLeft, hitRight: hitRight,
-                                 hitBottom: hitBottom, hitTop: hitTop)
+            refreshMoveLimitLinesForCurrentRect()
             if moveLimitLines.contains(where: { !$0.isHidden }) { scheduleMoveLimitAutoHide() }
             return false
         }
@@ -199,8 +242,7 @@ extension OverlayView {
         updateResolutionBox()
         repositionToolbars()
         // 和拖动同一套反馈：顶到屏幕边就亮线，松键 0.4 秒后自己收掉。
-        updateMoveLimitLines(hitLeft: hitLeft, hitRight: hitRight,
-                             hitBottom: hitBottom, hitTop: hitTop)
+        refreshMoveLimitLinesForCurrentRect()
         if moveLimitLines.contains(where: { !$0.isHidden }) {
             scheduleMoveLimitAutoHide()
         }
