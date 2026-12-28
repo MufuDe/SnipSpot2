@@ -1141,7 +1141,16 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         ExportDragHint.shared.hide()
         // operation 为空 = 用户中途取消了拖拽（Esc / 松在没接住的地方）。
         // 旧代码不管结果一律 dismiss()，于是「拖出去没成功」也会把预览卡片弄丢。
-        guard operation != [] else { return }
+        guard operation != [] else {
+            // 取消拖拽：卡片留着，但要把自动消失的计时接回去 —— startDrag 里把它停了，
+            // 不接回来就等于偷偷变成「稍后」，卡片会一直赖在屏幕上。悬停着就先不倒数。
+            if thumbnailView?.isHovering == true {
+                pauseAutoDismiss()
+            } else {
+                scheduleAutoDismiss()
+            }
+            return
+        }
         dismiss()
     }
 }
