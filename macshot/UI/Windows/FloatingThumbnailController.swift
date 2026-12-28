@@ -1131,12 +1131,19 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         let draggingItem = NSDraggingItem(pasteboardWriter: tempURL as NSURL)
         draggingItem.setDraggingFrame(view.bounds, contents: image)
         view.beginDraggingSession(with: [draggingItem], event: event, source: self)
+        ExportDragHint.shared.show(text: L("Drop to copy the file"))
         dismissTask?.cancel()
         stopCountdown()
     }
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { .copy }
-    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) { dismiss() }
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        ExportDragHint.shared.hide()
+        // operation 为空 = 用户中途取消了拖拽（Esc / 松在没接住的地方）。
+        // 旧代码不管结果一律 dismiss()，于是「拖出去没成功」也会把预览卡片弄丢。
+        guard operation != [] else { return }
+        dismiss()
+    }
 }
 
 // MARK: - Thumbnail View

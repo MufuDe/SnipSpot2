@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.51**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.52**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,20 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.52 已完成
+
+- 两条手势现在第一帧就分得开：**往外甩** = 屏幕边缘蓝色光带（0.6.49–0.6.51）；**拖出去当文件** = 光标旁黑色小胶囊「拖到目标位置松手」，跟随光标（50ms 定时器挂 `.common`，否则拖拽进 event tracking mode 后就不跟手了）。
+- 新增 `macshot/UI/Windows/ExportDragHint.swift`（`ExportDragHint.shared.show(text:)/hide()`），层级取 `CGWindowLevelForKey(.draggingWindow) + 2`（拖影在 500 层，`.popUpMenu` 实测会被别的 app 的高层窗口压住）。
+- 顺手修掉一个真缺陷：`draggingSession(_:endedAt:operation:)` 原来**不管拖拽结果**一律 `dismiss()`，于是中途取消（Esc / 松在没人接的地方）也会把预览卡片弄丢。现在 `operation` 为空就只收提示、不动卡片。实测拖走再拖回起点松手，卡片仍在。
+- 实测（0.6.52）：拖出去当文件途中，光标右下出现「拖到目标位置松手」`/tmp/l1_zoom.png`（压在拖影上方，中文正常）；松手未落到接收方 → 提示消失、卡片保留 `/tmp/l2_small.png`。
+- 新本地化键：`"Drop to copy the file"` = 拖到目标位置松手 / 拖到目標位置鬆手。
+- 测试工具新增 `/tmp/optool/dragback x1 y1 x2 y2 holdSec`：拖到目标停住、再拖回起点才松手，避免把 png 真丢进别的 app（用普通 `drag2` 测 exporting 会污染前台 app，本轮就吃过一次「误开文件选择框」的亏）。
+
+### 发版网络（补充，0.6.51 起）
+
+`git push` 报 `Error in the HTTP2 framing layer` 或 443 连不上时，**先换 HTTP/1.1 再重试**，不要只靠循环：
+`git -c http.version=HTTP/1.1 push origin main`（0.6.51 循环 5 次全失败、换协议一次就成；tag 反而走 HTTP/2 就上去了，所以别把「tag 成功」当成「main 已推」）。
 
 ## 八、0.6.51 已完成
 
