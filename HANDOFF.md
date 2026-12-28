@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.59**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.60**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -656,3 +656,25 @@ open -a "/Applications/一截.app"
 - 提交 `57b9dd8`、tag `v0.6.59`、Release 资产 `SnipSpot2-0.6.59-universal.dmg`；旧 `0.6.58` DMG 已删。
 
 **下一版建议**：贴边吸附现在对「移动截图」也生效，但图片内容被移动后，框贴着屏幕底时画布下沿会出现一条没有画面的空白带（现在画的是窗口底色）——下一版可以给这条带子做「最后一像素拉伸」或提示气泡，避免用户以为又丢内容了。
+
+## 十、0.6.60 已完成（画选区只吸光标点 + 触觉反馈）
+
+0.6.59 的贴边吸附用 `edgeSnappedSelection`「整体平移整块框」，副作用：从右下往左上拖到底边时，锚点那一角会被带着跳最多 3pt。这一版把「画选区」和「移动/微调」的语义分开：
+
+- 新增 `OverlayView.snapPointToScreenEdges(_:tolerance:)`：只吸光标点（默认容差 **4pt**），锚点角 `selectionStart` 钉死。
+- 新增 `OverlayView.pulseEdgeSnapHaptic(ifNeeded:snapped:)`：靠 `selectionEdgeSnapLatched` 作门闩，只在「刚吸住 / 刚松开」时打一次 `NSHapticFeedbackManager(.alignment)`，不会每帧嗡。
+- `updateSelectionRect` 收尾改成「光标吸附 → 重算 rect → 只做 `clampedSelectionToBounds`」，不再整体平移。移动选区 / 移动截图 / 方向键微调仍用 `edgeSnappedSelection`（对平移语义是对的）。
+
+**实测（已装 /Applications/一截.app 0.6.60）**：
+| 拖拽终点（top-origin pt） | 选区底边 | 说明 |
+|---|---|---|
+| 700 | 700.5 | 远离边缘，不吸 |
+| 900 | 900.5 | 不吸 |
+| 975 | 975.5 | 距底 6.5pt，不吸 |
+| 981 | **982** | 吸到屏幕底 |
+
+同一次拖拽锚点角保持在 299–300 不变（左边框 899–1200.5 与拖动起点一致）。贴底选区导出 600×1364 px = 300×682 pt，正好从 y=300 覆盖到屏幕最后一行。
+
+**踩坑**：一开始容差写 3pt，实测光标停不到 0（合成拖拽最低只到 ~3.5pt），吸附一次都没触发；调到 4pt 才生效。真实鼠标能到 0.5pt，4pt 容差对真人只是更稳。
+
+**下一版建议**：触觉反馈只在有触控板的 Mac 上有感，外接鼠标用户没有；可以考虑吸附时在贴住的那条边闪一下 1px 的短高亮（80ms 淡出）做视觉补位。
