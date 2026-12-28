@@ -13,6 +13,7 @@ extension OverlayView {
         if isKeyboardMoveSelectionActive { endKeyboardMoveSelection() }
         moveScreenshotMode.toggle()
         resetScreenshotNudgeSession()
+        if !moveScreenshotMode { hideMoveLimitLines() }
         rebuildToolbarLayout()
         repositionToolbars()
         needsDisplay = true
@@ -51,8 +52,16 @@ extension OverlayView {
         }
         // 别让整块跑出屏幕
         let base = screenshotMoveStartRect
+        let rawDx = dx, rawDy = dy
         dx = max(-base.minX, min(dx, bounds.width - base.maxX))
         dy = max(-base.minY, min(dy, bounds.height - base.maxY))
+        // 顶住屏幕边时给点反馈：沿顶住的那条边亮一根细线，第一次再配一句轻提示。
+        // 容差 0.5pt，免得手指抖一下就闪。
+        updateMoveLimitLines(
+            hitLeft: rawDx < -base.minX - 0.5,
+            hitRight: rawDx > bounds.width - base.maxX + 0.5,
+            hitBottom: rawDy < -base.minY - 0.5,
+            hitTop: rawDy > bounds.height - base.maxY + 0.5)
         // 拖回起点时 dx/dy 会归零，此时要把标注也退回去，不能直接 return
         if dx == 0, dy == 0, screenshotMoveAppliedDx == 0, screenshotMoveAppliedDy == 0 { return }
 
@@ -76,7 +85,45 @@ extension OverlayView {
         repositionToolbars()
     }
 
+    /// 显示 / 收起贴边高亮线。四条边各一根，跟着选区那条边摆。
+    /// 用子视图而不是 draw()：overlay 自身绘制在某些窗口层级下不一定可见。
+    func updateMoveLimitLines(hitLeft: Bool, hitRight: Bool, hitBottom: Bool, hitTop: Bool) {
+        let hits = [hitLeft, hitRight, hitBottom, hitTop]
+        if moveLimitLines.isEmpty {
+            moveLimitLines = (0..<4).map { _ in
+                let line = EdgeLimitLineView()
+                addSubview(line)
+                return line
+            }
+        }
+        guard !selectionRect.isEmpty else {
+            for line in moveLimitLines { line.isHidden = true }
+            return
+        }
+        let t = EdgeLimitLineView.thickness
+        let r = selectionRect
+        // 往里缩 2pt 画：贴着边框外面画会和选区边框重叠，看起来像边框变了个颜色。
+        let inset: CGFloat = 2
+        let frames = [
+            NSRect(x: r.minX + inset, y: r.minY, width: t, height: r.height),        // 左
+            NSRect(x: r.maxX - inset - t, y: r.minY, width: t, height: r.height),    // 右
+            NSRect(x: r.minX, y: r.minY + inset, width: r.width, height: t),         // 下
+            NSRect(x: r.minX, y: r.maxY - inset - t, width: r.width, height: t),     // 上
+        ]
+        for (i, hit) in hits.enumerated() {
+            let line = moveLimitLines[i]
+            line.isHidden = !hit
+            if hit { line.frame = frames[i] }
+        }
+        if hits.contains(true) { showEdgeLimitToast() }
+    }
+
+    func hideMoveLimitLines() {
+        for line in moveLimitLines { line.isHidden = true }
+    }
+
     func endScreenshotMove() {
+        hideMoveLimitLines()
         // 真的挪了才记一步撤销；只是点一下没动就不该占一格
         if let base = screenshotMoveStartImage, selectionRect != screenshotMoveStartRect {
             undoStack.append(.screenshotMove(previousImage: base,

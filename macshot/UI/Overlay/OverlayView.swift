@@ -6102,6 +6102,8 @@ class OverlayView: NSView {
     var lastScreenshotNudgeAt = Date.distantPast
     /// 贴边提示的节流时间戳
     var lastEdgeLimitToastAt = Date.distantPast
+    /// 移动截图贴边时的四根高亮线（左/右/下/上），懒创建、只显示顶住的那几条
+    var moveLimitLines: [EdgeLimitLineView] = []
     /// 贴着选区显示的操作反馈气泡（到边了 / 已切换模式这类）
     var selectionBubbleMessage: String?
     var selectionBubbleTimer: Timer?

@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.54**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.55**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,15 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.55 已完成
+
+- 「移动截图」把整块拖到屏幕边时有了**贴边反馈**：沿顶住的那条边（左/右/下/上，可同时多条）亮一根 4pt 琥珀色粗线，位置在选区边框**内侧 2pt**；第一次顶住再配一句既有气泡「选区已到屏幕边缘」（复用 `showEdgeLimitToast()`，0.9s 节流）。
+- **颜色必须是琥珀色而不是蓝色**：选区边框本身是紫色 (151,107,217)，第一版用 `systemBlue` 实测和边框糊在一起，看着就像「边框换了颜色」，等于没有反馈。画在边框外面也不行，同理。
+- 实现：新文件 `macshot/UI/Overlay/EdgeLimitLineView.swift`（`hitTest` 返回 nil 的纯提示子视图），`OverlayView` 加 `moveLimitLines` 四根懒创建；`updateScreenshotMove` 里先把 clamp 前的 `rawDx/rawDy` 留下来，和 clamp 后比较判断顶住哪边（容差 0.5pt 防抖），交给 `updateMoveLimitLines(hitLeft:...)` 摆位/显隐；`endScreenshotMove` 与关闭模式时 `hideMoveLimitLines()`。
+- 顺带确认：拖动本身的边界夹取 `dx = max(-base.minX, min(dx, bounds.width - base.maxX))` 早就存在（0.6.11 那轮加的），所以这一版补的只是「顶住了要让人知道」，不是修夹取。
+- 实测（0.6.55）：整块拖到屏幕最左 → 左边缘出现橙色粗竖线 `/tmp/q1_zoom.png`；再拖到最下 → 底边出现橙色横线（像素采样 (226,146,56) = systemOrange）`/tmp/q2_bottom.png`。
+- 测试路径备忘：工具条上「移动截图」按钮在本机固定约 (322,646) pt（选区 420,420→760,620 时），点它按钮变紫、出气泡「移动截图：拖动整块，框和画面一起走」。
 
 ## 八、0.6.54 已完成
 
