@@ -119,6 +119,8 @@ extension OverlayView {
     }
 
     func hideMoveLimitLines() {
+        moveLimitHideTask?.cancel()
+        moveLimitHideTask = nil
         for line in moveLimitLines { line.isHidden = true }
     }
 
@@ -167,11 +169,22 @@ extension OverlayView {
         let baseRect = screenshotNudgeBaseRect
         var nx = screenshotNudgeOffset.x + dx
         var ny = screenshotNudgeOffset.y + dy
+        let rawNx = nx, rawNy = ny
         nx = max(-baseRect.minX, min(nx, bounds.width - baseRect.maxX))
         ny = max(-baseRect.minY, min(ny, bounds.height - baseRect.maxY))
         let realDx = nx - screenshotNudgeOffset.x
         let realDy = ny - screenshotNudgeOffset.y
-        guard realDx != 0 || realDy != 0 else { return false }   // 已经贴边，别再白重绘
+        let hitLeft = rawNx < -baseRect.minX - 0.5
+        let hitRight = rawNx > bounds.width - baseRect.maxX + 0.5
+        let hitBottom = rawNy < -baseRect.minY - 0.5
+        let hitTop = rawNy > bounds.height - baseRect.maxY + 0.5
+        if realDx == 0, realDy == 0 {
+            // 已经贴边：这次不动画面，但「顶住了」这件事必须让人看见 —— 亮线就走这里。
+            updateMoveLimitLines(hitLeft: hitLeft, hitRight: hitRight,
+                                 hitBottom: hitBottom, hitTop: hitTop)
+            if moveLimitLines.contains(where: { !$0.isHidden }) { scheduleMoveLimitAutoHide() }
+            return false
+        }
 
         screenshotNudgeOffset = NSPoint(x: nx, y: ny)
         selectionRect = baseRect.offsetBy(dx: nx, dy: ny)
@@ -185,8 +198,23 @@ extension OverlayView {
         cachedCompositedImage = nil
         updateResolutionBox()
         repositionToolbars()
+        // 和拖动同一套反馈：顶到屏幕边就亮线，松键 0.4 秒后自己收掉。
+        updateMoveLimitLines(hitLeft: hitLeft, hitRight: hitRight,
+                             hitBottom: hitBottom, hitTop: hitTop)
+        if moveLimitLines.contains(where: { !$0.isHidden }) {
+            scheduleMoveLimitAutoHide()
+        }
         needsDisplay = true
         return true
+    }
+
+    /// 方向键是「按一下走一步」，不像拖动有松手这个动作，
+    /// 所以贴边线要自己退场：0.4 秒没再顶边就收掉。
+    func scheduleMoveLimitAutoHide(after delay: Double = 0.4) {
+        moveLimitHideTask?.cancel()
+        let task = DispatchWorkItem { [weak self] in self?.hideMoveLimitLines() }
+        moveLimitHideTask = task
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: task)
     }
 
     /// 结束微调会话（换模式、开始拖动、撤销重做时都要断开基准）
