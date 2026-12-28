@@ -1083,6 +1083,9 @@ class OverlayView: NSView {
     /// line feedback. nil when not snapping that axis.
     private var boundarySnapGuideX: CGFloat?
     private var boundarySnapGuideY: CGFloat?
+    /// 光标被屏幕边吸附住的「锁」：只在刚吸住/刚松开时给一次触觉反馈，
+    /// 不然每帧都在吸，触感会连续嗡嗡响。
+    private var selectionEdgeSnapLatched = false
     var hoveredSnapRect: NSRect? = nil
     var hoveredSnapWindowID: CGWindowID? = nil
     private var windowSnapCooldown: Bool = true  // true until overlay has rendered
@@ -8346,8 +8349,27 @@ class OverlayView: NSView {
         if spaceRepositioning {
             rect = boundarySnappedMovedRect(rect, modifiers: modifiers)
         }
-        // 夹回屏幕 + 贴边吸附：拖出屏幕时不能留下取不到画面的空白条
-        selectionRect = edgeSnappedSelection(rect)
+        // 光标贴到屏幕边就吸住（只动光标这一角，锚点角保持不动）
+        if !spaceRepositioning, activePreSelectionRatio == nil, !shiftHeld,
+           !modifiers.contains(.option) {
+            let snappedPoint = snapPointToScreenEdges(point)
+            pulseEdgeSnapHaptic(ifNeeded: &selectionEdgeSnapLatched,
+                                snapped: snappedPoint != point)
+            if snappedPoint != point {
+                point = snappedPoint
+                let w = max(1, abs(point.x - selectionStart.x))
+                let h = max(1, abs(point.y - selectionStart.y))
+                let x = selectionStart.x < point.x ? selectionStart.x : selectionStart.x - w
+                let y = selectionStart.y < point.y ? selectionStart.y : selectionStart.y - h
+                rect = NSRect(x: x, y: y, width: w, height: h)
+            }
+        } else {
+            selectionEdgeSnapLatched = false
+        }
+
+        // 夹回屏幕：拖出屏幕时不能留下取不到画面的空白条
+        // （这里只夹、不再整体平移吸附，锚点角必须钉死）
+        selectionRect = clampedSelectionToBounds(rect)
         overlayDelegate?.overlayViewSelectionDidChange(selectionRect)
         needsDisplay = true
     }
@@ -8762,6 +8784,27 @@ class OverlayView: NSView {
     /// 把整块移动后的选区夹在本屏视野内。
     /// 以前拖动不受屏幕边界约束：手一快就把选区甩到屏幕外，松手后选区看不见，
     /// 再往回拖时它从屏幕外的角落「跳」回来，看着就像选区突然从左上瞬移到右下。
+    /// 只吸「光标那一角」：画选区时锚点那一角必须一动不动，
+    /// 否则从右下往左上拖到底边时整块框会突然跳 3pt。
+    private func snapPointToScreenEdges(_ point: NSPoint, tolerance: CGFloat = 4) -> NSPoint {
+        let b = bounds
+        guard b.width > 0, b.height > 0 else { return point }
+        var p = point
+        if abs(p.x - b.minX) <= tolerance { p.x = b.minX }
+        else if abs(p.x - b.maxX) <= tolerance { p.x = b.maxX }
+        if abs(p.y - b.minY) <= tolerance { p.y = b.minY }
+        else if abs(p.y - b.maxY) <= tolerance { p.y = b.maxY }
+        return p
+    }
+
+    /// 吸住/松开屏幕边时打一次「咔哒」触感（触控板），提示用户「已经贴到底了」。
+    private func pulseEdgeSnapHaptic(ifNeeded latched: inout Bool, snapped: Bool) {
+        guard snapped != latched else { return }
+        latched = snapped
+        guard snapped else { return }
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+    }
+
     /// 贴到屏幕边就「吸」上去：差 3pt 以内直接对齐到 bounds 边，
     /// 并且先把框夹回屏幕内（不然拖出屏幕时，选区会超出 bounds，
     /// 导出时超出的那截取不到画面，底部就变成一片空白）。
