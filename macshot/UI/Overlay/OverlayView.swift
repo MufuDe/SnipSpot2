@@ -7146,7 +7146,7 @@ class OverlayView: NSView {
             moved.origin.x += point.x - last.x
             moved.origin.y += point.y - last.y
             let proposed = boundarySnappedMovedRect(moved, modifiers: event.modifierFlags)
-            let clamped = clampedSelectionToBounds(proposed)
+            let clamped = edgeSnappedSelection(proposed)
             selectionRect = clamped
             // 和「移动截图」同一套贴边反馈：框贴着屏幕边就亮那一条边的琥珀色线。
             // 用「框和屏幕边齐平」判断，而不是「这一帧推过头」——后者在贴住不动/小增量拖时
@@ -8346,7 +8346,8 @@ class OverlayView: NSView {
         if spaceRepositioning {
             rect = boundarySnappedMovedRect(rect, modifiers: modifiers)
         }
-        selectionRect = rect
+        // 夹回屏幕 + 贴边吸附：拖出屏幕时不能留下取不到画面的空白条
+        selectionRect = edgeSnappedSelection(rect)
         overlayDelegate?.overlayViewSelectionDidChange(selectionRect)
         needsDisplay = true
     }
@@ -8761,6 +8762,33 @@ class OverlayView: NSView {
     /// 把整块移动后的选区夹在本屏视野内。
     /// 以前拖动不受屏幕边界约束：手一快就把选区甩到屏幕外，松手后选区看不见，
     /// 再往回拖时它从屏幕外的角落「跳」回来，看着就像选区突然从左上瞬移到右下。
+    /// 贴到屏幕边就「吸」上去：差 3pt 以内直接对齐到 bounds 边，
+    /// 并且先把框夹回屏幕内（不然拖出屏幕时，选区会超出 bounds，
+    /// 导出时超出的那截取不到画面，底部就变成一片空白）。
+    /// 为什么要吸：鼠标指针到屏幕边缘时坐标只能到 981.5，框底就永远差 1–2pt，
+    /// 看起来「截不到最底下」。——0.6.59 用户反馈的就是这个。
+    func edgeSnappedSelection(_ rect: NSRect, tolerance: CGFloat = 3) -> NSRect {
+        var r = clampedSelectionToBounds(rect)
+        let b = bounds
+        guard b.width > 0, b.height > 0 else { return r }
+        var dx: CGFloat = 0
+        var dy: CGFloat = 0
+        if abs(r.minX - b.minX) <= tolerance {
+            dx = b.minX - r.minX
+        } else if abs(r.maxX - b.maxX) <= tolerance {
+            dx = b.maxX - r.maxX
+        }
+        if abs(r.minY - b.minY) <= tolerance {
+            dy = b.minY - r.minY
+        } else if abs(r.maxY - b.maxY) <= tolerance {
+            dy = b.maxY - r.maxY
+        }
+        if dx != 0 || dy != 0 {
+            r = clampedSelectionToBounds(r.offsetBy(dx: dx, dy: dy))
+        }
+        return r
+    }
+
     func clampedSelectionToBounds(_ rect: NSRect) -> NSRect {
         let bounds = self.bounds
         guard bounds.width > 0, bounds.height > 0 else { return rect }
@@ -9249,7 +9277,7 @@ class OverlayView: NSView {
         var moved = selectionRect
         moved.origin.x += dx
         moved.origin.y += dy
-        let clamped = clampedSelectionToBounds(moved)
+        let clamped = edgeSnappedSelection(moved)
         // 贴边判定必须在「已经贴边就返回」之前做，否则顶住的提示永远出不来（0.6.56 在移动截图上踩过同一个坑）。
         refreshMoveLimitLinesForCurrentRect()
         if moveLimitLines.contains(where: { !$0.isHidden }) { scheduleMoveLimitAutoHide() }

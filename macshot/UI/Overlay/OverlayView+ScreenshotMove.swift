@@ -57,7 +57,8 @@ extension OverlayView {
         // 拖回起点时 dx/dy 会归零，此时要把标注也退回去，不能直接 return
         if dx == 0, dy == 0, screenshotMoveAppliedDx == 0, screenshotMoveAppliedDy == 0 { return }
 
-        selectionRect = base.offsetBy(dx: dx, dy: dy)
+        // 贴到屏边就吸附齐平（鼠标指针到边只能到 981.x，否则永远差 1–2pt）
+        selectionRect = edgeSnappedSelection(base.offsetBy(dx: dx, dy: dy))
         stampFrame(base: start, src: screenshotMoveStartRect, dx: dx, dy: dy)
         // 标注跟着框一起走：按「相对上一次」的增量平移，避免累积漂移
         let stepX = dx - screenshotMoveAppliedDx
@@ -230,7 +231,7 @@ extension OverlayView {
         }
 
         screenshotNudgeOffset = NSPoint(x: nx, y: ny)
-        selectionRect = baseRect.offsetBy(dx: nx, dy: ny)
+        selectionRect = edgeSnappedSelection(baseRect.offsetBy(dx: nx, dy: ny))
         stampFrame(base: base, src: baseRect, dx: nx, dy: ny)
         for ann in annotations {
             ann.move(dx: realDx, dy: realDy)
