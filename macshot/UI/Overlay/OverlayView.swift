@@ -44,6 +44,11 @@ extension OverlayViewDelegate {
 }
 
 /// An entry in the undo/redo history.
+/// 贴边闪线用到的边（画选区吸住屏幕边时，闪哪几条）
+enum SelectionSnapEdge {
+    case left, right, top, bottom
+}
+
 enum UndoEntry {
     case added(Annotation)  // annotation was added; undo removes it
     case deleted(Annotation, Int)  // annotation was deleted at index; undo re-inserts it
@@ -1086,6 +1091,11 @@ class OverlayView: NSView {
     /// 光标被屏幕边吸附住的「锁」：只在刚吸住/刚松开时给一次触觉反馈，
     /// 不然每帧都在吸，触感会连续嗡嗡响。
     private var selectionEdgeSnapLatched = false
+    /// 贴边闪线（竖 / 横各一条，复用以免反复建 view）
+    private var edgeSnapFlashVertical: EdgeSnapFlashView?
+    private var edgeSnapFlashHorizontal: EdgeSnapFlashView?
+    /// 这一帧刚吸住的边（画完闪线就清掉）
+    private var selectionSnapEdgesToFlash: [SelectionSnapEdge] = []
     var hoveredSnapRect: NSRect? = nil
     var hoveredSnapWindowID: CGWindowID? = nil
     private var windowSnapCooldown: Bool = true  // true until overlay has rendered
@@ -6815,6 +6825,9 @@ class OverlayView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         if isRecognizingText { return }
+        // 每次新按下都要把贴边吸附的门闩复位，否则上一次拖到边时留下的 true
+        // 会让这一次「刚吸住」判定为 false —— 触感和闪线都不再触发。
+        selectionEdgeSnapLatched = false
         // A second click whose mouse-up never arrived (window ordered out
         // mid-press) must not turn the next press into a copy.
         pendingDoubleClickCopy = nil
@@ -8353,8 +8366,9 @@ class OverlayView: NSView {
         if !spaceRepositioning, activePreSelectionRatio == nil, !shiftHeld,
            !modifiers.contains(.option) {
             let snappedPoint = snapPointToScreenEdges(point)
-            pulseEdgeSnapHaptic(ifNeeded: &selectionEdgeSnapLatched,
-                                snapped: snappedPoint != point)
+            let justSnapped = pulseEdgeSnapHaptic(ifNeeded: &selectionEdgeSnapLatched,
+                                                  snapped: snappedPoint != point)
+            if justSnapped { noteSelectionSnapEdges(for: snappedPoint) }
             if snappedPoint != point {
                 point = snappedPoint
                 let w = max(1, abs(point.x - selectionStart.x))
@@ -8370,6 +8384,7 @@ class OverlayView: NSView {
         // 夹回屏幕：拖出屏幕时不能留下取不到画面的空白条
         // （这里只夹、不再整体平移吸附，锚点角必须钉死）
         selectionRect = clampedSelectionToBounds(rect)
+        if !selectionSnapEdgesToFlash.isEmpty { flashSelectionSnapEdges() }
         overlayDelegate?.overlayViewSelectionDidChange(selectionRect)
         needsDisplay = true
     }
@@ -8798,11 +8813,58 @@ class OverlayView: NSView {
     }
 
     /// 吸住/松开屏幕边时打一次「咔哒」触感（触控板），提示用户「已经贴到底了」。
-    private func pulseEdgeSnapHaptic(ifNeeded latched: inout Bool, snapped: Bool) {
-        guard snapped != latched else { return }
+    /// 返回 true 表示这一帧是「刚刚吸住」，调用方可以再补一个视觉提示。
+    @discardableResult
+    private func pulseEdgeSnapHaptic(ifNeeded latched: inout Bool, snapped: Bool) -> Bool {
+        guard snapped != latched else { return false }
         latched = snapped
-        guard snapped else { return }
+        guard snapped else { return false }
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        return true
+    }
+
+    /// 光标刚吸住屏幕边时，记下是哪几条边，等选区算完再闪线。
+    private func noteSelectionSnapEdges(for point: NSPoint) {
+        let b = bounds
+        var edges: [SelectionSnapEdge] = []
+        if abs(point.x - b.minX) < 0.01 { edges.append(.left) }
+        else if abs(point.x - b.maxX) < 0.01 { edges.append(.right) }
+        if abs(point.y - b.minY) < 0.01 { edges.append(.bottom) }
+        else if abs(point.y - b.maxY) < 0.01 { edges.append(.top) }
+        selectionSnapEdgesToFlash = edges
+    }
+
+    /// 沿选区的这几条边闪一道细线（180ms 淡出）。鼠标用户没有触感，靠这个「看见」吸住了。
+    private func flashSelectionSnapEdges() {
+        let edges = selectionSnapEdgesToFlash
+        selectionSnapEdgesToFlash = []
+        guard !edges.isEmpty, selectionRect.width > 1, selectionRect.height > 1 else { return }
+        let t = EdgeSnapFlashView.thickness
+        // 调试用：SNIPSPOT_EDGE_FLASH=<秒> 可以把闪线时长拉长，方便截图取证；平时 0.18s。
+        let duration = ProcessInfo.processInfo.environment["SNIPSPOT_EDGE_FLASH"]
+            .flatMap { TimeInterval($0) } ?? 0.18
+        for edge in edges {
+            switch edge {
+            case .left, .right:
+                let v = edgeSnapFlashVertical ?? {
+                    let view = EdgeSnapFlashView(frame: .zero)
+                    addSubview(view)
+                    edgeSnapFlashVertical = view
+                    return view
+                }()
+                let x = edge == .left ? selectionRect.minX : selectionRect.maxX - t
+                v.flash(in: NSRect(x: x, y: selectionRect.minY, width: t, height: selectionRect.height), duration: duration)
+            case .top, .bottom:
+                let h = edgeSnapFlashHorizontal ?? {
+                    let view = EdgeSnapFlashView(frame: .zero)
+                    addSubview(view)
+                    edgeSnapFlashHorizontal = view
+                    return view
+                }()
+                let y = edge == .bottom ? selectionRect.minY : selectionRect.maxY - t
+                h.flash(in: NSRect(x: selectionRect.minX, y: y, width: selectionRect.width, height: t), duration: duration)
+            }
+        }
     }
 
     /// 贴到屏幕边就「吸」上去：差 3pt 以内直接对齐到 bounds 边，
