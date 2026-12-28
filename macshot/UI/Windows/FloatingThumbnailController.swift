@@ -1426,7 +1426,10 @@ class ThumbnailView: NSView {
             NSBezierPath(roundedRect: barRect, xRadius: barH / 2, yRadius: barH / 2).fill()
         }
 
-        if isDeferred && !isHovering { drawLaterPill(in: r) }
+        if isDeferred && !isHovering {
+            drawLaterPill(in: r)
+            drawDeferredBadge(in: r)
+        }
         guard isHovering else { return }
 
         // Semi-transparent dark overlay
@@ -1529,6 +1532,39 @@ class ThumbnailView: NSView {
 
     /// 「稍后」小胶囊：把这张预览先留着，不转贴图。悬停时是按钮；
     /// 点过之后不悬停也常显一行「稍后中」，免得用户以为它还会自己走。
+    /// 「稍后中」的常驻角标：右上角一个深底白针的小表。
+    /// 只靠底部那行小字不够——用户扫一眼就该分清「这张是我按住的」和「这张只是拖拽失败留下的」。
+    /// 悬停时不画，那时候右上角是图钉按钮，别打架。
+    private func drawDeferredBadge(in r: NSRect) {
+        let d = scaled(21, minimum: 15)
+        let inset = scaled(7, minimum: 4)
+        let rect = NSRect(x: r.maxX - inset - d, y: r.maxY - inset - d, width: d, height: d)
+        // 深底 + 白线：白底截图和白底窗口上都读得出来（白光带在白底隐形那个坑）。
+        NSColor.black.withAlphaComponent(0.58).setFill()
+        NSBezierPath(roundedRect: rect, xRadius: d / 2, yRadius: d / 2).fill()
+        NSColor.white.withAlphaComponent(0.22).setStroke()
+        let ring = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: d / 2, yRadius: d / 2)
+        ring.lineWidth = 1
+        ring.stroke()
+
+        let c = NSPoint(x: rect.midX, y: rect.midY)
+        let radius = d * 0.3
+        let face = NSBezierPath()
+        face.appendArc(withCenter: c, radius: radius, startAngle: 0, endAngle: 360)
+        face.lineWidth = max(1, d * 0.07)
+        NSColor.white.withAlphaComponent(0.92).setStroke()
+        face.stroke()
+
+        let hands = NSBezierPath()
+        hands.lineWidth = max(1, d * 0.075)
+        hands.lineCapStyle = .round
+        hands.move(to: c)
+        hands.line(to: NSPoint(x: c.x, y: c.y + radius * 0.7))
+        hands.move(to: c)
+        hands.line(to: NSPoint(x: c.x + radius * 0.52, y: c.y - radius * 0.34))
+        hands.stroke()
+    }
+
     private func drawLaterPill(in r: NSRect) {
         guard isHovering || isDeferred else { laterBtnRect = .zero; return }
         let insetX = scaled(10, minimum: 5) + scaled(28, minimum: 18)
