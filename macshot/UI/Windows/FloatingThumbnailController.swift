@@ -998,17 +998,17 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         if kind == .scroll {
             prepareScrollDismissHost()
         }
-        updateSwipeHint(progress: 0.12)
+        updateSwipeHint(progress: 0.12, armed: false)
     }
 
     /// 甩出提示：跟着拖动进度变亮，越接近「甩得掉」越明显。
-    private func updateSwipeHint(progress: CGFloat) {
+    private func updateSwipeHint(progress: CGFloat, armed: Bool) {
         guard let window, let screen = window.screen ?? NSScreen.preferred else {
             edgeHint.hide()
             return
         }
         edgeHint.show(on: screen, towardLeft: dismissDirection < 0,
-                      intensity: max(0.12, min(1, progress)))
+                      intensity: max(0.12, min(1, progress)), armed: armed)
     }
 
     private func updateDismissDrag(offset: CGFloat) {
@@ -1019,7 +1019,8 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         let startFrame = dismissDragStartFrame ?? window.frame
         let clampedOffset = max(0, offset)
         let progress = min(1, clampedOffset / dismissProgressDistance(for: startFrame))
-        updateSwipeHint(progress: progress)
+        updateSwipeHint(progress: progress,
+                        armed: clampedOffset >= dismissCompletionThreshold(for: startFrame))
 
         if isScrollDismissHostActive {
             thumbnailView?.dismissContentOffsetX = clampedOffset * dismissDirection

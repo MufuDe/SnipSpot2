@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.49**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.50**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -89,6 +89,13 @@ open -a "/Applications/一截.app"
 4. ~~预览小窗新位置没做 GUI 实测~~ **0.6.27 已实测收口**：原来确实一直是坏的——`overlayDidConfirm` 里读 `controller.selectionRect` 拿到的是 `.zero`。原因：确认路径（`overlayViewDidRequestQuickSave` 等）在回调 delegate **之前**就调了 `dismissConfirmedSelection()` → `dismiss()` → `overlayView.reset()`，选区已被清零，于是 `thumbnailOrigin` 永远拿不到 rect，四级策略全部回落成「屏幕角」。0.6.27 改成在 `dismissConfirmedSelection()` 里先把选区换算成屏幕坐标缓存（`OverlayWindowController.lastConfirmedScreenRect`），`AppDelegate` 优先用这份。
 5. 长期悬着的：UserDefaults subsystem 改名（现在还是 `com.sw33tlie.macshot` 风格的 key 前缀，历史目录也是）、裸 F 键免 Fn、Windows 端同步。
 6. **多屏定位 0.6.28 已改，但只验了单屏分支**：`AppDelegate.screen(containing:)` 按「与选区重叠面积最大」挑屏，`show(at:corner:on:)` 接这块屏；本机只有一块屏，副屏行为**没被真正验证过**。另外 `reflowThumbnails()` 仍固定用 `NSScreen.preferred` 把剩下的缩略图排到主屏角，多屏下关掉一个小窗会让副屏的窗跳回主屏——同样没法验。
+
+## 八、0.6.50 已完成
+
+- 光带加了 **armed（已过线）态**：拖动量越过「松手就会甩掉」的临界点后，外沿细线变成 3pt 纯白、箭头加粗并补一个淡「拖影箭头」（像已经甩出去了）、光带整体再亮一档。等于一句「现在可以松手了」，不用再猜。
+- 临界点的真实数值（从代码读出来的，不是估计）：`dismissCompletionThreshold = min(max(width*0.05, 8), 16)`，卡片宽 240 → **12pt**；`dismissProgressDistance = 阈值*1.4` → 16.8pt 时进度满格。所以朝外拖 12pt 松手就会甩掉，很容易误触。
+- 实现：`SwipeAwayEdgeHint.show(on:towardLeft:intensity:armed:)` + `BandView.armed`（`didSet` 触发重绘）；controller 侧 `updateSwipeHint(progress:armed:)`，`armed` 由 `clampedOffset >= dismissCompletionThreshold(for:)` 现算，`beginDismissDrag` 传 false。
+- 实测（0.6.50）：拖 9pt（未过线）→ 淡蓝细线单箭头 `/tmp/h1_left.png`；拖 60pt（过线）→ 白粗边线 + 双箭头 `/tmp/h2_left.png`；松手 → 卡片与光带一起消失、边缘干净 `/tmp/h3_left.png`。
 
 ## 八、0.6.49 已完成
 
