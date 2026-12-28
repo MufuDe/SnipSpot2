@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.58**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.59**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -635,3 +635,24 @@ open -a "/Applications/一截.app"
 - `Info.plist` 的 `UTTypeTagSpecification` 同时登记两个后缀，同一个 UTI；`mdls` 实测新旧文件都是 `io.github.mufude.snipspot2.project`，`open xxx.macshot` 直接进本 App。
 - 文件内的 `formatIdentifier`（`com.sw33tlie.macshot.project`）**故意不动**；从旧文件打开后保存写回原 `.macshot`，不强行改名。
 - 实测：新存 → `~/Pictures/proj066.snipspot2`；旧 `.macshot` 加箭头后保存仍是原路径原后缀，重开箭头可继续编辑；另存默认名带 `.snipspot2`。
+
+## 九、0.6.59 已完成（贴边吸附 + 画选区补夹取）
+
+用户反馈：「最下面实际截图没达到，上/左/右都可以触及，最下方缺失了一些」。
+
+**先量清楚再改**（这一步别跳）：起了底部 40 条 1pt 渐变标尺窗（`/tmp/marker2`，顶红 255 → 底黑 0），拖选区到底 → Enter 保存 → 读 `history/<id>/<rev>/image.png` 最后一行。
+- 0.6.58 状态：保存图本体已经到底，只是最后一行 `(5,0,0)`（真值 `(0,0,0)`），差约 1 物理像素；捕获图 `3024×1964` 完整、`render rect` 正确。所以**真实丢失只有 1px**，"缺失一些"的观感来自两件事：鼠标指针到屏幕边缘只能取到 981.x（框底永远差 1–2pt）+ 边框/贴边线向内 inset 的 3–6pt 空隙。
+- 另一个真 bug：`updateSelectionRect`（拖拽画选区）**完全没夹取**，往下拖过头时 `selectionRect` 会超出 `bounds`，导出时超出那截取不到画面 → 保存图出现白/灰空白条。
+
+**改动**：
+- `OverlayView` 新增 `edgeSnappedSelection(_:tolerance:)`：先 `clampedSelectionToBounds`（夹回屏幕），再在 3pt 内把框对齐到 `bounds` 的边（只取最近的一条，位移整体框，再夹一次）。
+- 四条路径统一走它：`updateSelectionRect` 收尾（替换原来的裸 `selectionRect = rect`）、`mouseDragged` 的 `isMoveModeDragging` 分支、`nudgeMoveSelection`、`OverlayView+ScreenshotMove.swift` 的 `updateScreenshotMove` / `nudgeScreenshot`。
+- 清掉了 0.6.58 留在源码里的临时调试日志（`appendCapLog` / `AppDelegate.appendCaptureLog` / `renderSelectedRegion` 里的日志块）。
+
+**实测（0.6.59，+ 已装 /Applications/一截.app 0.6.59）**：
+- 拖到 `y=981` 保存：`render rect` 底边对齐 982，导出图最后两行 `(0,0,0)`（0.6.58 是 `(5,0,0)`）→ 画面完整到屏幕最后一行。
+- 拖出屏幕（y=1200）保存：选区被夹回屏幕内，保存图 1800×1000 里画面内容连续，没有之前的白色空白条。
+- 移动截图（W）推到底保存：框底同样对齐屏幕底，导出 1800×400 无空白。
+- 提交 `57b9dd8`、tag `v0.6.59`、Release 资产 `SnipSpot2-0.6.59-universal.dmg`；旧 `0.6.58` DMG 已删。
+
+**下一版建议**：贴边吸附现在对「移动截图」也生效，但图片内容被移动后，框贴着屏幕底时画布下沿会出现一条没有画面的空白带（现在画的是窗口底色）——下一版可以给这条带子做「最后一像素拉伸」或提示气泡，避免用户以为又丢内容了。
