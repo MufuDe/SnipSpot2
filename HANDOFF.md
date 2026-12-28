@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.60**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.61**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -678,3 +678,21 @@ open -a "/Applications/一截.app"
 **踩坑**：一开始容差写 3pt，实测光标停不到 0（合成拖拽最低只到 ~3.5pt），吸附一次都没触发；调到 4pt 才生效。真实鼠标能到 0.5pt，4pt 容差对真人只是更稳。
 
 **下一版建议**：触觉反馈只在有触控板的 Mac 上有感，外接鼠标用户没有；可以考虑吸附时在贴住的那条边闪一下 1px 的短高亮（80ms 淡出）做视觉补位。
+
+## 十一、0.6.61 已完成（吸边闪线 + 门闩 bug）
+
+**新文件** `macshot/UI/Overlay/EdgeSnapFlashView.swift`：2pt 细线、`hitTest -> nil`、`flash(in:duration:)` 用 `NSAnimationContext` 把 `alphaValue` 从 1 淡到 0，完成后自己 `isHidden = true`。
+
+**接入**：`OverlayView` 里 `edgeSnapFlashVertical` / `edgeSnapFlashHorizontal` 各一个复用实例（`SelectionSnapEdge` 枚举：left/right/top/bottom）；`noteSelectionSnapEdges(for:)` 在刚吸住时记下是哪几条边，`flashSelectionSnapEdges()` 在 `selectionRect` 算完后沿选区的边闪线。
+
+**修掉的真 bug**：`selectionEdgeSnapLatched` 只在「脱开」时置 false，新一次 `mouseDown` 不复位 → 上一次拖到边留下的 true 会让下一次 `justSnapped` 永远为 false，**触感和闪线都不触发**。已在 `mouseDown` 开头复位。这个坑让第一次实测怎么都拍不到橙线，靠落盘日志 `flash edges=... rect=...` 才定位。
+
+**调试钩子（保留）**：`SNIPSPOT_EDGE_FLASH=<秒>` 环境变量可以把闪线时长拉长（默认 0.18s），需要截图取证时用：
+`SNIPSPOT_EDGE_FLASH=3 "/Applications/一截.app/Contents/MacOS/SnipSpot2" &`
+
+**实测（0.6.61，已装）**：
+- 拖到屏幕底（y=981）：日志 `flash edges=[.bottom] rect=(900,0,300,682)`；截图第 1960–1963 像素行 = 2pt 橙线 (235,179,115)，1950–1955 行仍为正常白色 → 线确实只在贴边那条边上。
+- 拖到距底 6.5pt：不闪、不吸。
+- 选区底边仍落在 982。
+
+**下一版建议**：闪线在「整体半透明压暗」的选区外区域上颜色偏淡（实测 alpha 叠加后只有 (235,179,115)），可以给细线换成更高的对比度（例如白色高光 + 橙色描边），在深色壁纸下更明显。
