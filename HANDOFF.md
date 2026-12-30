@@ -7,7 +7,7 @@
 
 SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0）的 fork，macOS 截图 / 录屏工具，Swift + AppKit。
 
-- 仓库：`/Users/chendechuan/Doubao/chats/2026-12-11/new-chat/snipspot2`
+- 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
 - 当前线：0.6.x，最新 **0.6.61**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
