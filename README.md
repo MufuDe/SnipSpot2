@@ -29,6 +29,20 @@ cd SnipSpot2
 
 签名用的是本机证书 `SnipSpot Local Signing`（没有就用 `-` 临时签名）。**换签名后 macOS 会要求重新授权屏幕录制**：系统设置 → 隐私与安全性 → 屏幕录制，把 SnipSpot2 移除再重新添加。
 
+## 上传用的 imgbb key（重要）
+
+快传 / 上传到图床走 [imgbb](https://imgbb.com)，**代码里内置了一个共享 API key** —— 这个 key 是上游 macshot 项目自带的公开 key，不是本仓作者的私人密钥，跟随上游保留是为了开箱即用。
+
+它的问题只有一个：**配额是共享的**。用的人多了会被限流甚至封掉，届时上传会返回 rate limit 或 403。
+
+建议填自己的（免费）：
+
+1. 到 [api.imgbb.com](https://api.imgbb.com/) 注册并拿到 key
+2. 应用里 `设置 → Uploads（上传）`，把 key 粘到「API key」框（留空 = 用内置默认）
+3. 存到用户默认键 `imgbbAPIKey`，此后优先用你的
+
+只支持上传图片，视频不上 imgbb。
+
 ## 系统要求
 
 macOS 12.3+，Apple Silicon / Intel。
