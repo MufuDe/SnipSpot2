@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.67**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.68**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -781,4 +781,24 @@ open -a "/Applications/一截.app"
 **发布**：commit `3324e64`、tag `v0.6.67`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.67`（asset `SnipSpot2-0.6.67-universal.dmg`，13M）。
 
 **下一版建议**：设置页里「语言：**System Default**」这个下拉项还是英文硬编码（其他下拉如「默认」「深色」都已中文），以及英文环境下品牌仍是 `SnipSpot2` 而中文是「一截」—— 若希望英文也叫 Yijie / 一截，需要定一个英文品牌名，再统一改 en 与其余 20 多种语言。
+
+## 十六、0.6.68 已完成（语言下拉「跟随系统」本地化）
+
+上一版末尾建议里的第一条，体量很小但用户每天都看得见。
+
+**改了什么**
+- `LanguageManager` 新增 `static func displayName(for language:)`：只有 `system` 这一项走 `L("System Default")`（它是**选项说明**，要跟界面语言翻译）；其余语言名保持自身写法（Deutsch / 日本語 / Türkçe…），一律不翻译。
+- 设置页语言下拉的构建改用它：`languagePopup.addItem(withTitle: LanguageManager.displayName(for: lang))`。
+- zh-Hans 补 `"System Default" = "跟随系统"`，zh-Hant 补 `"跟隨系統"`；其余语言回落到英文键（原本就是英文，无回归）。
+- 版本号 `0.6.68`。
+
+**注意**：`availableLanguages` 这个静态列表**故意保持不动**——`reload()` 与 `LocalizationTests` 都直接用它，如果把本地化塞进列表会碰到「L() 依赖 LanguageManager.shared 初始化」的递归风险。
+
+**实测（0.6.68 已装）**
+- 简体：设置窗「语言：**跟随系统**」（截图 `/tmp/settings_068_w.png`）。
+- 繁体（`-AppleLanguages "(zh-Hant)"`）：设置窗「語言：**跟隨系統**」（截图 `/tmp/settings_068_hant.png`）。
+
+**发布**：commit `149489f`、tag `v0.6.68`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.68`（asset `SnipSpot2-0.6.68-universal.dmg`）。
+
+**下一版建议**：0.6.67/0.6.68 只动了文案与品牌，截图主流程已很久没碰过 —— 建议下一版做「保存后浮窗」的体验收尾：用户之前提过「浮窗要能选择固定位置、合理时间自动隐藏、每个截图互不影响」，若已实现，可以补一个「浮窗默认停留时长」设置项（如 3/5/10 秒 / 不自动隐藏），并把当前硬编码的时长读同一个偏好键。
 
