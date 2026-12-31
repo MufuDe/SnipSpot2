@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.66**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.67**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -758,3 +758,27 @@ open -a "/Applications/一截.app"
 **测试小技巧**：判断「更新装成功没」不必开 GUI —— `defaults read "/Applications/一截.app/Contents/Info.plist" CFBundleShortVersionString` + `pgrep -x SnipSpot2` 两个值一起看，版本变了但 pid 没变说明只写盘没重启。
 
 **下一版建议**：品牌名不一致了 —— 应用叫「一截」，但 zh-Hans/zh-Hant 里有 40 处用户可见文案仍写 `SnipSpot2`（「重新启动 SnipSpot2」「欢迎使用 SnipSpot2」「SnipSpot2 即将重启」等），版本号右侧也是。下一版把这些中文值里的品牌统一成「一截」（键不动），英文/其他语言保持 SnipSpot2。
+
+## 十五、0.6.67 已完成（中文界面统一叫「一截」）
+
+接着上一版末尾那条建议做的：中文界面里散落的英文品牌名收干净，顺便把写死的品牌名改成跟随应用名。
+
+**改了什么**
+- zh-Hans / zh-Hant **各改 37 条可见值**（只改值不动键）：`退出一截`、`重新启动一截`、`一截需要一项权限`、`一截即将重启`、`一截更新`、`关于一截` …；随后再跑一遍去空格（`中文 + 空格 + 一截` 与 `一截 + 空格 + 中文` → 去空格）。
+  - **故意保留 2 条 Google Drive 文件夹名文案**：那句里的 `SnipSpot2` 是程序实际创建的文件夹名，改显示会与实际不一致。
+  - 改完每份文件 `一截` 各 40 次，`plutil -lint` 均 OK。
+- `Services/BuildVariant.swift` 重写：`displayName` 不再写死，改为读 `CFBundleName`（回落「一截」），OFFLINE 变体追加 `" Offline"`；文件头必须 `import Foundation`，否则 `cannot find 'Bundle' in scope`（踩过）。
+- `AppDelegate` 新增 `static var appDisplayName`（同取 `CFBundleName`），状态栏图标 `accessibilityDescription` / 兜底 `button.title` 用它；「移动到应用程序」的 `dest` 从品牌名拼的 `SnipSpot2.app` 改为 `Bundle.main.bundleURL.lastPathComponent` —— 否则改名后又在 `/Applications` 装出第二份（与 0.6.64 更新器那处同类 bug）。
+- 设置窗标题改格式串：中文原本 `一截 设置` 多一个空格，现在用 `String(format: L("%@ Settings"), displayName)`，并在 zh-Hans / zh-Hant 各加 `"%@ Settings" = "%@设置"` / `"%@設定"`；带 tab 名的版本同样处理。
+- 版本号 `0.6.67`。
+
+**实测（0.6.67 已装 `/Applications/一截.app`）**
+- 简体：`name of every window` → **`一截设置 · 通用`**；设置页正文 **`请重新启动一截。`**（截图 `/tmp/settings_067_w.png`）。
+- 繁体（`-AppleLanguages "(zh-Hant)"`）：**`一截設定 · 一般`**。
+- 英文（`-AppleLanguages "(en)"`）：`Quit SnipSpot2` / `Settings...` / `Update Settings…` —— 中文名只用于中文界面。
+- `plutil -p` 安装包里的 zh-Hans：`一截` 出现 37 处（`plutil` 只列跟键不同的值），旧品牌残留只剩 Drive 那两条。
+
+**发布**：commit `3324e64`、tag `v0.6.67`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.67`（asset `SnipSpot2-0.6.67-universal.dmg`，13M）。
+
+**下一版建议**：设置页里「语言：**System Default**」这个下拉项还是英文硬编码（其他下拉如「默认」「深色」都已中文），以及英文环境下品牌仍是 `SnipSpot2` 而中文是「一截」—— 若希望英文也叫 Yijie / 一截，需要定一个英文品牌名，再统一改 en 与其余 20 多种语言。
+
