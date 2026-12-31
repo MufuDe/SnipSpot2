@@ -434,7 +434,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
 
         languagePopup = NSPopUpButton()
         for lang in LanguageManager.availableLanguages {
-            languagePopup.addItem(withTitle: lang.name)
+            languagePopup.addItem(withTitle: LanguageManager.displayName(for: lang))
         }
         let currentLang = LanguageManager.shared.currentLanguage
         if let idx = LanguageManager.availableLanguages.firstIndex(where: { $0.code == currentLang }) {

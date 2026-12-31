@@ -53,6 +53,12 @@ final class LanguageManager {
         ("zh-Hant", "繁體中文"),
     ]
 
+    /// 设置页下拉里的显示名：「跟随系统」是一个选项说明，得跟界面语言走；
+    /// 其余语言名一律用它自己语言的写法（Deutsch、日本語…），不能翻译。
+    static func displayName(for language: (code: String, name: String)) -> String {
+        language.code == "system" ? L("System Default") : language.name
+    }
+
     private var bundle: Bundle = .main
 
     private init() {
