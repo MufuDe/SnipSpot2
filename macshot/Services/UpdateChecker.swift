@@ -17,9 +17,19 @@ final class UpdateChecker {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     }
 
-    /// 设置里「自动检查更新」，默认开
+    /// 「自动检查更新」开关，默认开。统一套写 update.autoEnabled；旧键 SUEnableAutomaticChecks 保留兼容。
     var autoCheckEnabled: Bool {
-        (UserDefaults.standard.object(forKey: "SUEnableAutomaticChecks") as? Bool) ?? true
+        get {
+            let d = UserDefaults.standard
+            if d.object(forKey: "update.autoEnabled") == nil {
+                return (d.object(forKey: "SUEnableAutomaticChecks") as? Bool) ?? true
+            }
+            return d.bool(forKey: "update.autoEnabled")
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "update.autoEnabled")
+            UserDefaults.standard.set(newValue, forKey: "SUEnableAutomaticChecks")
+        }
     }
 
     /// 设置里「检查测试版更新」
@@ -33,10 +43,74 @@ final class UpdateChecker {
     func autoCheckIfDue() {
         guard autoCheckEnabled else { return }
         if let last = UserDefaults.standard.object(forKey: lastCheckKey) as? Date,
-           Date().timeIntervalSince(last) < dayInterval {
+           Date().timeIntervalSince(last) < autoUpdateInterval.seconds {
             return
         }
         check(silent: true)
+    }
+
+    // MARK: - 自动更新偏好
+
+    /// 自动检查的开关与频率。键名统一 update.*；各应用 UserDefaults 相互独立，同名键不冲突。
+    enum AutoInterval: String, CaseIterable {
+        case daily, weekly, monthly
+
+        var title: String {
+            switch self {
+            case .daily: return "每天"
+            case .weekly: return "每周"
+            case .monthly: return "每月"
+            }
+        }
+
+        var seconds: TimeInterval {
+            switch self {
+            case .daily: return 24 * 60 * 60
+            case .weekly: return 7 * 24 * 60 * 60
+            case .monthly: return 30 * 24 * 60 * 60
+            }
+        }
+    }
+
+    var autoUpdateInterval: AutoInterval {
+        get {
+            let raw = UserDefaults.standard.string(forKey: "update.autoInterval") ?? ""
+            return AutoInterval(rawValue: raw) ?? .weekly
+        }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "update.autoInterval") }
+    }
+
+    /// 点「更新设置…」：自动检查开关 + 频率（每天／每周／每月，默认每周）。
+    func showSettings() {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "更新设置"
+        alert.informativeText = "关掉自动检查后，只在你想更新时点「检查更新…」。"
+        alert.addButton(withTitle: "好")
+        alert.addButton(withTitle: "取消")
+
+        let check = NSButton(checkboxWithTitle: "自动检查更新", target: nil, action: nil)
+        check.state = autoCheckEnabled ? .on : .off
+        let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 110, height: 26), pullsDown: false)
+        popup.addItems(withTitles: AutoInterval.allCases.map(\.title))
+        popup.selectItem(at: AutoInterval.allCases.firstIndex(of: autoUpdateInterval) ?? 1)
+        let label = NSTextField(labelWithString: "检查频率：")
+        let row = NSStackView(views: [label, popup])
+        row.orientation = .horizontal
+        row.spacing = 8
+        let box = NSStackView(views: [check, row])
+        box.orientation = .vertical
+        box.alignment = .leading
+        box.spacing = 10
+        box.frame = NSRect(x: 0, y: 0, width: 240, height: 58)
+        alert.accessoryView = box
+
+        if alert.runModal() == .alertFirstButtonReturn {
+            autoCheckEnabled = check.state == .on
+            let idx = max(0, min(popup.indexOfSelectedItem, AutoInterval.allCases.count - 1))
+            autoUpdateInterval = AutoInterval.allCases[idx]
+            if autoCheckEnabled { autoCheckIfDue() }
+        }
     }
 
     /// 手动检查（菜单 / 设置里刚打开开关）
