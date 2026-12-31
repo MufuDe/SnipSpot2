@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.77**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.78**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1016,3 +1016,28 @@ open -a "/Applications/一截.app"
 **发布**：commit `de742ac`、tag `v0.6.77`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.77`（资产 `SnipSpot2-0.6.77-universal.dmg`）。
 
 **下一版建议**：接着做上一版建议的第二件——快捷键冲突当场提示。现在 `HotkeyManager.assignHotkey` 返回 `displaced` 后只是把对方字段刷成新值（`None`），用户并不知道「原来那个动作被顶掉了」。建议把被顶掉的槽位名字收成一句提示条（例如「F1 已被其它动作使用，已从『捕获屏幕』移除」），显示在列表下方 3 秒后淡出，而不是静默改动。
+
+## 二十六、0.6.78 已完成（快捷键冲突当场提示）
+
+上一版建议的第二件：把「被顶掉」这件事说出来，别静默改掉别人。
+
+**改了什么**（`macshot/UI/Windows/SettingsWindowController.swift`）
+- 新属性 `shortcutConflictLabel` / `shortcutConflictHideWork`。
+- `makeShortcutsTabView()`：在 `sectionHeader(键盘快捷键)` **正下方**插入一行 11pt 橙色提示，默认 `isHidden + alpha 0`（不占位）。
+- 新方法 `showShortcutConflict(owner:displaced:)`：拼 `L("%1$@ is now used by %2$@. Removed from: %3$@")`（简「%1$@ 现在由「%2$@」使用，已从「%3$@」移除」/繁对应/en 原文），淡入 0.15s，3.5s 后 0.3s 淡出并隐藏；`DispatchWorkItem` 取消上一次，连点不会叠。
+- 调用点：`recordShortcut` 的 keyDown 监视器里（拿到 `displaced` 之后）、`resetShortcut` 里。
+
+**实测（0.6.78 装本机，把「捕获区域」故意录成 F2）**
+- 提示条正常出现：橙色一行「F2 现在由「捕获区域」使用，已从「捕获屏幕」移除」，同时 捕获区域=F2、捕获屏幕=无——`/tmp/cf4.png`。
+- 4 秒后再截：提示条已淡出、行位置回收，看不到残留——`/tmp/cf5.png`。
+- 测试后已用 ↺ 把两项复原成 F1 / F2（`/tmp/cf9.png`），并核对磁盘 `plutil -p ~/Library/Preferences/io.github.mufude.snipspot2.plist`：`hotkeyKeyCode=122`(F1)、`hotkeyFullScreenKeyCode=120`(F2)。
+
+**踩的坑（这版踩得最多，务必记）**
+1. **提示条第一版放在列表底部（说明文字后面）**，列表有十几行，截图里根本看不到——移到标题正下方才有意义。
+2. **`osascript click at` 在设置窗不是 key 的时候完全无效**；`click button "快捷键" of toolbar 1` 只派发 action、不改内容（窗口标题改了、内容没换），会得到「标题=快捷键、内容=通用」的假状态。可靠做法：`set frontmost to true` + `perform action "AXRaise" of window 1`，再用 `click at`。
+3. 点 ↺ 复原时会**因为提示条占位/消失导致行位移**，坐标要按「提示条在场」和「提示条淡出后」两套算（差约 28pt）。这版就是靠两次重算才对上。
+4. `defaults read io.github.mufude.snipspot2 hotkeyKeyCode` 会跑到**沙盒容器路径**去读并报 does not exist，但真实值在 `~/Library/Preferences/io.github.mufude.snipspot2.plist` 里——核对偏好一律用 `plutil -p` 读这个文件。
+
+**发布**：commit `5d3b116`、tag `v0.6.78`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.78`（资产 `SnipSpot2-0.6.78-universal.dmg`）。
+
+**下一版建议**：快捷键页的「覆盖层 / 编辑器工具快捷键」那一段和工具快捷键的录制（`recordToolShortcut`）还没接这套提示与录制高亮；下一版把它们对齐——同样用橙色冲突提示 + 录制态高亮，让三个快捷键区块行为一致。
