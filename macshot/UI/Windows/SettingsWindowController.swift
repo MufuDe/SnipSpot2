@@ -1639,6 +1639,9 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         // 右侧加一条细长的位置指示（轨道 + 滑块），滑块长度＝可见比例、位置＝滚动比例。
         let indicator = ShortcutScrollIndicator()
         indicator.translatesAutoresizingMaskIntoConstraints = false
+        indicator.onSeek = { [weak self] progress in
+            self?.scrollShortcuts(toProgress: progress)
+        }
         shortcutScrollIndicator = indicator
         container.addSubview(jumper)
         container.addSubview(indicator)
@@ -1677,6 +1680,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     /// 把滚动位置换算成「进度 + 可见比例」，喂给顶部那条细指示条。
     private func updateShortcutScrollIndicator() {
         guard let indicator = shortcutScrollIndicator,
+              !indicator.isTracking,
               let scroll = shortcutsScrollView,
               let doc = scroll.documentView else { return }
         let docHeight = doc.bounds.height
@@ -1694,6 +1698,24 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         let maxOffset = docHeight - viewHeight
         let origin = scroll.contentView.documentVisibleRect.minY - doc.bounds.minY
         indicator.progress = max(0, min(1, 1 - origin / maxOffset))
+    }
+
+    /// 点/拖指示条：把目标进度换算成滚动位置，交给 scrollToVisible 去走。
+    private func scrollShortcuts(toProgress progress: CGFloat) {
+        guard let scroll = shortcutsScrollView, let doc = scroll.documentView else { return }
+        let clip = scroll.contentView
+        let maxOffset = doc.bounds.height - clip.bounds.height
+        guard maxOffset > 1 else { return }
+        // 实测：clip.bounds.origin.y 顶部是 0、底部是 -maxOffset（向下为负）。
+        let scrolled = -clip.bounds.origin.y
+        let target = maxOffset * min(1, max(0, progress))
+        let delta = target - scrolled
+        if abs(delta) < 0.5 { return }
+        // 拖拽要求跟手，这里直接设裁剪区原点（不是 animator 动画——
+        // 带动画那版会被弹性约束改写，停在中途）。
+        clip.setBoundsOrigin(NSPoint(x: clip.bounds.origin.x, y: -target))
+        scroll.reflectScrolledClipView(clip)
+        syncShortcutJumperToScrollPosition()
     }
 
     private func clipViewForShortcutSync() -> NSClipView? {
