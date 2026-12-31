@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.82**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.83**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1127,3 +1127,24 @@ open -a "/Applications/一截.app"
 **发布**：commit `8c10f2c`、tag `v0.6.82`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.82`（资产 `SnipSpot2-0.6.82-universal.dmg`）。
 
 **下一版建议**：录制提示和抢键提示都靠同一行橙色标签，标签进/出场会让区块位移 ~28pt，测试脚本每次都得重算坐标。下一版可以把三处橙色提示改成「固定预留一行高度（默认透明、`isHidden` 不置 true）」的不占位布局——让提示出现时行位置不动，人眼看着更稳，脚本也好点。
+
+---
+
+## 三十一、0.6.83 已完成（提示行固定占位，不再挤动列表）
+
+**问题**：三处橙色提示标签用 `isHidden` 切换，出现/隐藏等于插/删一行，下面整块列表会上下跳约 28pt。人眼看着晃，自动化脚本每次点按钮都得重算坐标（0.6.78/0.6.81/0.6.82 都在这里翻过车）。
+
+**做法**（`SettingsWindowController.swift`）：
+- 新增 `makeConflictRow() -> NSTextField`：`labelWithString("")`、字号 11、`systemOrange`、`lineBreakMode = .byTruncatingTail`、`alphaValue = 0`、`heightAnchor == 17`。**不用 wrapping label**（宽度变化会让高度浮动）。
+- 「键盘快捷键」「撤销 / 重做」「覆盖层 / 编辑器快捷键」三处的标签创建统一替换成 `makeConflictRow()`，并删除各自的 font/color/alpha/isHidden 四行样板。
+- `presentConflict` 去掉 `label.isHidden = false`；淡出完成回调里只 `label.stringValue = ""`，占位高度保留。
+
+**实测**：在「快捷键」页记录前后两张全窗截图比对，触发「⌘Z 现在由「重做」使用，已从「撤销」移除」后，「撤销」行与「覆盖层 / 编辑器快捷键」标题的像素 y 与提示出现前**完全一致**（此前该行会下移约 28pt）。随后点两行 ↺ 复原（撤销 ⌘Z、重做 ⇧⌘Z / ⌘Y），`plutil -p` 中 `editorCommandShortcuts.*` 计数回到 0。
+
+**代价与取舍**：每个区块标题下多留约 17pt 空白。这是「提示不挤列表」的必要成本，比行跳动的观感更可接受。
+
+**踩坑**：这版点 ↺ 仍然两次点到滚动区——`screencapture -R` 的裁剪原点我只在第一次算了，滚动之后再点没重算（截图是 2 倍像素，必须 `图像 y ÷ 2 + 裁剪原点 y`）。**规矩**：每次 `click at` 前先截当前区域，现算坐标。
+
+**发布**：commit `46ad5e2`、tag `v0.6.83`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.83`（资产 `SnipSpot2-0.6.83-universal.dmg`）。
+
+**下一版建议**：设置页「快捷键」这一页已经很长（三组 + 十几行），滚起来容易找不到刚才那一行。下一版可以给它顶部分段（用「键盘快捷键 / 撤销重做 / 工具」做 sticky 分段标题或一个跳到分组的胶囊菜单），让三块的入口一屏可见。
