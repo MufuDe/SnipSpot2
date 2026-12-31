@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.79**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.80**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1063,3 +1063,26 @@ open -a "/Applications/一截.app"
 **发布**：commit `22e2b14`、tag `v0.6.79`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.79`（资产 `SnipSpot2-0.6.79-universal.dmg`）。
 
 **下一版建议**：工具快捷键是单键、`ToolShortcutManager.setKey` 不做互斥，把同一个键设给两个工具后会静默重复（谁生效取决于字典遍历顺序）。下一版可在 `setKey` 里返回被顶掉的 action，在工具区块也用同一行橙色提示说明「V 现在由「选择与移动」使用，已从「铅笔」清空」。
+
+---
+
+## 二十八、0.6.80 已完成（工具快捷键抢键：清空 + 提示）
+
+**问题**：工具快捷键是单键，`ToolShortcutManager.setKey` 只往字典里写，不做互斥；`rebuildCache` 里后写的覆盖先写的，于是把同一个键设给两个工具时，谁生效取决于 `Action.allCases` 顺序，用户完全看不出来。
+
+**做法**：
+- `macshot/Services/ToolShortcutManager.swift`：`setKey` 加 `@discardableResult`，返回 `[Action]`——写入前先扫一遍 `Action.allCases`，把键相同（且非空）的其他动作在字典里置 `""`，收集成 `displaced` 返回。这样「一个键只属于一个工具」从数据层面成立，不再依赖遍历顺序。
+- `SettingsWindowController`：在 `sectionHeader(L("Overlay / Editor Shortcuts"))` 下方新增第二个橙色提示标签 `toolConflictLabel`（默认 hidden + alpha 0，不占位），与新属性 `toolConflictHideWork` 配对。
+- 把 0.6.78 的展示/淡出逻辑抽成 `presentConflict(on:message:previousWork:)`，`showShortcutConflict`（全局热键）和新增的 `showToolConflict(owner:displaced:)` 共用；文案复用同一条 `%1$@ is now used by %2$@. Removed from: %3$@`，无需新字符串。
+- 录制落键处取 `displaced`，先把被顶掉那几行的字段刷成「无」，再 `showToolConflict`；`resetToolShortcut`（点 ↺）也走同一套，因为恢复默认键同样可能抢走别的工具正在用的键。
+- 提示放在本区块标题下而不是页面顶部的「键盘快捷键」区块：用户此刻正看着工具列表，放顶部等于看不见。
+
+**实测**：把「箭头」录成 L（「线条」本就用 L）→ 橙色「L 现在由「箭头」使用，已从「线条」移除」出现，箭头 = L、线条 = 无；先后点两行 ↺ 复原 → 箭头 A、线条 L，提示已淡出消失；`plutil -p ~/Library/Preferences/io.github.mufude.snipspot2.plist` 核对 `overlayToolShortcuts = {arrow:"a", line:"l", pencil:"p"}`。
+
+**踩坑**：
+- `plutil -p` 读的是 plist 文件，`UserDefaults.set` 经 cfprefsd 异步落盘，点完 ↺ 立刻读会看到旧值（这版先读到了 `arrow:"l"`，等 2 秒后才对）。核对前要 `sleep 2`，或改看界面。
+- 设置页是弹性滚动，滚轮停下后还会回弹几 pt，点按钮前要按最新一张截图重新换算坐标。
+
+**发布**：commit `febfdce`、tag `v0.6.80`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.80`（资产 `SnipSpot2-0.6.80-universal.dmg`）。
+
+**下一版建议**：「撤销 / 重做」这组命令快捷键走的是菜单键等价物（`EditorCommandShortcutManager`），`setShortcut` 同样不检测重复，两个命令可以绑到同一个 ⌘ 组合键上，实际只有菜单里排前面的那条生效。下一版把同样的 displaced 返回 + 本区块橙色提示补上，快捷键三个区块就彻底一致了。
