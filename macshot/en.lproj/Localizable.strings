@@ -310,7 +310,9 @@
 "Hotkeys" = "Hotkeys";
 "Clear shortcut" = "Clear shortcut";
 "Press keys..." = "Press keys...";
+"Tool shortcuts must be a single key." = "Tool shortcuts must be a single key.";
 "Press key..." = "Press key...";
+"Command shortcuts need ⌘ plus a key." = "Command shortcuts need ⌘ plus a key.";
 "Waiting..." = "Waiting...";
 
 /* Preferences - Tools */

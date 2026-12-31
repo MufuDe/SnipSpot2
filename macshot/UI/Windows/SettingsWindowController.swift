@@ -1652,6 +1652,17 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             previousWork: commandConflictHideWork)
     }
 
+    /// 录制中按了不合法按键时的说明（复用同一行橙色提示，不打断录制）。
+    private func showToolShortcutHint(_ message: String) {
+        guard let label = toolConflictLabel else { return }
+        toolConflictHideWork = presentConflict(on: label, message: message, previousWork: toolConflictHideWork)
+    }
+
+    private func showCommandShortcutHint(_ message: String) {
+        guard let label = commandConflictLabel else { return }
+        commandConflictHideWork = presentConflict(on: label, message: message, previousWork: commandConflictHideWork)
+    }
+
     /// 把提示文字写到 `label`、淡入，3.5 秒后淡出隐藏；返回可取消的隐藏任务。
     private func presentConflict(on label: NSTextField, message: String, previousWork: DispatchWorkItem?) -> DispatchWorkItem {
         previousWork?.cancel()
@@ -1798,6 +1809,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             // Shift/Option/Control may be added to distinguish the chord.
             guard modifiers.contains(.command),
                   let character = KeyboardShortcutMatcher.semanticCharacter(for: event) else {
+                // 编辑器命令是菜单键等价物，必须带 ⌘；不解释一句用户只会觉得按了没反应。
+                if KeyboardShortcutMatcher.semanticCharacter(for: event) != nil {
+                    self.showCommandShortcutHint(L("Command shortcuts need ⌘ plus a key."))
+                }
                 return nil
             }
             let shortcut = EditorCommandShortcutManager.Shortcut(
@@ -1890,10 +1905,14 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
                 self.stopToolShortcutRecording()
                 return nil
             }
-            guard !event.modifierFlags.contains(.command),
-                  !event.modifierFlags.contains(.option),
-                  !event.modifierFlags.contains(.control),
-                  let char = KeyboardShortcutMatcher.semanticCharacter(for: event) else { return nil }
+            if event.modifierFlags.contains(.command)
+                || event.modifierFlags.contains(.option)
+                || event.modifierFlags.contains(.control) {
+                // 以前这里静默 return nil，用户按 ⌘S 完全没反应，像是坏了。
+                self.showToolShortcutHint(L("Tool shortcuts must be a single key."))
+                return nil
+            }
+            guard let char = KeyboardShortcutMatcher.semanticCharacter(for: event) else { return nil }
 
             let displaced = ToolShortcutManager.setKey(char, for: action)
             for other in displaced {

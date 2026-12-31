@@ -304,7 +304,9 @@
 "Hotkeys" = "快捷键";
 "Clear shortcut" = "清除快捷键";
 "Press keys..." = "按下新快捷键…";
+"Tool shortcuts must be a single key." = "工具快捷键只能是单个按键";
 "Press key..." = "按下按键…";
+"Command shortcuts need ⌘ plus a key." = "命令快捷键要按 ⌘ 加一个键";
 "Waiting..." = "等待按键";
 
 /* Preferences - Tools */
