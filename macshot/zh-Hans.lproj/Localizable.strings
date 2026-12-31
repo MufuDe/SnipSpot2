@@ -302,8 +302,8 @@
 "Keyboard Shortcuts" = "键盘快捷键";
 "Hotkeys" = "快捷键";
 "Clear shortcut" = "清除快捷键";
-"Press keys..." = "按下按键...";
-"Waiting..." = "等待中...";
+"Press keys..." = "按下新快捷键…";
+"Waiting..." = "等待按键";
 
 /* Preferences - Tools */
 "Annotation Tools" = "标注工具";

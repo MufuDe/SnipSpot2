@@ -47,6 +47,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var hotkeyFields: [HotkeyManager.HotkeySlot: NSTextField] = [:]
     private var hotkeyButtons: [HotkeyManager.HotkeySlot: NSButton] = [:]
     private var recordingSlot: HotkeyManager.HotkeySlot?
+
+    /// 快捷键显示框的常规 / 录制中字体：录制时加粗一点，配合主题色，状态一眼可见。
+    private static let shortcutFieldFont = NSFont.systemFont(ofSize: 13, weight: .regular)
+    private static let shortcutFieldRecordingFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
     private var commandShortcutFields: [EditorCommandShortcutManager.Action: NSTextField] = [:]
     private var commandShortcutButtons: [EditorCommandShortcutManager.Action: NSButton] = [:]
     private var recordingCommandAction: EditorCommandShortcutManager.Action?
@@ -1406,7 +1410,8 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             field.isSelectable = false
             field.alignment = .center
             field.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-            field.widthAnchor.constraint(equalToConstant: 80).isActive = true
+            field.widthAnchor.constraint(equalToConstant: 92).isActive = true
+            field.font = Self.shortcutFieldFont
             field.stringValue = HotkeyManager.displayString(for: slot)
 
             let btn = NSButton(title: L("Set"), target: self, action: #selector(recordShortcut(_:)))
@@ -1510,7 +1515,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             field.isSelectable = false
             field.alignment = .center
             field.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-            field.widthAnchor.constraint(equalToConstant: 80).isActive = true
+            field.widthAnchor.constraint(equalToConstant: 92).isActive = true
             field.stringValue = ToolShortcutManager.displayString(for: action)
 
             let btn = NSButton(title: L("Set"), target: self, action: #selector(recordToolShortcut(_:)))
@@ -1583,8 +1588,15 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
 
         HotkeyManager.shared.suspend()
         recordingSlot = slot
+        // 录制态要一眼看得出来：按钮变蓝、快捷键框里的字变蓝加粗并显示「等待按键」，
+        // 否则用户只看到按钮文字从「设置」变成「按下按键...」，很容易没注意到还在录制。
         sender.title = L("Press keys...")
-        hotkeyFields[slot]?.stringValue = L("Waiting...")
+        sender.bezelColor = .controlAccentColor
+        if let f = hotkeyFields[slot] {
+            f.stringValue = L("Waiting...")
+            f.textColor = .controlAccentColor
+            f.font = Self.shortcutFieldRecordingFont
+        }
 
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self = self else { return event }
@@ -1634,7 +1646,12 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         let wasRecording = recordingSlot != nil
         if let slot = recordingSlot {
             hotkeyButtons[slot]?.title = L("Set")
-            hotkeyFields[slot]?.stringValue = HotkeyManager.displayString(for: slot)
+            hotkeyButtons[slot]?.bezelColor = nil
+            if let f = hotkeyFields[slot] {
+                f.stringValue = HotkeyManager.displayString(for: slot)
+                f.textColor = .labelColor
+                f.font = Self.shortcutFieldFont
+            }
         }
         recordingSlot = nil
         if let m = localMonitor { NSEvent.removeMonitor(m); localMonitor = nil }

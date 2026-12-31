@@ -319,8 +319,8 @@
 "Keyboard Shortcuts" = "鍵盤快捷鍵";
 "Hotkeys" = "快捷鍵";
 "Clear shortcut" = "清除快捷鍵";
-"Press keys..." = "請按下按鍵⋯";
-"Waiting..." = "等候中⋯";
+"Press keys..." = "請按下新快捷鍵⋯";
+"Waiting..." = "等候按鍵";
 
 /* Preferences - Tools */
 "Annotation Tools" = "標註工具";
