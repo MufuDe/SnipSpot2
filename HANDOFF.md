@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.74**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.75**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -946,3 +946,26 @@ open -a "/Applications/一截.app"
 **发布**：commit `02cbb64`、tag `v0.6.74`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.74`（资产 `SnipSpot2-0.6.74-universal.dmg`）。
 
 **下一版建议**：①「菜单里显示取色器 / 菜单里显示翻译 / 自动判断翻译方向 / 译文密度 / 译文下方保留原文」这一串也是天然一组，可加「菜单与翻译」小标题收掉；②顺手修设置页 tab 高亮不重绘的小毛病——切页时让 toolbar 的 selected item 同步刷新。
+
+## 二十三、0.6.75 已完成（捕获页「菜单与翻译」分组）
+
+把捕获页最后一段散项也分组，**纯布局 + 一个新文案键，行为与偏好不变**。
+
+**改了什么**（`macshot/UI/Windows/SettingsWindowController.swift`）
+- 新 `sectionHeader(L("Menu & Translation"))`，组内顺序：在菜单里显示取色器 → 在菜单里显示翻译 → 自动判断翻译方向（中 → 英 / 英 → 中）→ 译文密度 → 译文下方用小字保留原文。
+- 「在截图中捕获鼠标指针」「仅在指针所在的显示器上显示截图遮罩」留在上一段（组外），「选区外不压暗」仍单独一行在「输出」之前；组尾 18pt、选区外不压暗之后 20pt。
+- 新文案键 `"Menu & Translation"`：en `Menu & Translation`、zh-Hans `菜单与翻译`、zh-Hant `選單與翻譯`。
+
+**实测（0.6.75 装本机）**
+- `/Applications/一截.app` 读数 **0.6.75**。
+- 一屏能看到「选区与辅助」组收尾（隐藏截图操作提示）→ 空档 → 抓指针 / 仅指针显示器两项 → 「菜单与翻译」组五项齐 → 选区外不压暗 → 「输出」段——`/tmp/menu1.png`。
+- 捕获页现在的分组：捕获（顶部下拉/复选框）→ 浮动预览 → 选区与辅助 → 菜单与翻译 → 输出。
+
+**踩的坑**
+- `/tmp/st` 滚轮工具第三次被我自己清掉又重建（它只活在 /tmp）。**以后的结论：要么把 scroll 工具挪到项目 `tools/` 下随仓库走，要么每版开头先重建**——下一版建议里就办这个。
+- Release notes 第一稿把「小字」打成了「小肠」，发出前自己抓回来了（`gh release create` 之前改的）。
+- 设置页 tab 高亮不重绘的老毛病仍在（截图里内容已是「捕获」，蓝色高亮还留在「通用」）。
+
+**发布**：commit `e80d2c3`、tag `v0.6.75`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.75`（资产 `SnipSpot2-0.6.75-universal.dmg`）。
+
+**下一版建议**：①把 CGEvent 滚轮小工具正式收进仓库 `tools/scroll.swift`（`tools/build.sh` 旁边，附一行用法注释），以后测设置页不用每次重写；②修设置页 tab 高亮不重绘：切页时显式设置 `toolbar.selectedItemIdentifier` / 调 `window.toolbar?.validateVisibleItems()`，让高亮跟着内容走。
