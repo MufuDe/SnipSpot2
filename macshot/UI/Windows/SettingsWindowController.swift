@@ -887,7 +887,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         let volumeRow = NSStackView(views: [soundVolumeSlider, soundVolumeLabel])
         volumeRow.alignment = .centerY
         for control: NSView in [openEditorAfterSelectionCheckbox!, copySoundCheckbox!, volumeRow,
-                                startCapturesInMoveModeCheckbox!, rememberToolCheckbox!] {
+                                rememberToolCheckbox!] {
             stack.addArrangedSubview(indented(control))
             stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
         }
@@ -979,6 +979,15 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.addArrangedSubview(indented(thumbnailLetterboxCheckbox))
         stack.setCustomSpacing(18, after: stack.arrangedSubviews.last!)
 
+        // ── Selection & snapping group ───────────────────────
+        // 选区本身的习惯（默认移动模式、对齐辅助线、吸附、双击复制、操作提示）都在这里，
+        // 原来它们跟「抓鼠标指针」「菜单里显示取色器」混在一列里，分不清谁管什么。
+        stack.addArrangedSubview(sectionHeader(L("Selection & Snapping")))
+        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
+
+        stack.addArrangedSubview(indented(startCapturesInMoveModeCheckbox!))
+        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
+
         stack.addArrangedSubview(indented(snapGuidesCheckbox))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
         stack.addArrangedSubview(indented(boundarySnapCheckbox))
@@ -992,17 +1001,17 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.addArrangedSubview(indented(browserElementSnapNote))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
-        stack.addArrangedSubview(indented(captureCursorCheckbox))
-        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
-
-        stack.addArrangedSubview(indented(overlayPointerDisplayOnlyCheckbox))
-        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
-
         stack.addArrangedSubview(indented(doubleClickToCopyCheckbox))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
         stack.addArrangedSubview(indented(hideCaptureInstructionsCheckbox))
+        stack.setCustomSpacing(18, after: stack.arrangedSubviews.last!)
+
+        stack.addArrangedSubview(indented(captureCursorCheckbox))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
+
+        stack.addArrangedSubview(indented(overlayPointerDisplayOnlyCheckbox))
+        stack.setCustomSpacing(18, after: stack.arrangedSubviews.last!)
 
         stack.addArrangedSubview(indented(showColorPickerInMenuCheckbox))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
