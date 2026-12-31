@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.69**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.70**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -827,4 +827,31 @@ open -a "/Applications/一截.app"
 **发布**：commit `c0621f2`、tag `v0.6.69`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.69`。
 
 **下一版建议**：查「自动消失」的实际计时 —— 设定 3 秒却 5 秒以上才消失。怀疑点：`scheduleAutoDismiss` 被悬停/编辑状态反复取消重排，或倒计时从出场动画结束后才起算；建议在 `dismissTask` 的排程与 `animateOut` 里打时间戳日志，用 3 秒档量出真实延迟再修。
+
+## 十八、0.6.70 已完成（自动消失计时校准 + 鼠标压在卡片上不飞走）
+
+把 0.6.69 结尾留下的那句「设定 3 秒却 5 秒以上才消失」查清楚了，顺便修掉一个真问题。
+
+**探针（留在代码里，可复用）**
+- `FloatingThumbnailController.thumbLog(_:)`：只有 `SNIPSPOT_THUMB_LOG=1` 启动才写 `/tmp/snipspot_thumb.log`，正常使用零副作用。
+- 打点位置：`scheduleAutoDismiss`（含 seconds / hover / targetFrame / window.frame / 鼠标坐标）、`pauseAutoDismiss`、`fire`、`animateOut`。
+
+**结论一：计时是准的**
+- `schedule` → `fire` = 3.2 秒（3 秒 + 主队列 + 0.4 秒出场动画）。上一版「5 秒以上」是我自己的测法/偏好读取问题，不是 bug。
+
+**结论二：真 bug —— 卡片刚出现时鼠标压在上面，倒计时照走**
+- 那一刻 AppKit 的 `mouseEntered` 还没派发，`isHovering` 仍是 false；用户刚看清卡片它就可能自己滑走。
+- 第一次修写错了判断对象：卡片是从屏幕外滑进来的，`schedule` 时 `window.frame` 还是起点（日志实测 `x=1466`，屏幕宽 1512），必须用动画终点 `targetFrame`（实测 `(660, 294, 240, 160)`）。
+
+**改了什么**
+- `scheduleAutoDismiss()` 中 `if targetFrame.contains(NSEvent.mouseLocation) { return }`：指针已在卡片上就不启动倒计时，等 `onHoverExit` 再排满一个完整周期。
+
+**实测（0.6.70 + 探针，卡片 targetFrame 中心换算成屏幕坐标 (780, 608) 把指针停上去）**
+- `1798689713.383 skip: pointer already inside card`、`713.591 pause`；5.5 秒后截图卡片**仍在**（悬浮态显示 拷贝 / 存储 / 稍后）——`/tmp/k2.png`。
+- 移开指针：`719.323 schedule seconds=3` → `722.520 fire` = **3.197 秒** → 卡片消失——`/tmp/k3.png`。
+- 测完把 `thumbnailAutoDismiss` 复原成 5，不带探针重启应用。
+
+**发布**：commit `2ae0c3e`、tag `v0.6.70`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.70`。
+
+**下一版建议**：探针留着很好用，但 `thumbLog` 目前是 fileprivate 的临时手段 —— 下一版可以把它收成一个小工具（比如 `ThumbDebugLog`），并把「指针压在卡片上」这套判断也用到「放大器（按住 ⌃）」恢复时的排程上，避免同类空隙。
 
