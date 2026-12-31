@@ -1414,11 +1414,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         // 冲突提示放在「键盘快捷键」标题正下方：列表很长，放到底部的话用户根本看不到。
         // 默认隐藏，出现 3.5 秒后淡出；录新快捷键把别的动作顶掉时说明谁被替换了，
         // 而不是静默把对方那行刷成「无」。
-        let conflictLabel = NSTextField(wrappingLabelWithString: "")
-        conflictLabel.font = NSFont.systemFont(ofSize: 11)
-        conflictLabel.textColor = .systemOrange
-        conflictLabel.alphaValue = 0
-        conflictLabel.isHidden = true
+        let conflictLabel = makeConflictRow()
         stack.addArrangedSubview(indented(conflictLabel))
         stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
         shortcutConflictLabel = conflictLabel
@@ -1478,11 +1474,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
 
         // 命令快捷键走的是菜单键等价物，同一个组合键只能有一条命令生效；
         // 抢键提示放在本区块标题下，用户刚在这里操作就能看到。
-        let commandConflict = NSTextField(wrappingLabelWithString: "")
-        commandConflict.font = NSFont.systemFont(ofSize: 11)
-        commandConflict.textColor = .systemOrange
-        commandConflict.alphaValue = 0
-        commandConflict.isHidden = true
+        let commandConflict = makeConflictRow()
         stack.addArrangedSubview(indented(commandConflict))
         stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
         commandConflictLabel = commandConflict
@@ -1535,11 +1527,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
 
         // 工具快捷键是单键、一个键只能属于一个工具；抢键时把说明放在本区块标题下，
         // 用户刚在这一块操作，提示就在视线内（放到页面顶部的「键盘快捷键」区块会看不见）。
-        let toolConflict = NSTextField(wrappingLabelWithString: "")
-        toolConflict.font = NSFont.systemFont(ofSize: 11)
-        toolConflict.textColor = .systemOrange
-        toolConflict.alphaValue = 0
-        toolConflict.isHidden = true
+        let toolConflict = makeConflictRow()
         stack.addArrangedSubview(indented(toolConflict))
         stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
         toolConflictLabel = toolConflict
@@ -1663,11 +1651,22 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         commandConflictHideWork = presentConflict(on: label, message: message, previousWork: commandConflictHideWork)
     }
 
+    /// 建一行「固定占位」的提示标签：始终存在、始终占一行高度，只是默认全透明。
+    /// 这样提示出现/消失都不会让下面的行整体位移（以前用 isHidden 切换，行会跳约 28pt）。
+    private func makeConflictRow() -> NSTextField {
+        let label = NSTextField(labelWithString: "")
+        label.font = NSFont.systemFont(ofSize: 11)
+        label.textColor = .systemOrange
+        label.lineBreakMode = .byTruncatingTail
+        label.alphaValue = 0
+        label.heightAnchor.constraint(equalToConstant: 17).isActive = true
+        return label
+    }
+
     /// 把提示文字写到 `label`、淡入，3.5 秒后淡出隐藏；返回可取消的隐藏任务。
     private func presentConflict(on label: NSTextField, message: String, previousWork: DispatchWorkItem?) -> DispatchWorkItem {
         previousWork?.cancel()
         label.stringValue = message
-        label.isHidden = false
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.15
             label.animator().alphaValue = 1
@@ -1678,7 +1677,8 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
                 ctx.duration = 0.3
                 label.animator().alphaValue = 0
             }, completionHandler: {
-                label.isHidden = true
+                // 高度固定预留，淡出后清掉文字即可，不回收占位。
+                label.stringValue = ""
             })
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.5, execute: work)
