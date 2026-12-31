@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.64**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.65**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -718,3 +718,25 @@ open -a "/Applications/一截.app"
 - 用户可见品牌名仍是 `SnipSpot2`（zh-Hans 文件头注「Keep brand names untranslated」），与 Finder/Dock 里的「一截」不一致，40 处待统一。
 
 **下一版建议**：做「更新器闭环自测」——发 0.6.65 当靶子，用 0.6.64 的「检查更新」走一遍下载→安装→重启，确认 `一截.app` 被原地覆盖、版本号变、没有残留第二份 app（这是 0.6.64 改的那条路径，必须真跑一次）。
+
+## 十三、0.6.65 已完成（调整选区时选区外保持冻结帧）
+
+**需求（用户原话）**：「截图的时候，选区还可以调整的话，选区外内容都固定在截图时的页面；选区不能调整了，选区外才展示为最新的内容。」
+
+**改法**：`OverlayView` 新增计算属性 `isAdjustingSelectionFrame`：
+`isResizingRemoteSelection || isDraggingSelection || isResizingSelection || screenshotMoveStartImage != nil || state == .selecting`。
+`draw()` 里给 `ScreenshotOverlayRootView` 开预览遮罩的条件加了 `!isAdjustingSelectionFrame`：调整中 `wanted = nil`（不开口 → 预览层铺满整屏，外面就是 `F0` 冻结帧），松手后 `wanted = selectionRect`（开口 → 外面回到实时桌面）。
+一次改动落在 `OverlayView.swift`（两处：属性 + 遮罩条件），`OverlayWindowController` 未改。
+
+**实测方法（很省事，可复用）**：菜单栏时钟当「实时/冻结」探针 —— 覆盖层冻结的是打开那一刻的帧，时钟每分钟变一次。
+`screencapture -x -R 1400,0,120,30`（时钟在屏幕右上，约 x 1430–1490、y 4–24）在三个时刻各抓一张，直接看图里的分钟数即可。
+
+**实测结果（0.6.65，已装）**：
+- 覆盖层打开（10:36）→ 真实时间 10:38 时**拖拽画框中**抓到 **10:36**（冻结）✅
+- **松手后**同区域抓到 **10:38**（实时）✅
+- 再**拉右下角手柄**中抓到 **10:36**（冻结）✅，松手后又回 **10:38**（实时）✅
+
+**踩坑 / 纠正**：DMG 的真实落点是 **`~/Doubao/chats/2026-12-11/new-chat/`**（也就是 `snipspot2` 的上一级）—— 不是 `~/Doubao/chats/2026-12-11/`。0.6.64 那一版我以为「本地包已清空」，实际删错目录，0.6.61–0.6.64 的包一直还在；0.6.65 这次已在 `new-chat/` 下真正删掉 0.6.61–0.6.64，只留 0.6.65。以后清理固定用：
+`cd ~/Doubao/chats/2026-12-11/new-chat && rm -f SnipSpot2-<旧版>-universal.dmg`
+
+**下一版建议**：0.6.65 让「调整中」整屏冻结，但 0.6.64 还没验过更新器的闭环（下载→安装→重启）。下一版就用 0.6.65 的「检查更新」把 v0.6.65 当靶子跑一遍，确认 `一截.app` 原地覆盖、无残留第二份。
