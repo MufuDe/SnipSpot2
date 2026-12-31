@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.73**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.74**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -924,3 +924,25 @@ open -a "/Applications/一截.app"
 **发布**：commit `13c73b4`、tag `v0.6.73`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.73`（资产 `SnipSpot2-0.6.73-universal.dmg`）。
 
 **下一版建议**：捕获页现在有「捕获」「浮动预览」「输出」等分组，但下面那堆复选框（对齐辅助线 / 抓鼠标指针 / 双击复制 / 菜单里显示取色器…）仍然是一坨没有归属的散项，建议再分出一个「选区与辅助」组（对齐辅助线、边缘吸附、元素吸附 + 那条说明、默认移动选区、双击复制、隐藏操作提示），设置页就彻底变成可扫读的几段。
+
+## 二十二、0.6.74 已完成（捕获页「选区与辅助」分组）
+
+承接上一版建议的后半段：捕获页顶层散着的复选框也分组，**纯布局 + 一个新文案键，行为与偏好不变**。
+
+**改了什么**（`macshot/UI/Windows/SettingsWindowController.swift`）
+- 新 `sectionHeader(L("Selection & Snapping"))`，组内顺序：截图时默认移动选区（从顶部那个 for 循环里摘出来，循环只剩 同时打开编辑器 / 复制后关闭编辑器 / 音量 / 记住上次工具）→ 显示对齐辅助线 → 将选区边缘吸附到图像边界 → 增强浏览器和 Electron 元素吸附（含下方说明）→ 双击选区以复制 → 隐藏截图操作提示。
+- 「在截图中捕获鼠标指针」「仅在指针所在的显示器上显示截图遮罩」留在组外，组尾 18pt、这两项之后 18pt，与「菜单里显示取色器」那一段拉开。
+- 新文案键 `"Selection & Snapping"`：en `Selection & Snapping`、zh-Hans `选区与辅助`、zh-Hant `選區與輔助`。
+
+**实测（0.6.74 装本机）**
+- `/Applications/一截.app` 读数 **0.6.74**。
+- 一屏内同时能看到两个组：「浮动预览」组（缩略图开关 + 六行）结束 → 空档 → 「选区与辅助」组（六项，元素吸附那条说明跟着走）——`/tmp/sel3.png`。
+- 「截图时默认移动选区」已从 OCR 那一段移到选区分组首位，行为未变（勾选状态沿用 `Start captures in move mode`）。
+
+**踩的坑**
+- `/tmp/st`（上一版临时写的 CGEvent 滚轮工具）又是我自己清掉的，这版重建了一次；`scroll -16` 一步滚过头（一下到「输出」段），得 `scroll 12` 回滚才框住两个组——**下次滚设置页用 ±10~12 一次的步长**。
+- 设置页顶部 tab 的高亮（蓝色底）在截图里有时还停在「通用」上，虽然内容是「捕获」。这是切换后未重绘的既有小毛病，与本版改动无关，记一笔留给以后修。
+
+**发布**：commit `02cbb64`、tag `v0.6.74`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.74`（资产 `SnipSpot2-0.6.74-universal.dmg`）。
+
+**下一版建议**：①「菜单里显示取色器 / 菜单里显示翻译 / 自动判断翻译方向 / 译文密度 / 译文下方保留原文」这一串也是天然一组，可加「菜单与翻译」小标题收掉；②顺手修设置页 tab 高亮不重绘的小毛病——切页时让 toolbar 的 selected item 同步刷新。
