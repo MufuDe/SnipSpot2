@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.85**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.86**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1192,3 +1192,24 @@ open -a "/Applications/一截.app"
 **发布**：commit `4ed9d40`、tag `v0.6.85`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.85`（资产 `SnipSpot2-0.6.85-universal.dmg`）。
 
 **下一版建议**：分段控件的 `selectedSegment` 现在是「滚到谁就选谁」，但对超长段落（工具组一屏装不下）滚到工具组中间时高亮仍是「工具」，看不出剩余内容——可以在分段控件右侧加一条极细的竖直「进度条」（滚动位置 / 文档总高），或用 `NSSegmentedControl` 的三个段按段落实际高度做加权宽度，让用户一眼知道「现在在哪、还剩多少」。
+
+## 三十四、0.6.86 已完成（分段控件右侧滚动位置指示条）
+
+**需求**：上一版的「下一版建议」——分段高亮只能回答「在哪一段」，回答不了「这一段还剩多少」（工具组一屏装不下）。
+
+**实现**：
+- 新文件 `macshot/UI/Windows/ShortcutScrollIndicator.swift`：`NSView` 子类，画一条 5pt 高的圆角轨道（`quaternaryLabelColor` 45%）+ 蓝色滑块（`controlAccentColor` 75%）。`visibleFraction` 决定滑块长度，`progress` 决定位置；`visibleFraction == 0` 时整条不绘制。
+- `SettingsWindowController.swift`：`shortcutScrollIndicator` 属性；`makeShortcutsTabView()` 里固定宽 150、高 12，与分段控件垂直居中、左距分段 14pt（**不要用 trailing 撑满整行**，实测会变成一条横贯窗口的粗条，很丑）。
+- `updateShortcutScrollIndicator()`：`docHeight = documentView.bounds.height`、`viewHeight = clip.bounds.height`；`progress = 1 - (documentVisibleRect.minY - doc.bounds.minY) / (docHeight - viewHeight)`。
+- 触发点：`syncShortcutJumperToScrollPosition()` 开头无条件调用（跳转期间也刷）、`jumpToShortcutSection` 跳完再调一次、`makeShortcutsTabView` 末尾 `DispatchQueue.main.async` 里先 `layoutSubtreeIfNeeded()` 再调一次。
+
+**踩坑记录**：
+1. **方向算反了**：文档视图是非翻转的，`documentVisibleRect.minY` 在顶部时是**最大值**（=docHeight-viewHeight），滚到底才是 0。第一版按 `1 - ...` 的反面写，结果滑块一直贴左。日志实测 `docH=1667 viewH=445 vis=(0,1062,...)`，1062 是滚过的位置、`maxOffset = 1222`。
+2. **首次绘制会画成全宽**：布局未完成时 `docHeight` 还是 0/445，走到「内容不足一屏」分支把 `visibleFraction` 设成 1，于是滑块=整条。改为 `visibleFraction = 0`（不画）+ async 里 `layoutSubtreeIfNeeded()` 后再量一次，彻底解决。
+3. 自绘条宽度一定要收窄（150pt）。第一次用 `trailing == container.trailing - 20` 撑满 388pt，深灰滑块看起来像一条横贯窗口的黑条。
+
+**实测**（设置窗 620×600，`/tmp/e5.png` 顶部、`/tmp/e6.png` 点「撤销 / 重做」、`/tmp/e3.png` 滚到底）：顶部 → 滑块贴最左、长约 25%；点「撤销 / 重做」→ 滑块移到中偏右、高亮同步；滚到底（工具组末尾「裁剪」）→ 滑块贴最右。
+
+**发布**：commit `6b1b39d`、tag `v0.6.86`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.86`（资产 `SnipSpot2-0.6.86-universal.dmg`）。
+
+**下一版建议**：这条指示条现在只能看、不能摸。可以把它做成可拖拽/可点击的迷你滚动条——点轨道任意位置直接跳过去（`scrollToVisible` 一屏高矩形，和分段跳转同一套姿势），拖动滑块连续滚动；这对「工具组有 30 行，想快速到中间某几行」的场景明显比滚轮快。
