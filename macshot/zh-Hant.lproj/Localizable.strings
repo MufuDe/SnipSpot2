@@ -321,6 +321,7 @@
 "Hotkeys" = "快捷鍵";
 "Clear shortcut" = "清除快捷鍵";
 "Press keys..." = "請按下新快捷鍵⋯";
+"Press key..." = "請按下按鍵⋯";
 "Waiting..." = "等候按鍵";
 
 /* Preferences - Tools */

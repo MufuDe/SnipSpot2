@@ -1480,6 +1480,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             field.alignment = .center
             field.setContentHuggingPriority(.defaultHigh, for: .horizontal)
             field.widthAnchor.constraint(equalToConstant: 100).isActive = true
+            field.font = Self.shortcutFieldFont
             field.stringValue = EditorCommandShortcutManager.displayString(for: action)
 
             let button = NSButton(title: L("Set"), target: self, action: #selector(recordCommandShortcut(_:)))
@@ -1531,6 +1532,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             field.alignment = .center
             field.setContentHuggingPriority(.defaultHigh, for: .horizontal)
             field.widthAnchor.constraint(equalToConstant: 92).isActive = true
+            field.font = Self.shortcutFieldFont
             field.stringValue = ToolShortcutManager.displayString(for: action)
 
             let btn = NSButton(title: L("Set"), target: self, action: #selector(recordToolShortcut(_:)))
@@ -1719,8 +1721,14 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         // A global hotkey on the same chord would swallow the key press.
         HotkeyManager.shared.suspend()
         recordingCommandAction = action
+        // 与「键盘快捷键」一致的录制态：按钮变蓝底、字段主题色加粗显示「等待按键」。
         sender.title = L("Press keys...")
-        commandShortcutFields[action]?.stringValue = L("Waiting...")
+        sender.bezelColor = .controlAccentColor
+        if let f = commandShortcutFields[action] {
+            f.stringValue = L("Waiting...")
+            f.textColor = .controlAccentColor
+            f.font = Self.shortcutFieldRecordingFont
+        }
 
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
@@ -1769,8 +1777,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private func stopCommandShortcutRecording() {
         let wasRecording = recordingCommandAction != nil
         if let action = recordingCommandAction {
-            commandShortcutFields[action]?.stringValue = EditorCommandShortcutManager.displayString(for: action)
             commandShortcutButtons[action]?.title = L("Set")
+            commandShortcutButtons[action]?.bezelColor = nil
+            if let f = commandShortcutFields[action] {
+                f.stringValue = EditorCommandShortcutManager.displayString(for: action)
+                f.textColor = .labelColor
+                f.font = Self.shortcutFieldFont
+            }
         }
         recordingCommandAction = nil
         if let monitor = localMonitor { NSEvent.removeMonitor(monitor); localMonitor = nil }
@@ -1795,8 +1808,14 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stopToolShortcutRecording()
 
         recordingToolAction = action
-        sender.title = L("Press...")
-        toolShortcutFields[action]?.stringValue = "…"
+        // 工具快捷键是单键，状态提示套用同一套样式，和上两段保持一致。
+        sender.title = L("Press key...")
+        sender.bezelColor = .controlAccentColor
+        if let f = toolShortcutFields[action] {
+            f.stringValue = L("Waiting...")
+            f.textColor = .controlAccentColor
+            f.font = Self.shortcutFieldRecordingFont
+        }
 
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self = self else { return event }
@@ -1841,8 +1860,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
 
     private func stopToolShortcutRecording() {
         if let action = recordingToolAction {
-            toolShortcutFields[action]?.stringValue = ToolShortcutManager.displayString(for: action)
             toolShortcutButtons[action]?.title = L("Set")
+            toolShortcutButtons[action]?.bezelColor = nil
+            if let f = toolShortcutFields[action] {
+                f.stringValue = ToolShortcutManager.displayString(for: action)
+                f.textColor = .labelColor
+                f.font = Self.shortcutFieldFont
+            }
         }
         recordingToolAction = nil
         if let m = localMonitor { NSEvent.removeMonitor(m); localMonitor = nil }

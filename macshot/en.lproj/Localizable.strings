@@ -310,6 +310,7 @@
 "Hotkeys" = "Hotkeys";
 "Clear shortcut" = "Clear shortcut";
 "Press keys..." = "Press keys...";
+"Press key..." = "Press key...";
 "Waiting..." = "Waiting...";
 
 /* Preferences - Tools */
