@@ -47,6 +47,9 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var hotkeyFields: [HotkeyManager.HotkeySlot: NSTextField] = [:]
     private var hotkeyButtons: [HotkeyManager.HotkeySlot: NSButton] = [:]
     private var recordingSlot: HotkeyManager.HotkeySlot?
+    /// 快捷键冲突提示条（列表下方一行小字，显示 3.5 秒后淡出）。
+    private var shortcutConflictLabel: NSTextField?
+    private var shortcutConflictHideWork: DispatchWorkItem?
 
     /// 快捷键显示框的常规 / 录制中字体：录制时加粗一点，配合主题色，状态一眼可见。
     private static let shortcutFieldFont = NSFont.systemFont(ofSize: 13, weight: .regular)
@@ -1404,6 +1407,18 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.addArrangedSubview(sectionHeader(L("Keyboard Shortcuts")))
         stack.setCustomSpacing(10, after: stack.arrangedSubviews.last!)
 
+        // 冲突提示放在「键盘快捷键」标题正下方：列表很长，放到底部的话用户根本看不到。
+        // 默认隐藏，出现 3.5 秒后淡出；录新快捷键把别的动作顶掉时说明谁被替换了，
+        // 而不是静默把对方那行刷成「无」。
+        let conflictLabel = NSTextField(wrappingLabelWithString: "")
+        conflictLabel.font = NSFont.systemFont(ofSize: 11)
+        conflictLabel.textColor = .systemOrange
+        conflictLabel.alphaValue = 0
+        conflictLabel.isHidden = true
+        stack.addArrangedSubview(indented(conflictLabel))
+        stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
+        shortcutConflictLabel = conflictLabel
+
         for slot in HotkeyManager.HotkeySlot.allCases {
             let field = NSTextField()
             field.isEditable = false
@@ -1573,6 +1588,33 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         return scroll
     }
 
+    /// 显示「快捷键已被占用」提示。
+    private func showShortcutConflict(owner: HotkeyManager.HotkeySlot, displaced: [HotkeyManager.HotkeySlot]) {
+        guard let label = shortcutConflictLabel, !displaced.isEmpty else { return }
+        shortcutConflictHideWork?.cancel()
+        let shortcut = HotkeyManager.displayString(for: owner)
+        let displacedNames = displaced.map { $0.label }.joined(separator: ", ")
+        label.stringValue = String(format: L("%1$@ is now used by %2$@. Removed from: %3$@"),
+                                   shortcut, owner.label, displacedNames)
+        label.isHidden = false
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.15
+            label.animator().alphaValue = 1
+        }
+        let work = DispatchWorkItem { [weak self, weak label] in
+            guard let label = label else { return }
+            NSAnimationContext.runAnimationGroup({ ctx in
+                ctx.duration = 0.3
+                label.animator().alphaValue = 0
+            }, completionHandler: {
+                label.isHidden = true
+                _ = self
+            })
+        }
+        shortcutConflictHideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5, execute: work)
+    }
+
     @objc private func recordShortcut(_ sender: NSButton) {
         guard let slot = HotkeyManager.HotkeySlot(rawValue: sender.tag) else { return }
 
@@ -1618,6 +1660,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             }
             self.hotkeyFields[slot]?.stringValue = HotkeyManager.displayString(for: slot)
             self.stopShortcutRecording()
+            self.showShortcutConflict(owner: slot, displaced: displaced)
             self.onHotkeyChanged?()
             return nil
         }
@@ -1639,6 +1682,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             hotkeyFields[other]?.stringValue = HotkeyManager.displayString(for: other)
         }
         hotkeyFields[slot]?.stringValue = HotkeyManager.displayString(for: slot)
+        showShortcutConflict(owner: slot, displaced: displaced)
         onHotkeyChanged?()
     }
 

@@ -248,6 +248,7 @@
 "Floating Previews" = "Floating Previews";
 "Selection & Snapping" = "Selection & Snapping";
 "Menu & Translation" = "Menu & Translation";
+"%1$@ is now used by %2$@. Removed from: %3$@" = "%1$@ is now used by %2$@. Removed from: %3$@";
 "Output" = "Output";
 "Image format:" = "Image format:";
 "Also copy to the clipboard in this format" = "Also copy to the clipboard in this format";

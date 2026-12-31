@@ -281,6 +281,7 @@
 "Floating Previews" = "浮動預覽";
 "Selection & Snapping" = "選區與輔助";
 "Menu & Translation" = "選單與翻譯";
+"%1$@ is now used by %2$@. Removed from: %3$@" = "%1$@ 現在由「%2$@」使用，已從「%3$@」移除";
 "Output" = "輸出";
 "Image format:" = "影像格式：";
 "Also copy to the clipboard in this format" = "同時以此格式拷貝到剪貼板";
