@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.68**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.69**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -801,4 +801,30 @@ open -a "/Applications/一截.app"
 **发布**：commit `149489f`、tag `v0.6.68`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.68`（asset `SnipSpot2-0.6.68-universal.dmg`）。
 
 **下一版建议**：0.6.67/0.6.68 只动了文案与品牌，截图主流程已很久没碰过 —— 建议下一版做「保存后浮窗」的体验收尾：用户之前提过「浮窗要能选择固定位置、合理时间自动隐藏、每个截图互不影响」，若已实现，可以补一个「浮窗默认停留时长」设置项（如 3/5/10 秒 / 不自动隐藏），并把当前硬编码的时长读同一个偏好键。
+
+## 十七、0.6.69 已完成（「自动消失」改成预设下拉）
+
+上一版建议里那条「把浮窗停留时长做成设置项」其实**早就存在**了（`thumbnailAutoDismiss` + 0–60 秒步进器），
+真正的问题是它难用：想设 30 秒要按二十几下。这版把它换成下拉。
+
+**改了什么**
+- 步进器 + 只读数字框 → `NSPopUpButton`，档位 `3 / 5 / 10 / 20 / 30 / 60 秒 + 永不`（0 = 永不自动消失），存在同一偏好键 `thumbnailAutoDismiss`，不必迁移。
+- 历史非预设值（如 7 秒）作为额外项插在下拉最前并保持选中，不会被静默改档。
+- 去掉原来的「秒（0 = 永不）」小字（档位名自带「秒」「永不」）。
+- 新增文案 `"%d sec"` → `%d 秒`、`"Never"` → `永不`（zh-Hans / zh-Hant）。
+- `refreshThumbnailAutoDismissPopup()` 在每次刷新设置界面时重建项目，旧代码里的 `thumbnailAutoDismissField` / `Stepper` 全部清掉。
+
+**踩的坑（重要）**
+- 先做过一版「数字框可手输 + 边打字边落盘」，但**在这台机器上无法验证**：打字后框里显示新值，`controlTextDidChange` / action 都没把值写进偏好，Enter 与点击别处也无法结束编辑（该设置窗的 `AXFocused` 一直为 false，AX 树里 `text fields` 数为 0）。查不出到底是环境还是代码问题，就不敢发，改成下拉这种一定能验的形态。
+- 排查时用一个点错位置的操作把 `thumbnailAutoDismiss` 改成 3、把 `captureSoundVolume` 拖成 15%，已在实测前用 `defaults write` 复原为 3 / 1.0。
+
+**实测**
+- 下拉展开 = `3 秒 / 5 秒 / 10 秒 / 20 秒 / 30 秒 / 60 秒 / 永不`，当前值打勾（截图 `/tmp/menu3.png`）。
+- 选 `20 秒` → 窗口显示 `20 秒`，`defaults read ... thumbnailAutoDismiss` = 20（截图 `/tmp/pop_after.png`）。
+- 真实截图（1100,200→1330,470，覆盖黑色照片）：浮窗卡片立刻出现且画面正确（`/tmp/card2.png`），随后自动消失（`/tmp/card2c.png`）。
+- **如实记录**：`3 秒` 档下卡片 1 秒时在、5.5 秒还在、11 秒不在 —— 实际停留比设定长，未查明原因。
+
+**发布**：commit `c0621f2`、tag `v0.6.69`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.69`。
+
+**下一版建议**：查「自动消失」的实际计时 —— 设定 3 秒却 5 秒以上才消失。怀疑点：`scheduleAutoDismiss` 被悬停/编辑状态反复取消重排，或倒计时从出场动画结束后才起算；建议在 `dismissTask` 的排程与 `animateOut` 里打时间戳日志，用 3 秒档量出真实延迟再修。
 
