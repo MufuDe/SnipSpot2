@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.70**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.71**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -854,4 +854,22 @@ open -a "/Applications/一截.app"
 **发布**：commit `2ae0c3e`、tag `v0.6.70`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.70`。
 
 **下一版建议**：探针留着很好用，但 `thumbLog` 目前是 fileprivate 的临时手段 —— 下一版可以把它收成一个小工具（比如 `ThumbDebugLog`），并把「指针压在卡片上」这套判断也用到「放大器（按住 ⌃）」恢复时的排程上，避免同类空隙。
+
+## 十九、0.6.71 已完成（浮窗探针整理成 ThumbDebugLog）
+
+纯内部整理，**用户可见行为零变化**，目的是让下次查浮窗问题时不用再临时塞函数。
+
+**改了什么**
+- 新增 `macshot/Services/ThumbDebugLog.swift`：`enum ThumbDebugLog { static let isEnabled; static func log(_:) }`，只在 `SNIPSPOT_THUMB_LOG=1` 启动时写 `/tmp/snipspot_thumb.log`，平时零副作用。
+- `FloatingThumbnailController` 里那份 `fileprivate func thumbLog` 删掉，9 处调用统一成 `ThumbDebugLog.log(...)`（注意闭包里不能写 `self?.ThumbDebugLog.log`，静态类型不是成员，编译会报 `has no member`）。
+- 打点从 4 处补到 9 处：`hover enter`、`hover exit magnified=`、`magnify on/off`、`deferred=…`、`skip: pointer already inside card`、`schedule seconds/hover/target/win/mouse`、`fire`、`animateOut`、`pause`。
+
+**实测（0.6.71 + 探针，复跑 0.6.70 同一场景）**
+- 指针停在卡片 targetFrame 中心 (780,608)：`skip: pointer already inside card` → `hover enter` → `pause`，5 秒后卡片仍在。
+- 移开：`hover exit magnified=false` → `schedule seconds=3` → `fire`，间隔 **3.199 秒** → 卡片消失。
+- 与 0.6.70 数据一致，证明只是整理没改坏逻辑。
+
+**发布**：commit `e441c8c`、tag `v0.6.71`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.71`。
+
+**下一版建议**：浮窗这条线已经收得比较干净，下一版换回用户能看见的地方 —— 比如「捕获」页里 `OCR & QR 捕获` 这一行的说明还只有英文术语混排，以及「在编辑器中打开时：关闭预览」「点击预览：关闭」这两处「关闭 X」语义容易读错（关闭的是预览还是编辑器？），建议把这两行文案改成完整句子。
 
