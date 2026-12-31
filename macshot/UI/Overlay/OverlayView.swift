@@ -744,6 +744,17 @@ class OverlayView: NSView {
     private var selectionOutsideShadowDisabled: Bool {
         UserDefaults.standard.object(forKey: "disableSelectionOutsideShadow") as? Bool ?? true
     }
+    /// 选区还在被手动调整（画框 / 拖框 / 拉手柄 / 搬整块图）时为 true。
+    /// 这段时间「选区外」必须保持冻结帧（截图那一刻的画面）：底下页面在滚动、视频在放的时候，
+    /// 外面一动，用户画边界会被晃得对不准。等松手把框定住，才把外面放回实时桌面。
+    private var isAdjustingSelectionFrame: Bool {
+        isResizingRemoteSelection
+            || isDraggingSelection
+            || isResizingSelection
+            || screenshotMoveStartImage != nil
+            || state == .selecting
+    }
+
     private var tooltipShortcutDisplayEnabled: Bool {
         // 默认开：快捷键是新加的「移动截图」这类操作唯一的发现入口，不显示等于没有
         UserDefaults.standard.object(forKey: "showToolShortcutsInTooltips") as? Bool ?? true
@@ -2042,8 +2053,11 @@ class OverlayView: NSView {
         guard let context = NSGraphicsContext.current else { return }
 
         // 选区外要看到活的桌面：给外部预览层按选区开口，只有选区里是冻结帧。
+        // 例外：正在调整选区（画框 / 拖框 / 拉手柄 / 搬整块）时不开口，
+        // 整屏保持截图那一刻的冻结帧，松手定住后再露出实时桌面。
         if usesExternalScreenshotPreview, !isEditorMode {
             let wanted: NSRect? = (selectionOutsideShadowDisabled && state != .idle
+                && !isAdjustingSelectionFrame
                 && selectionRect.width >= 1 && selectionRect.height >= 1) ? selectionRect : nil
             if wanted != externalPreviewMaskRect {
                 externalPreviewMaskRect = wanted
