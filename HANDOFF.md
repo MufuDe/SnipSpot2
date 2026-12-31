@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.65**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.66**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -740,3 +740,21 @@ open -a "/Applications/一截.app"
 `cd ~/Doubao/chats/2026-12-11/new-chat && rm -f SnipSpot2-<旧版>-universal.dmg`
 
 **下一版建议**：0.6.65 让「调整中」整屏冻结，但 0.6.64 还没验过更新器的闭环（下载→安装→重启）。下一版就用 0.6.65 的「检查更新」把 v0.6.65 当靶子跑一遍，确认 `一截.app` 原地覆盖、无残留第二份。
+
+## 十四、0.6.66 已完成（检查更新即时反馈 + 更新器闭环实测验穿）
+
+**功能**：手动点「检查更新…」立刻弹 `UpdateProgressPanel`（转圈 + 「正在检查更新…」），出结果（新版 / 已最新 / 失败）时自动关闭；`silent` 的自动检查不弹窗。改动都在 `UpdateChecker.swift`（新增 `checkPanel` 字段、`closeCheckPanel()`、`check()` 里开/关面板），新增文案 `Checking for updates…`（简繁已补）。
+
+**更新器闭环实测（这是 0.6.64 一直欠着的验证，这一版真跑通了）**：
+1. 本机留 0.6.65 在 `/Applications/一截.app`（构建 0.6.66 后**故意不安装**，只用它发 Release 当靶子）。
+2. 0.6.65 菜单 →「检查更新…」→ 弹窗 `发现新版本 / 当前 0.6.65，最新 0.6.66。` → 点「下载并安装」→ 面板 `正在下载更新…`。
+3. 约 15 秒后装好：弹窗 `已安装 0.6.66 / SnipSpot2 即将重启。` →「立即重启」。
+4. 验穿结果：
+   - `/Applications/一截.app` `CFBundleShortVersionString` = **0.6.66**，主二进制 mtime 10:42（正是 0.6.66 构建时刻），bundle 31M 完整；
+   - **没有生成第二份 `/Applications/SnipSpot2.app`**（0.6.64 修的那条 `Bundle.main.bundleURL.lastPathComponent` 生效）；
+   - 进程 pid 57972 → 58755（真的重启了），`codesign -v --deep` 通过，`xattr` 无 quarantine；
+   - 0.6.66 里再点一次「检查更新…」：0.6 秒内 `AX` 读到面板 `正在检查更新…SnipSpot2 更新`，6 秒后自动换成 `已是最新版本 / 当前 0.6.66 就是最新版本。`。
+
+**测试小技巧**：判断「更新装成功没」不必开 GUI —— `defaults read "/Applications/一截.app/Contents/Info.plist" CFBundleShortVersionString` + `pgrep -x SnipSpot2` 两个值一起看，版本变了但 pid 没变说明只写盘没重启。
+
+**下一版建议**：品牌名不一致了 —— 应用叫「一截」，但 zh-Hans/zh-Hant 里有 40 处用户可见文案仍写 `SnipSpot2`（「重新启动 SnipSpot2」「欢迎使用 SnipSpot2」「SnipSpot2 即将重启」等），版本号右侧也是。下一版把这些中文值里的品牌统一成「一截」（键不动），英文/其他语言保持 SnipSpot2。
