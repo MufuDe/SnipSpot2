@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.72**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.73**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -899,3 +899,28 @@ open -a "/Applications/一截.app"
 **发布**：commit `2f1a79a`、tag `v0.6.72`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.72`（资产 `SnipSpot2-0.6.72-universal.dmg`）。
 
 **下一版建议**：向用户能立刻感知的地方走一步——「捕获」页整列控件是自上而下平铺的，浮窗那五项（自动消失 / 多个浮窗预览 / 点击浮窗预览时 / 在编辑器中打开截图时 / 位置）其实是一组，建议给它们加一个小标题「浮动预览」并整体缩进，这样设置页从 20 项的流水账变成 3~4 个可扫读的分组。
+
+## 二十一、0.6.73 已完成（捕获页「浮动预览」分组）
+
+承接上一版建议：把捕获页里跟浮窗有关的项收成一组，纯布局 + 一个新文案键，**行为与偏好零变化**。
+
+**改了什么**（`macshot/UI/Windows/SettingsWindowController.swift`）
+- 「捕获后显示浮动缩略图」从那个 5 个控件的 for 循环里摘出来（循环里剩 同时/复制后关闭编辑器/音量/默认移动选区/记住上次工具），改到新分组第一项。
+- 分组前插 `sectionHeader(L("Floating Previews"))`，组内顺序：缩略图开关 → 自动消失 → 多个浮窗预览 → 点击浮窗预览时 → 在编辑器中打开截图时 → 位置 → 预览大小 → 黑边填充（全部沿用原有 `indented()`，缩进与左侧分组标题层级一致）。
+- 组末（黑边填充）的 `setCustomSpacing` 由 8 改为 **18**，与下面「显示对齐辅助线」拉开距离，让「组到哪儿结束」看得出来。
+- 新文案键 `"Floating Previews"`：en `Floating Previews`、zh-Hans `浮动预览`、zh-Hant `浮動預覽`（其余语言回落英文，和以往一致）。
+
+**实测（0.6.73 装本机）**
+- `/Applications/一截.app` 读数是 **0.6.73**。
+- 设置 → 捕获：左侧出现灰色小标题「浮动预览」，紧随其后是「捕获后显示浮动缩略图」+六个下拉/滑杆行——`/tmp/grp3_0673.png`。
+- 滚到组尾：「在预览中完整显示图片（黑边填充）」与「显示对齐辅助线」之间有明显空档，组边界清楚——`/tmp/grp2_0673.png`。
+- 与 0.6.72 的 `/tmp/cap_0672e.png` 对比：原来缩略图开关夹在「记住上次选择的工具」后面、下面直接跟自动消失，没有任何分组提示。
+
+**踩的坑**
+- `/tmp/optool` 上一版结尾被我自己清掉了，这一版临时改用 `osascript -e 'click at {x,y}'` 点设置页 tab（可行，会返回点中的 AX 元素名），但**点复选框/滑杆位置不准，误把「记住上次选择的工具」取消勾选了一次**（`rememberToolChanged` 在关闭时还会 `OverlayView.resetRememberedTool()`，所以顺便清掉了「上次用的工具」记忆——这点已如实告知用户，值本身已勾回 `rememberLastTool=1`）。
+- 设置页是 `AXScrollArea`，`key code 121` 和 `AXScrollDownByPage` 都翻不动页；最后写了个 15 行的 Swift 小工具 `/tmp/st/scroll.swift`（CGEvent 滚轮）才滚起来——以后要滚设置页就用它。
+- 设置窗 `set size` 会被约束住，改窗口高度没用，只能滚。
+
+**发布**：commit `13c73b4`、tag `v0.6.73`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.73`（资产 `SnipSpot2-0.6.73-universal.dmg`）。
+
+**下一版建议**：捕获页现在有「捕获」「浮动预览」「输出」等分组，但下面那堆复选框（对齐辅助线 / 抓鼠标指针 / 双击复制 / 菜单里显示取色器…）仍然是一坨没有归属的散项，建议再分出一个「选区与辅助」组（对齐辅助线、边缘吸附、元素吸附 + 那条说明、默认移动选区、双击复制、隐藏操作提示），设置页就彻底变成可扫读的几段。
