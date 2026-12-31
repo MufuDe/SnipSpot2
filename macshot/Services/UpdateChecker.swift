@@ -129,14 +129,13 @@ final class UpdateChecker {
     private func presentUpdate(_ release: Release) {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = L("A new version is available")
-        var info = String(format: L("Current version %@, latest version %@."),
+        alert.messageText = L("SnipSpot2 有新版本")
+        var info = String(format: L("当前 %@，最新 %@。"),
                           currentVersion, release.version)
-        if release.isPrerelease { info += "\n" + L("This is a pre-release build.") }
+        if release.isPrerelease { info += "\n" + L("这是预发布版本。") }
         alert.informativeText = info
-        alert.addButton(withTitle: release.dmgURL != nil ? L("Download and Install") : L("Open Release Page"))
-        alert.addButton(withTitle: L("Release Notes"))
-        alert.addButton(withTitle: L("Later"))
+        alert.addButton(withTitle: release.dmgURL != nil ? L("下载并安装") : L("打开下载页"))
+        alert.addButton(withTitle: L("稍后"))
         let response = alert.runModal()
         if response == .alertFirstButtonReturn {
             if let dmg = release.dmgURL, let url = URL(string: dmg) {
@@ -144,26 +143,24 @@ final class UpdateChecker {
             } else if let url = URL(string: release.pageURL) {
                 NSWorkspace.shared.open(url)
             }
-        } else if response == .alertSecondButtonReturn, let url = URL(string: release.pageURL) {
-            NSWorkspace.shared.open(url)
         }
     }
 
     private func presentUpToDate(latest: String?) {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = L("You're up to date")
-        alert.informativeText = String(format: L("Current version %@ is the newest release."), currentVersion)
-        alert.addButton(withTitle: L("OK"))
+        alert.messageText = L("已是最新版本")
+        alert.informativeText = String(format: L("当前 %@ 已是最新。"), currentVersion)
+        alert.addButton(withTitle: L("好"))
         alert.runModal()
     }
 
     private func presentError(_ message: String) {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = L("Couldn't check for updates")
+        alert.messageText = L("检查更新没成功")
         alert.informativeText = message
-        alert.addButton(withTitle: L("OK"))
+        alert.addButton(withTitle: L("好"))
         alert.runModal()
     }
 }
@@ -177,7 +174,7 @@ extension UpdateChecker {
     func install(from dmgURL: URL, version: String) {
         guard !isInstalling else { return }
         isInstalling = true
-        let panel = UpdateProgressPanel(text: L("Downloading update…"))
+        let panel = UpdateProgressPanel(text: L("正在下载…"))
         let dl = UpdateDownloader(url: dmgURL)
         self.downloader = dl
         dl.start { fraction, text in
@@ -194,7 +191,7 @@ extension UpdateChecker {
                     self.isInstalling = false
                     self.installFailed(error.localizedDescription)
                 case .success(let dmg):
-                    panel.update(L("Installing…"))
+                    panel.update(L("正在安装…"))
                     DispatchQueue.global(qos: .userInitiated).async {
                         let outcome = Self.replaceApp(fromDMG: dmg)
                         try? FileManager.default.removeItem(at: dmg)
@@ -204,10 +201,10 @@ extension UpdateChecker {
                             switch outcome {
                             case .success:
                                 let alert = NSAlert()
-                                alert.messageText = String(format: L("Installed version %@"), version)
-                                alert.informativeText = L("SnipSpot2 will restart now.")
-                                alert.addButton(withTitle: L("Restart Now"))
-                                alert.addButton(withTitle: L("Later"))
+                                alert.messageText = String(format: L("已安装 %@"), version)
+                                alert.informativeText = L("SnipSpot2 会重启一次生效。")
+                                alert.addButton(withTitle: L("立即重启"))
+                                alert.addButton(withTitle: L("稍后"))
                                 if alert.runModal() == .alertFirstButtonReturn {
                                     AppDelegate.relaunchApp()
                                 }
@@ -225,9 +222,9 @@ extension UpdateChecker {
         isInstalling = false
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = L("Install failed")
-        alert.informativeText = message + "\n" + L("You can still download the DMG and drag it to Applications manually.")
-        alert.addButton(withTitle: L("OK"))
+        alert.messageText = L("安装失败")
+        alert.informativeText = message + "\n" + L("也可以手动下载 DMG 拖进「应用程序」。")
+        alert.addButton(withTitle: L("好"))
         alert.runModal()
     }
 
@@ -258,7 +255,7 @@ extension UpdateChecker {
                                             "-mountpoint", mountPoint.path, dmg.path])
         guard attach.0 == 0 else {
             try? fm.removeItem(at: mountPoint)
-            return .failure(attach.1.isEmpty ? L("Couldn't mount the disk image") : attach.1)
+            return .failure(attach.1.isEmpty ? L("挂载 dmg 失败") : attach.1)
         }
         defer {
             _ = sh("/usr/bin/hdiutil", ["detach", mountPoint.path, "-force"])
@@ -267,14 +264,14 @@ extension UpdateChecker {
 
         guard let items = try? fm.contentsOfDirectory(at: mountPoint, includingPropertiesForKeys: nil),
               let newApp = items.first(where: { $0.pathExtension == "app" }) else {
-            return .failure(L("No app found in the disk image"))
+            return .failure(L("更新包里没找到 .app"))
         }
 
         let dest = URL(fileURLWithPath: "/Applications").appendingPathComponent("SnipSpot2.app")
         // ditto 覆盖式替换：保留权限位，比 rm + copy 少一个「删了没装成」的空窗
         let ditto = sh("/usr/bin/ditto", [newApp.path, dest.path])
         guard ditto.0 == 0 else {
-            return .failure(ditto.1.isEmpty ? L("Couldn't copy the new version to Applications") : ditto.1)
+            return .failure(ditto.1.isEmpty ? L("替换 /Applications/SnipSpot2.app 失败") : ditto.1)
         }
         // 下载来的包带 quarantine，不摘掉会被 Gatekeeper 拦成「已损坏」
         _ = sh("/usr/bin/xattr", ["-cr", dest.path])
@@ -292,7 +289,7 @@ private final class UpdateProgressPanel {
     init(text: String) {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 96),
                          styleMask: [.titled], backing: .buffered, defer: false)
-        w.title = L("SnipSpot2 Update")
+        w.title = L("SnipSpot2 更新")
         w.isReleasedWhenClosed = false
         w.level = .floating
         w.center()
