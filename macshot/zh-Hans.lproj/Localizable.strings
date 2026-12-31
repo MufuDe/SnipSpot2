@@ -1071,3 +1071,14 @@
 "Older previews are in History" = "较早的浮窗已收进历史";
 "Keeping" = "稍后中";
 "Drop to copy the file" = "拖到目标位置松手";
+
+/* —— 0.6.64：更新器文案改为英文键，补上中文本地化 —— */
+"Daily" = "每天";
+"Weekly" = "每周";
+"Monthly" = "每月";
+"Update Settings" = "更新设置";
+"Update Settings…" = "更新设置…";
+"Check for Updates…" = "检查更新…";
+"Automatically check for updates" = "自动检查更新";
+"Check frequency:" = "检查频率：";
+"With automatic checks off, SnipSpot2 only looks for updates when you choose \"Check for Updates…\"." = "关掉自动检查后，只在你点「检查更新…」时才检查更新。";

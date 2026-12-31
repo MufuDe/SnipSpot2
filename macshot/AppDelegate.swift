@@ -1074,12 +1074,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         menu.addItem(prefsItem)
 
         // SnipSpot2 不跟 Sparkle，改成直接问 GitHub Releases
-        let updateItem = NSMenuItem(title: L("检查更新…"), action: #selector(checkForUpdates), keyEquivalent: "")
+        let updateItem = NSMenuItem(title: L("Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: "")
         updateItem.target = self
         updateItem.image = NSImage(systemSymbolName: "arrow.triangle.2.circlepath", accessibilityDescription: nil)
         menu.addItem(updateItem)
 
-        let updPrefsItem = NSMenuItem(title: L("更新设置…"), action: #selector(showUpdateSettings), keyEquivalent: "")
+        let updPrefsItem = NSMenuItem(title: L("Update Settings…"), action: #selector(showUpdateSettings), keyEquivalent: "")
         updPrefsItem.target = self
         menu.addItem(updPrefsItem)
 

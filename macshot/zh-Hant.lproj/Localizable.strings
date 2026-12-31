@@ -929,7 +929,7 @@
 "  Click on preview:" = "  按一下預覽:";
 "  When opened in Editor:" = "  在編輯器中開啟時:";
 
-"Capture & Copy" = "截屏並複製";
+"Capture & Copy" = "擷取螢幕並複製";
 
 "Show / Hide Pins" = "顯示 / 隱藏貼圖";
 "Dismiss All Previews" = "關閉所有預覽";
@@ -990,21 +990,21 @@
 "Copied" = "已複製";
 
 // 0.5.7 单块右键
-"Copy This Block" = "复制这块译文";
-"Copy This Block Original" = "只复制这块原文";
-"Retranslate This Block" = "重新翻译这块";
+"Copy This Block" = "複製這塊譯文";
+"Copy This Block Original" = "只複製這塊原文";
+"Retranslate This Block" = "重新翻譯這塊";
 "Translating..." = "正在翻译…";
 "Retranslated" = "已重新翻译";
 
 // 0.6.0 四点校正
-"Four-Point Correction" = "四点校正";
-"Select an area first" = "先框一个区域";
+"Four-Point Correction" = "四點校正";
+"Select an area first" = "先框一個區域";
 "Preview %d x %d" = "预览 %d x %d";
 "Correct" = "校正";
 "Corrected" = "已校正";
-"Corrected - existing marks were cleared" = "已校正（原有标注已清空）";
-"The four points have no area - adjust a corner and try again" = "这四个点没有面积，挪一下角点再试";
-"Drag the 4 corners onto the document edges  ·  ⏎ Correct  ·  Esc Cancel" = "把四个角点拖到文档的四个角  ·  ⏎ 校正  ·  Esc 取消";
+"Corrected - existing marks were cleared" = "已校正（原有標註已清空）";
+"The four points have no area - adjust a corner and try again" = "這四個點沒有面積，挪一下角點再試";
+"Drag the 4 corners onto the document edges  ·  ⏎ Correct  ·  Esc Cancel" = "把四個角點拖到文件的四個角  ·  ⏎ 校正  ·  Esc 取消";
 
 /* Main menu + move-to-Applications alert (0.6.7) */
 "About SnipSpot2" = "關於 SnipSpot2";
@@ -1035,3 +1035,46 @@
 "Older previews are in History" = "較早的浮窗已收進歷史";
 "Keeping" = "稍後中";
 "Drop to copy the file" = "拖到目標位置鬆手";
+
+/* —— 0.6.64：補齊繁體缺少的條目（貼邊移動截圖 / 移動選區 / 更新流程） —— */
+"Move Screenshot" = "移動截圖";
+"Move Screenshot: drag to move frame and image" = "移動截圖：拖動整塊，框和畫面一起走";
+"Move Screenshot: off" = "移動截圖：已關閉";
+"Move Selection (unavailable after moving the image)" = "移動選區（畫面已移動，不可用）";
+"The image has been moved - \"Move Selection\" is disabled" = "畫面已經挪過，移動選區不可用";
+"A new version is available" = "發現新版本";
+"Current version %@, latest version %@." = "目前 %@，最新 %@。";
+"This is a pre-release build." = "這是測試版建置。";
+"Open Release Page" = "開啟發佈頁";
+"You're up to date" = "已是最新版本";
+"Current version %@ is the newest release." = "目前 %@ 就是最新版本。";
+"Couldn't check for updates" = "檢查更新失敗";
+"Download" = "下載";
+"Release Notes" = "版本說明";
+"Download and Install" = "下載並安裝";
+"Downloading update…" = "正在下載更新…";
+"Installing…" = "正在安裝…";
+"Installed version %@" = "已安裝 %@";
+"SnipSpot2 will restart now." = "SnipSpot2 即將重新啟動。";
+"Restart Now" = "立即重新啟動";
+"Install failed" = "安裝失敗";
+"Download failed" = "下載失敗";
+"You can still download the DMG and drag it to Applications manually." = "你也可以手動下載 DMG 拖進「應用程式」。";
+"Couldn't mount the disk image" = "打不開下載的磁碟映像";
+"No app found in the disk image" = "磁碟映像裡找不到 app";
+"Couldn't copy the new version to Applications" = "無法寫入「應用程式」";
+"SnipSpot2 Update" = "SnipSpot2 更新";
+"Downloading update (mirror)…" = "直連太慢，改走鏡像下載…";
+"Downloading update… %d%%" = "正在下載更新… %d%%";
+"The direct connection was too slow" = "直連 GitHub 太慢";
+
+/* —— 0.6.64：更新器文案改为英文键，补上中文本地化 —— */
+"Daily" = "每天";
+"Weekly" = "每週";
+"Monthly" = "每月";
+"Update Settings" = "更新設定";
+"Update Settings…" = "更新設定…";
+"Check for Updates…" = "檢查更新…";
+"Automatically check for updates" = "自動檢查更新";
+"Check frequency:" = "檢查頻率：";
+"With automatic checks off, SnipSpot2 only looks for updates when you choose \"Check for Updates…\"." = "關掉自動檢查後，只在你點「檢查更新…」時才檢查更新。";

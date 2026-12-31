@@ -8852,7 +8852,10 @@ class OverlayView: NSView {
                     edgeSnapFlashVertical = view
                     return view
                 }()
-                let x = edge == .left ? selectionRect.minX : selectionRect.maxX - t
+                // 往里让 1pt：选区边框就画在最外 1pt 上，闪线压在边上会被边框盖掉，
+                // 0.6.64 实测「白芯」只剩一撮别的颜色，所以把闪线整体挪进框内一点。
+                let inset: CGFloat = 1
+                let x = edge == .left ? selectionRect.minX + inset : selectionRect.maxX - t - inset
                 v.flash(in: NSRect(x: x, y: selectionRect.minY, width: t, height: selectionRect.height), duration: duration)
             case .top, .bottom:
                 let h = edgeSnapFlashHorizontal ?? {
@@ -8861,7 +8864,8 @@ class OverlayView: NSView {
                     edgeSnapFlashHorizontal = view
                     return view
                 }()
-                let y = edge == .bottom ? selectionRect.minY : selectionRect.maxY - t
+                let inset: CGFloat = 1
+                let y = edge == .bottom ? selectionRect.minY + inset : selectionRect.maxY - t - inset
                 h.flash(in: NSRect(x: selectionRect.minX, y: y, width: selectionRect.width, height: t), duration: duration)
             }
         }
