@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.81**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.82**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1107,3 +1107,23 @@ open -a "/Applications/一截.app"
 **发布**：commit `7169fd2`、tag `v0.6.81`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.81`（资产 `SnipSpot2-0.6.81-universal.dmg`）。
 
 **下一版建议**：抢键提示现在三处都能显示，但都只在「设置窗内当场」可见。用户如果在截图覆盖层里按了个已被占用的键（例如把 `w` 给了「移动截图」又把 `w` 给别的工具的那一瞬间），没有任何反馈。下一版可在覆盖层闪一条同样的橙色提示（复用同一段文案），让「被抢」这件事在真正用键的地方也能看到。
+
+---
+
+## 三十、0.6.82 已完成（录制时按错键给说明，不再静默吞键）
+
+**问题**：录制工具快捷键时带 ⌘/⌥/⌃ 的组合键会被 `return nil` 直接吃掉；录制撤销/重做时不带 ⌘ 的键同样静默丢弃。用户看到的是「按了半天没反应」，正是用户最讨厌的那类反馈缺失。
+
+**做法**（`SettingsWindowController.swift`）：
+- `recordToolShortcut` 的 keyDown：原 `guard !contains(.command) && !contains(.option) && !contains(.control)` 拆成显式 `if 命中修饰键 { showToolShortcutHint(L("Tool shortcuts must be a single key.")); return nil }`。
+- `recordCommandShortcut` 的 keyDown：`guard modifiers.contains(.command)` 失败分支里，若 `semanticCharacter(for:)` 有值（说明是真按了字符键，不是修饰键本身），就 `showCommandShortcutHint(L("Command shortcuts need ⌘ plus a key."))`。
+- 两个新函数都走 `presentConflict`，复用 0.6.81 的 `toolConflictLabel` / `commandConflictLabel`，**不打断录制**（字段仍停在「等待按键」）。
+- 新增文案两条 × 三语：en 原文 / 简「工具快捷键只能是单个按键」「命令快捷键要按 ⌘ 加一个键」/ 繁对应。
+
+**实测**：铅笔录制中点 ⌘S → 区块标题下橙色「工具快捷键只能是单个按键」，铅笔仍是「等待按键 / 按下按键…」，Esc 后回到 P；重做录制中按裸 Z → 「命令快捷键要按 ⌘ 加一个键」，重做仍是等待态，Esc 后回到 ⇧⌘Z / ⌘Y。`plutil -p` 核对 `hotkeyKeyCode=122`(F1)、`hotkeyFullScreenKeyCode=120`(F2) 未动。
+
+**踩坑**：这版第一次点「重做」误点到上一行「关闭所有预览」的设置按钮（滚轮后的行位移 + 截图里的表头偏移），Esc 取消即可、无副作用；再次确认**每次点击前先截图现算坐标**。
+
+**发布**：commit `8c10f2c`、tag `v0.6.82`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.82`（资产 `SnipSpot2-0.6.82-universal.dmg`）。
+
+**下一版建议**：录制提示和抢键提示都靠同一行橙色标签，标签进/出场会让区块位移 ~28pt，测试脚本每次都得重算坐标。下一版可以把三处橙色提示改成「固定预留一行高度（默认透明、`isHidden` 不置 true）」的不占位布局——让提示出现时行位置不动，人眼看着更稳，脚本也好点。
