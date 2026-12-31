@@ -59,19 +59,24 @@ enum EditorCommandShortcutManager {
         return shortcuts
     }
 
-    static func setShortcut(_ shortcut: Shortcut, for action: Action) {
+    /// Returns the other actions that lost this chord, so the UI can say who was displaced.
+    @discardableResult
+    static func setShortcut(_ shortcut: Shortcut, for action: Action) -> [Action] {
         // A chord can only resolve to one command. If it belonged to the other
         // action (including one of that action's defaults), remove that binding.
+        var displaced: [Action] = []
         for otherAction in Action.allCases where otherAction != action {
             let existing = shortcuts(for: otherAction)
             let filtered = existing.filter { $0 != shortcut }
             if filtered.count != existing.count,
                let data = try? JSONEncoder().encode(filtered) {
                 UserDefaults.standard.set(data, forKey: defaultsKey(for: otherAction))
+                displaced.append(otherAction)
             }
         }
-        guard let data = try? JSONEncoder().encode([shortcut]) else { return }
+        guard let data = try? JSONEncoder().encode([shortcut]) else { return displaced }
         UserDefaults.standard.set(data, forKey: defaultsKey(for: action))
+        return displaced
     }
 
     static func disable(_ action: Action) {
@@ -79,8 +84,24 @@ enum EditorCommandShortcutManager {
         UserDefaults.standard.set(data, forKey: defaultsKey(for: action))
     }
 
-    static func reset(_ action: Action) {
+    /// Restores the defaults, which can reclaim chords another action took over.
+    /// Returns the actions that had to give those chords up.
+    @discardableResult
+    static func reset(_ action: Action) -> [Action] {
         UserDefaults.standard.removeObject(forKey: defaultsKey(for: action))
+        var displaced: [Action] = []
+        for shortcut in action.defaultShortcuts {
+            for otherAction in Action.allCases where otherAction != action {
+                let existing = shortcuts(for: otherAction)
+                let filtered = existing.filter { $0 != shortcut }
+                if filtered.count != existing.count,
+                   let data = try? JSONEncoder().encode(filtered) {
+                    UserDefaults.standard.set(data, forKey: defaultsKey(for: otherAction))
+                    if !displaced.contains(otherAction) { displaced.append(otherAction) }
+                }
+            }
+        }
+        return displaced
     }
 
     static func action(for event: NSEvent) -> Action? {

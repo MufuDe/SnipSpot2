@@ -52,6 +52,8 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var shortcutConflictHideWork: DispatchWorkItem?
     private var toolConflictLabel: NSTextField?
     private var toolConflictHideWork: DispatchWorkItem?
+    private var commandConflictLabel: NSTextField?
+    private var commandConflictHideWork: DispatchWorkItem?
 
     /// 快捷键显示框的常规 / 录制中字体：录制时加粗一点，配合主题色，状态一眼可见。
     private static let shortcutFieldFont = NSFont.systemFont(ofSize: 13, weight: .regular)
@@ -1474,6 +1476,17 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.addArrangedSubview(sectionHeader("\(L("Undo")) / \(L("Redo"))"))
         stack.setCustomSpacing(10, after: stack.arrangedSubviews.last!)
 
+        // 命令快捷键走的是菜单键等价物，同一个组合键只能有一条命令生效；
+        // 抢键提示放在本区块标题下，用户刚在这里操作就能看到。
+        let commandConflict = NSTextField(wrappingLabelWithString: "")
+        commandConflict.font = NSFont.systemFont(ofSize: 11)
+        commandConflict.textColor = .systemOrange
+        commandConflict.alphaValue = 0
+        commandConflict.isHidden = true
+        stack.addArrangedSubview(indented(commandConflict))
+        stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
+        commandConflictLabel = commandConflict
+
         for action in EditorCommandShortcutManager.Action.allCases {
             let index = EditorCommandShortcutManager.Action.allCases.firstIndex(of: action)!
             let field = NSTextField()
@@ -1624,6 +1637,19 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             message: String(format: L("%1$@ is now used by %2$@. Removed from: %3$@"),
                             ToolShortcutManager.displayString(for: owner), owner.label, displacedNames),
             previousWork: toolConflictHideWork)
+    }
+
+    /// 显示命令快捷键（撤销 / 重做）抢键提示。
+    private func showCommandConflict(owner: EditorCommandShortcutManager.Action,
+                                     displaced: [EditorCommandShortcutManager.Action]) {
+        guard let label = commandConflictLabel, !displaced.isEmpty else { return }
+        let displacedNames = displaced.map { $0.label }.joined(separator: ", ")
+        commandConflictHideWork = presentConflict(
+            on: label,
+            message: String(format: L("%1$@ is now used by %2$@. Removed from: %3$@"),
+                            EditorCommandShortcutManager.displayString(for: owner),
+                            owner.label, displacedNames),
+            previousWork: commandConflictHideWork)
     }
 
     /// 把提示文字写到 `label`、淡入，3.5 秒后淡出隐藏；返回可取消的隐藏任务。
@@ -1777,8 +1803,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             let shortcut = EditorCommandShortcutManager.Shortcut(
                 character: character,
                 modifiers: modifiers)
-            EditorCommandShortcutManager.setShortcut(shortcut, for: action)
+            let displaced = EditorCommandShortcutManager.setShortcut(shortcut, for: action)
+            for other in displaced {
+                self.commandShortcutFields[other]?.stringValue =
+                    EditorCommandShortcutManager.displayString(for: other)
+            }
             self.stopCommandShortcutRecording()
+            self.showCommandConflict(owner: action, displaced: displaced)
             self.refreshShortcutDisplaysForKeyboardLayout()
             self.onEditorCommandShortcutChanged?()
             return nil
@@ -1800,8 +1831,12 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         guard sender.tag >= 0, sender.tag < actions.count else { return }
         let action = actions[sender.tag]
         stopCommandShortcutRecording()
-        EditorCommandShortcutManager.reset(action)
+        let displaced = EditorCommandShortcutManager.reset(action)
+        for other in displaced {
+            commandShortcutFields[other]?.stringValue = EditorCommandShortcutManager.displayString(for: other)
+        }
         commandShortcutFields[action]?.stringValue = EditorCommandShortcutManager.displayString(for: action)
+        showCommandConflict(owner: action, displaced: displaced)
         onEditorCommandShortcutChanged?()
     }
 
