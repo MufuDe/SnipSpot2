@@ -69,8 +69,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var rememberToolCheckbox: NSButton!
     private var startCapturesInMoveModeCheckbox: NSButton!
     private var thumbnailCheckbox: NSButton!
-    private var thumbnailAutoDismissStepper: NSStepper!
-    private var thumbnailAutoDismissField: NSTextField!
+    private var thumbnailAutoDismissPopup: NSPopUpButton!
     private var thumbnailStackingPopup: NSPopUpButton!
     private var thumbnailClickActionPopup: NSPopUpButton!
     private var thumbnailEditBehaviorPopup: NSPopUpButton!
@@ -893,25 +892,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
         }
 
-        // Thumbnail auto-dismiss stepper
-        thumbnailAutoDismissField = NSTextField()
-        thumbnailAutoDismissField.isEditable = false
-        thumbnailAutoDismissField.isSelectable = false
-        thumbnailAutoDismissField.alignment = .center
-        thumbnailAutoDismissField.widthAnchor.constraint(equalToConstant: 40).isActive = true
+        // 自动消失：给几档预设比「0–60 秒、步进 1」的步进器好按得多
+        // （想设 30 秒不必按二十几下，也不会打进非法值）。
+        thumbnailAutoDismissPopup = NSPopUpButton()
+        thumbnailAutoDismissPopup.target = self
+        thumbnailAutoDismissPopup.action = #selector(thumbnailAutoDismissChanged(_:))
 
-        thumbnailAutoDismissStepper = NSStepper()
-        thumbnailAutoDismissStepper.minValue = 0
-        thumbnailAutoDismissStepper.maxValue = 60
-        thumbnailAutoDismissStepper.increment = 1
-        thumbnailAutoDismissStepper.target = self
-        thumbnailAutoDismissStepper.action = #selector(thumbnailAutoDismissChanged(_:))
-
-        let dismissNote = NSTextField(labelWithString: L("sec (0 = never)"))
-        dismissNote.font = NSFont.systemFont(ofSize: 11)
-        dismissNote.textColor = .secondaryLabelColor
-
-        stack.addArrangedSubview(indented(labeledRow(L("  Dismiss after:"), controls: [thumbnailAutoDismissField!, thumbnailAutoDismissStepper!, dismissNote])))
+        stack.addArrangedSubview(indented(labeledRow(L("  Dismiss after:"), controls: [thumbnailAutoDismissPopup!])))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
         // Thumbnail stacking popup
@@ -2866,9 +2853,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         thumbnailCheckbox.state = thumbnail ? .on : .off
         thumbnailLetterboxCheckbox.state = UserDefaults.standard.bool(forKey: "thumbnailLetterbox") ? .on : .off
 
-        let autoDismiss = UserDefaults.standard.object(forKey: "thumbnailAutoDismiss") as? Int ?? 5
-        thumbnailAutoDismissField.integerValue = autoDismiss
-        thumbnailAutoDismissStepper.integerValue = autoDismiss
+        refreshThumbnailAutoDismissPopup()
 
         let stacking = UserDefaults.standard.object(forKey: "thumbnailStacking") as? Bool ?? true
         thumbnailStackingPopup.selectItem(at: stacking ? 0 : 1)
@@ -3139,9 +3124,29 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     @objc private func thumbnailChanged(_ sender: NSButton) {
         UserDefaults.standard.set(sender.state == .on, forKey: "showFloatingThumbnail")
     }
-    @objc private func thumbnailAutoDismissChanged(_ sender: NSStepper) {
-        thumbnailAutoDismissField.integerValue = sender.integerValue
-        UserDefaults.standard.set(sender.integerValue, forKey: "thumbnailAutoDismiss")
+    /// 「自动消失」预设档位（秒）：0 表示永不自动消失。
+    private static let thumbnailAutoDismissPresets = [3, 5, 10, 20, 30, 60, 0]
+
+    private func thumbnailAutoDismissTitle(_ seconds: Int) -> String {
+        seconds > 0 ? String(format: L("%d sec"), seconds) : L("Never")
+    }
+
+    private func refreshThumbnailAutoDismissPopup() {
+        let current = UserDefaults.standard.object(forKey: "thumbnailAutoDismiss") as? Int ?? 5
+        thumbnailAutoDismissPopup.removeAllItems()
+        var values = Self.thumbnailAutoDismissPresets
+        // 以前用步进器设过的非预设值（比如 7 秒）也要能显示出来，否则会被静默改掉。
+        if !values.contains(current) { values.insert(current, at: 0) }
+        for seconds in values {
+            thumbnailAutoDismissPopup.addItem(withTitle: thumbnailAutoDismissTitle(seconds))
+            thumbnailAutoDismissPopup.lastItem?.representedObject = seconds
+        }
+        if let idx = values.firstIndex(of: current) { thumbnailAutoDismissPopup.selectItem(at: idx) }
+    }
+
+    @objc private func thumbnailAutoDismissChanged(_ sender: NSPopUpButton) {
+        guard let seconds = sender.selectedItem?.representedObject as? Int else { return }
+        UserDefaults.standard.set(seconds, forKey: "thumbnailAutoDismiss")
     }
     @objc private func thumbnailScaleChanged(_ sender: NSSlider) {
         UserDefaults.standard.set(sender.doubleValue, forKey: "thumbnailScale")
