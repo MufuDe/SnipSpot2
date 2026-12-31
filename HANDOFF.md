@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.71**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.72**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -873,3 +873,29 @@ open -a "/Applications/一截.app"
 
 **下一版建议**：浮窗这条线已经收得比较干净，下一版换回用户能看见的地方 —— 比如「捕获」页里 `OCR & QR 捕获` 这一行的说明还只有英文术语混排，以及「在编辑器中打开时：关闭预览」「点击预览：关闭」这两处「关闭 X」语义容易读错（关闭的是预览还是编辑器？），建议把这两行文案改成完整句子。
 
+
+## 二十、0.6.72 已完成（设置页浮窗文案去歧义）
+
+承接上一版建议：只改文案，**功能与行为零变化**，简繁两套同步，改的全是值、键不动。
+
+**改了什么**（`macshot/zh-Hans.lproj/Localizable.strings`、`zh-Hant.lproj/Localizable.strings`）
+- `Dismiss` / `Close preview` 都收成「关闭浮窗预览」——原来两处「关闭 / 关闭预览」看不出关的是浮窗还是编辑器
+- `Keep in stack` →「留在浮窗里」；`Return to stack when editor closes` →「编辑器关闭后回到浮窗」
+- `  Click on preview:` →「  点击浮窗预览时:」；`  When opened in Editor:` →「  在编辑器中打开截图时:」
+- `  Multiple previews:` →「  多个浮窗预览:」
+- `OCR & QR Capture:` →「OCR / 二维码捕获:」（不再中英混排）
+
+改前确认过：这些键里除 `Open in Editor`（另有多处菜单复用，未动）之外，全部只在「设置 → 捕获」页使用，所以不影响别处。
+
+**实测**
+- 构建成功、装本机 `/Applications/一截.app` 为 **0.6.72**，打开「设置 → 捕获」截图复核：`OCR / 二维码捕获:`、`截图时播放提示音`、`多个浮窗预览:`、`点击浮窗预览时: 关闭浮窗预览`、`在编辑器中打开截图时: 关闭浮窗预览` 全部为新文案——`/tmp/cap_0672e.png`。
+
+**踩的坑（重要，下次别再踩）**
+- **偏好写盘 vs `defaults read` 会骗人**：`defaults write io.github.mufude.snipspot2 thumbnailAutoDismiss -int 5` 之后 `defaults read` 立刻读到 5，但 `plutil -p ~/Library/Preferences/io.github.mufude.snipspot2.plist` 仍是旧值，App 重启后 UI 也还是旧值——写只进了 cfprefsd 缓存，退出前被 App 自己的缓存覆盖掉了。可靠做法：**先 `pkill -9 -x SnipSpot2`，再写，再 `killall cfprefsd`，用 `plutil -p` 核对磁盘**。
+- 数值型（`captureSoundVolume` 这种 float）连 `defaults write` + `killall cfprefsd` 都压不住，最后是 `plutil` 手工改文件才落地：`/usr/libexec/PlistBuddy -c "Set :captureSoundVolume 1.0" ~/Library/Preferences/io.github.mufude.snipspot2.plist`。
+- optool 点复选框要点**方块本身**（本机 `捕获` 页约 (632,406)），点旁边的文字标签不生效；设置窗左上角 (418,124)、截图 2 倍像素，换算仍是「屏幕点 = 裁剪原点 + 图像像素/2」。
+- 本机 0.6.72 实测后已复原成用户原来的设定：`thumbnailAutoDismiss=5`、`captureSoundVolume=1`、「截图时播放提示音」勾选（见 `/tmp/snd.png`、`/tmp/cap_0672e.png`）。
+
+**发布**：commit `2f1a79a`、tag `v0.6.72`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.72`（资产 `SnipSpot2-0.6.72-universal.dmg`）。
+
+**下一版建议**：向用户能立刻感知的地方走一步——「捕获」页整列控件是自上而下平铺的，浮窗那五项（自动消失 / 多个浮窗预览 / 点击浮窗预览时 / 在编辑器中打开截图时 / 位置）其实是一组，建议给它们加一个小标题「浮动预览」并整体缩进，这样设置页从 20 项的流水账变成 3~4 个可扫读的分组。
