@@ -275,7 +275,7 @@
 "Thumbnail" = "縮圖";
 "  Dismiss after:" = "  自動關閉：";
 "seconds before auto-dismiss (0 = never)" = "秒後自動關閉（0 = 永不）";
-"  Multiple previews:" = "  多個預覽：";
+"  Multiple previews:" = "  多個浮窗預覽:";
 "Stack (keep all)" = "堆疊（保留全部）";
 "Replace (show only latest)" = "取代（僅顯示最新）";
 "Output" = "輸出";
@@ -300,7 +300,7 @@
 "Background color:" = "背景顏色：";
 "Reset" = "重置";
 "OCR Capture:" = "OCR 擷取：";
-"OCR & QR Capture:" = "OCR 與 QR 擷取：";
+"OCR & QR Capture:" = "OCR / 二維碼捕獲:";
 "Show window + copy to clipboard" = "顯示視窗 + 拷貝至剪貼簿";
 "Show window only" = "僅顯示視窗";
 "Copy to clipboard only" = "僅拷貝至剪貼簿";
@@ -921,13 +921,13 @@
 "No default colors." = "沒有預設顏色。";
 
 /* Floating preview: click action & editor behavior */
-"Dismiss" = "關閉";
+"Dismiss" = "關閉浮窗預覽";
 "Copy & dismiss" = "複製並關閉";
-"Close preview" = "關閉預覽";
-"Keep in stack" = "保留在堆疊中";
-"Return to stack when editor closes" = "關閉編輯器後返回堆疊";
-"  Click on preview:" = "  按一下預覽:";
-"  When opened in Editor:" = "  在編輯器中開啟時:";
+"Close preview" = "關閉浮窗預覽";
+"Keep in stack" = "留在浮窗裡";
+"Return to stack when editor closes" = "編輯器關閉後回到浮窗";
+"  Click on preview:" = "  點擊浮窗預覽時:";
+"  When opened in Editor:" = "  在編輯器中開啟截圖時:";
 
 "Capture & Copy" = "擷取螢幕並複製";
 
