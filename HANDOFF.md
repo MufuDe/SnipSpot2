@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.83**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.84**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1148,3 +1148,27 @@ open -a "/Applications/一截.app"
 **发布**：commit `46ad5e2`、tag `v0.6.83`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.83`（资产 `SnipSpot2-0.6.83-universal.dmg`）。
 
 **下一版建议**：设置页「快捷键」这一页已经很长（三组 + 十几行），滚起来容易找不到刚才那一行。下一版可以给它顶部分段（用「键盘快捷键 / 撤销重做 / 工具」做 sticky 分段标题或一个跳到分组的胶囊菜单），让三块的入口一屏可见。
+
+---
+
+## 三十二、0.6.84 已完成（快捷键页顶部分段跳转）
+
+**问题**：快捷键页三组（全局热键 / 撤销重做 / 工具）共十几行，滚起来找不回刚改的那一行。
+
+**做法**（`SettingsWindowController.swift`）：
+- `makeShortcutsTabView()` 不再直接返回 `NSScrollView`，改为返回一个容器 `NSView`：顶部 `NSSegmentedControl`（标签 全局热键 / 撤销 / 重做 / 工具，`trackingMode: .selectOne`，`segmentStyle: .rounded`），下方是原来的 scroll（`scroll.top == jumper.bottom + 8`）。分段固定在滚动区之外，滚内容不动。
+- 三处 `sectionHeader(...)` 的返回值存进新属性 `shortcutSectionAnchors: [NSView]`（顺序＝分段顺序）；`shortcutsScrollView` 存住 scroll。
+- `jumpToShortcutSection(_:)`：取锚点，构造「以锚点顶端为顶、高＝可视区高」的矩形，交给 `clip.scrollToVisible(rect)`，再 `reflectScrolledClipView`。
+- 新增文案 `Global Hotkeys` / `Undo / Redo` / `Tools`（简：全局热键 / 撤销 · 重做 / 工具；繁对应）。
+
+**关键坑（连续翻车三次，务必复用）**：想「把某个子视图精确滚到顶部」时，**不要自己换算 clip/document 坐标**。这台机器上 documentView 是非翻转的 `NSStackView`、又被 `stack.topAnchor == clipView.topAnchor` 钉住，`doc.frame` 报 `(0,-1222,620,1667)`、`clip.bounds` 报 `y=538 / -566` 这类反直觉值：
+- 用 `clip.bounds.origin.y + anchorInClip.y - 8` → 少滚约一屏，目标停在底部；
+- 用 `animator().setBoundsOrigin` 动画 → 弹性约束把 bounds 改写，停在中途；
+- 用 `anchorRect.maxY + 8 - clip.bounds.height`（按 doc 坐标）→ 直接滚进文档上方的空白区（截图全空）。
+最终有效且与坐标系无关的做法：**构造「锚点以上一屏高」的矩形交给 `clip.scrollToVisible`**，最小滚动一屏，锚点自然贴顶，且两端会被自动夹紧（工具组在文档末尾时贴底、全局热键组自动回到 0）。
+
+**实测**：点「撤销 / 重做」→ 该标题贴可视区顶、撤销/重做两行完整露出；点「工具」→ 「覆盖层 / 编辑器快捷键」贴顶、工具列表露出；点「全局热键」→ 回到页面最顶。调试用的 `SNIPSPOT_JUMP_LOG` 日志（写 `/tmp/snipspot_jump.log`）在验证完后已删除。
+
+**发布**：commit `60b0ca9`、tag `v0.6.84`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.84`（资产 `SnipSpot2-0.6.84-universal.dmg`）。
+
+**下一版建议**：分段控件现在只有「跳转」功能，但用户在页面里手动滚动时高亮不会跟着变——滚到工具组里，顶部还高亮着「全局热键」。下一版可监听 `NSScrollView` 滚动事件（`NSView.boundsDidChangeNotification`），按当前可视区位置反向同步分段选中态，让分段控件真正充当「位置指示器」。
