@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.75**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.76**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -969,3 +969,25 @@ open -a "/Applications/一截.app"
 **发布**：commit `e80d2c3`、tag `v0.6.75`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.75`（资产 `SnipSpot2-0.6.75-universal.dmg`）。
 
 **下一版建议**：①把 CGEvent 滚轮小工具正式收进仓库 `tools/scroll.swift`（`tools/build.sh` 旁边，附一行用法注释），以后测设置页不用每次重写；②修设置页 tab 高亮不重绘：切页时显式设置 `toolbar.selectedItemIdentifier` / 调 `window.toolbar?.validateVisibleItems()`，让高亮跟着内容走。
+
+## 二十四、0.6.76 已完成（tab 高亮跟随内容 + 滚轮工具进仓库）
+
+上一版建议的两件小事一起办了。
+
+**改了什么**
+- `SettingsWindowController.showTab(id:)`：切页后显式 `toolbar.selectedItemIdentifier = NSToolbarItem.Identifier(id)`（不同时才设）并 `validateVisibleItems()`。以前只有「点 tab」这条路径由 AppKit 维护高亮，走菜单 / 恢复上次所选项（`showTab(id: previouslySelected)`，约 741 行）时高亮会留在旧页。
+- 新增 **`tools/scroll.swift`**（仓库里，不再是 /tmp 的临时文件）：CGEvent 滚轮，参数 `[格数] [x] [y] [重复次数]`，附完整用法注释与「±10~12 一格」的经验值。用 `swiftc -O tools/scroll.swift -o /tmp/scroll` 编，**不参与 App 构建**（build.sh 只看 macshot/ 下的 .swift，已确认）。
+
+**实测（0.6.76 装本机）**
+- 打开设置默认停在「通用」：高亮在通用——`/tmp/tab0.png`。
+- 点「捕获」：标题变「一截设置 · 捕获」，高亮同时移到捕获（修之前这里会留在通用）——`/tmp/tab1.png`。
+- 再点「工具」→「关于」：两次高亮都正确跟随——`/tmp/tab2.png`、`/tmp/tab3.png`。
+- `swiftc -O tools/scroll.swift -o /tmp/scroll` 编译通过，产物 55KB，仓库里只有 .swift 源码。
+
+**踩的坑 / 需要记的**
+- 之前看到的「高亮不重绘」有可能是 `osascript click at` 只派发了 action、没走 toolbar 的选中跟踪；不管成因是哪一种，显式同步后任何入口都一致，这个修法没副作用。
+- 顺带确认 `tools/build.sh` 的编译源只在 `macshot/` 下，`tools/*.swift` 不会被误编进 App。
+
+**发布**：commit `581893d`、tag `v0.6.76`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.76`（资产 `SnipSpot2-0.6.76-universal.dmg`）。
+
+**下一版建议**：捕获页分组已经做完，回用户真正会碰到的地方——「设置 → 快捷键」页现在是一长列快捷键 + 「点击录制」按钮，录制状态只在按钮文字上体现，建议：① 正在录制的行整行高亮并显示「按下新快捷键…」；② 冲突（两个动作用了同一组合键）当场标红并给出「已被 XX 使用」的说明，而不是等用户按下去才发现两个动作一起触发。
