@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.86**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.87**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1213,3 +1213,27 @@ open -a "/Applications/一截.app"
 **发布**：commit `6b1b39d`、tag `v0.6.86`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.86`（资产 `SnipSpot2-0.6.86-universal.dmg`）。
 
 **下一版建议**：这条指示条现在只能看、不能摸。可以把它做成可拖拽/可点击的迷你滚动条——点轨道任意位置直接跳过去（`scrollToVisible` 一屏高矩形，和分段跳转同一套姿势），拖动滑块连续滚动；这对「工具组有 30 行，想快速到中间某几行」的场景明显比滚轮快。
+
+## 三十五、0.6.87 已完成（指示条可点可拖）
+
+**需求**：上一版的「下一版建议」——指示条只能看不能摸。
+
+**实现**（`ShortcutScrollIndicator.swift` + `SettingsWindowController.swift`）：
+- 指示条新增 `onSeek: ((CGFloat) -> Void)?`、`resetCursorRects()` 注册 `.pointingHand`、`mouseDown/mouseDragged/mouseUp`。
+- 点击轨道空白处 → 滑块中心对齐鼠标（`dragOffset = thumbWidth/2`）后立刻 seek，并进入拖拽态，可以接着拖；按在滑块上 → 记录 `dragOffset = mouseX - thumb.minX`，拖动时保持「抓哪拖哪」的相对位置，不跳。
+- 新增 `scrollShortcuts(toProgress:)`：`scrolled = -clip.bounds.origin.y`、`target = maxOffset * progress`、`delta = target - scrolled`，然后 **`clip.setBoundsOrigin(NSPoint(x:.., y: -target))`** + `reflectScrolledClipView`；最后 `syncShortcutJumperToScrollPosition()` 让分段高亮跟着走。
+- 指示条新增 `isTracking`（= 正在拖拽），`updateShortcutScrollIndicator()` 在拖拽期间直接 return，避免外部回写进度和手指打架。
+
+**踩坑记录**：
+1. **方向又反了一次**：`clip.bounds.origin.y` 的实测值是**顶部 0、底部 -1222**（不是 `documentVisibleRect.minY` 那套「顶部 1062」的数）。第一版沿用 `1 - progress` 的映射，点中间完全不动（日志 `cur=0.0 target=677 delta=677`，scrollToVisible 往看不见的方向滚，被夹在顶部）。
+2. 先用 `scrollToVisible(一屏高矩形)` 实现，拖拽时日志出现 `cur` 在 -346/-875 之间来回跳——每次只前进一段，跟手性差。换成**直接 `setBoundsOrigin`（不带 animator）** 后一次到位、拖动顺滑。注意：HANDOFF 第三十二节记的「setBoundsOrigin 死路」指的是 `animator().setBoundsOrigin`（动画版），**非动画版是有效的**。
+3. 拖动时如果让 `updateShortcutScrollIndicator` 照常回写 progress，滑块会被实际滚动位置反复修正，产生抖动；加 `isTracking` 门禁解决。
+
+**实测**（`/tmp/j1.png` 点 60% 位置、`/tmp/h2.png` 拖到底、`/tmp/h3.png` 点最左回顶；`SNIPSPOT_SEEK_LOG` 临时日志已删）：
+- 点轨道 x≈60% → 页面滚到 60%（工具组「选择与移动」附近），滑块同步、分段高亮「工具」。
+- 按住拖到最右 → 滚到底（工具组末尾「裁剪」），滑块贴右。
+- 点最左端 → 回到顶部（「键盘快捷键」标题 + 捕获区域行），滑块贴左、高亮「全局热键」。
+
+**发布**：commit `a225ac5`、tag `v0.6.87`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.87`（资产 `SnipSpot2-0.6.87-universal.dmg`）。
+
+**下一版建议**：三段分段控件和这条指示条现在是两套并行的导航，但用户真正想找的往往是「某个具体动作」，不是「哪一段」。下一版可以在分段控件和指示条之间放一个搜索框（`NSSearchField`）：输入「上传」「OCR」「移动截图」直接过滤快捷键行（`isHidden` 切换），一次滚轮都不用。
