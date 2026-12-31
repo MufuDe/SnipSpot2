@@ -55,6 +55,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var shortcutsScrollView: NSScrollView?
     private var shortcutSectionAnchors: [NSView] = []
     private var shortcutJumper: NSSegmentedControl?
+    private var shortcutScrollIndicator: ShortcutScrollIndicator?
     private var shortcutScrollObserver: NSObjectProtocol?
     /// 程序自己滚动时不要反过来改分段选中态，否则会跟用户操作打架。
     private var isJumpingToShortcutSection = false
@@ -1633,11 +1634,22 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         shortcutJumper = jumper
         jumper.translatesAutoresizingMaskIntoConstraints = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
+        // 分段只能说明「在哪一段」，说明不了「这一段还剩多少」：
+        // 工具组一屏装不下，滚到中间时高亮还是「工具」。
+        // 右侧加一条细长的位置指示（轨道 + 滑块），滑块长度＝可见比例、位置＝滚动比例。
+        let indicator = ShortcutScrollIndicator()
+        indicator.translatesAutoresizingMaskIntoConstraints = false
+        shortcutScrollIndicator = indicator
         container.addSubview(jumper)
+        container.addSubview(indicator)
         container.addSubview(scroll)
         NSLayoutConstraint.activate([
             jumper.topAnchor.constraint(equalTo: container.topAnchor, constant: 10),
             jumper.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
+            indicator.centerYAnchor.constraint(equalTo: jumper.centerYAnchor),
+            indicator.leadingAnchor.constraint(equalTo: jumper.trailingAnchor, constant: 14),
+            indicator.widthAnchor.constraint(equalToConstant: 150),
+            indicator.heightAnchor.constraint(equalToConstant: 12),
             scroll.topAnchor.constraint(equalTo: jumper.bottomAnchor, constant: 8),
             scroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
@@ -1654,7 +1666,34 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
                     self?.syncShortcutJumperToScrollPosition()
                 }
         }
+        // 布局完成后再量一次文档高度，否则首次绘制会以为「内容不足一屏」而不显示指示条。
+        DispatchQueue.main.async { [weak self] in
+            self?.shortcutsScrollView?.layoutSubtreeIfNeeded()
+            self?.updateShortcutScrollIndicator()
+        }
         return container
+    }
+
+    /// 把滚动位置换算成「进度 + 可见比例」，喂给顶部那条细指示条。
+    private func updateShortcutScrollIndicator() {
+        guard let indicator = shortcutScrollIndicator,
+              let scroll = shortcutsScrollView,
+              let doc = scroll.documentView else { return }
+        let docHeight = doc.bounds.height
+        let viewHeight = scroll.contentView.bounds.height
+        guard docHeight > 0, viewHeight > 0 else { return }
+        // 内容不足一屏：没什么可指示的，干脆不画（visibleFraction = 0 → 指示条整体隐藏）。
+        guard docHeight > viewHeight + 1 else {
+            indicator.progress = 0
+            indicator.visibleFraction = 0
+            return
+        }
+        indicator.visibleFraction = viewHeight / docHeight
+        // 文档是非翻转视图：可视区原点 y 越靠近文档顶端越大（顶部=maxOffset，底部=0），
+        // 所以「滚到哪」= 1 - 原点偏移量 / 可滚总量。
+        let maxOffset = docHeight - viewHeight
+        let origin = scroll.contentView.documentVisibleRect.minY - doc.bounds.minY
+        indicator.progress = max(0, min(1, 1 - origin / maxOffset))
     }
 
     private func clipViewForShortcutSync() -> NSClipView? {
@@ -1663,6 +1702,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
 
     /// 按当前滚动位置反推「最上面那一段是谁」，同步顶部高亮。
     private func syncShortcutJumperToScrollPosition() {
+        updateShortcutScrollIndicator()
         guard !isJumpingToShortcutSection,
               let jumper = shortcutJumper,
               let clip = clipViewForShortcutSync(),
@@ -1699,6 +1739,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         isJumpingToShortcutSection = true
         clip.scrollToVisible(expanded)
         scroll.reflectScrolledClipView(clip)
+        updateShortcutScrollIndicator()
         DispatchQueue.main.async { [weak self] in
             self?.isJumpingToShortcutSection = false
         }
