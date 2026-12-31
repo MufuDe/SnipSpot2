@@ -1082,3 +1082,6 @@
 "Automatically check for updates" = "自动检查更新";
 "Check frequency:" = "检查频率：";
 "With automatic checks off, SnipSpot2 only looks for updates when you choose \"Check for Updates…\"." = "关掉自动检查后，只在你点「检查更新…」时才检查更新。";
+
+/* —— 0.6.66：检查更新时先给即时反馈 —— */
+"Checking for updates…" = "正在检查更新…";

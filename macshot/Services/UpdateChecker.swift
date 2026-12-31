@@ -10,6 +10,9 @@ final class UpdateChecker {
     private let lastCheckKey = "lastUpdateCheckAt"
     private let dayInterval: TimeInterval = 24 * 60 * 60
     private var isChecking = false
+    /// 手动检查时先弹的小浮窗：GitHub 慢的时候点「检查更新」会有十几秒没反应，
+    /// 用户会以为点了没用，所以点下去立刻给一个「正在检查更新…」。
+    private var checkPanel: UpdateProgressPanel?
     fileprivate var isInstalling = false
     fileprivate var downloader: UpdateDownloader?
 
@@ -113,6 +116,11 @@ final class UpdateChecker {
         }
     }
 
+    private func closeCheckPanel() {
+        checkPanel?.close()
+        checkPanel = nil
+    }
+
     /// 手动检查（菜单 / 设置里刚打开开关）
     func check(silent: Bool) {
         guard !isChecking else { return }
@@ -120,6 +128,9 @@ final class UpdateChecker {
         guard let url = URL(string: "https://api.github.com/repos/\(repo)/releases?per_page=30") else {
             isChecking = false
             return
+        }
+        if !silent, checkPanel == nil {
+            checkPanel = UpdateProgressPanel(text: L("Checking for updates…"))
         }
         var request = URLRequest(url: url)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -129,6 +140,7 @@ final class UpdateChecker {
             guard let self else { return }
             DispatchQueue.main.async {
                 self.isChecking = false
+                self.closeCheckPanel()
                 UserDefaults.standard.set(Date(), forKey: self.lastCheckKey)
                 if let error {
                     if !silent { self.presentError(error.localizedDescription) }
