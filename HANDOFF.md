@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.80**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.81**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1086,3 +1086,24 @@ open -a "/Applications/一截.app"
 **发布**：commit `febfdce`、tag `v0.6.80`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.80`（资产 `SnipSpot2-0.6.80-universal.dmg`）。
 
 **下一版建议**：「撤销 / 重做」这组命令快捷键走的是菜单键等价物（`EditorCommandShortcutManager`），`setShortcut` 同样不检测重复，两个命令可以绑到同一个 ⌘ 组合键上，实际只有菜单里排前面的那条生效。下一版把同样的 displaced 返回 + 本区块橙色提示补上，快捷键三个区块就彻底一致了。
+
+---
+
+## 二十九、0.6.81 已完成（撤销/重做抢键：同样清空 + 提示）
+
+**问题**：`EditorCommandShortcutManager.setShortcut` 本来就会把和弦从别的命令上删掉，但**不返回被删的是谁**，界面上两条命令都显示同一个 ⌘Z，用户不知道谁被顶了；`reset` 更彻底——只删自己的偏好，若某条默认和弦已被别的命令占用，恢复后会重新出现「两条同键」的静默重复。
+
+**做法**：
+- `macshot/Services/EditorCommandShortcutManager.swift`：`setShortcut` 加 `@discardableResult` 返回 `[Action]`（filter 计数变化的那些）；`reset` 同样改为返回 `[Action]`——先 `removeObject`，再对 `action.defaultShortcuts` 逐个把同键从其他命令里摘掉并收集。
+- `SettingsWindowController`：「撤销 / 重做」标题下新增第三个橙色标签 `commandConflictLabel`（配 `commandConflictHideWork`），`showCommandConflict(owner:displaced:)` 复用 0.6.80 抽出的 `presentConflict`，文案仍用 `%1$@ is now used by %2$@. Removed from: %3$@`，无需新字符串。
+- 录制落键与 `resetCommandShortcut` 都取返回值、先把被顶掉那行的字段刷成「无」/新值，再弹提示。
+
+**实测**：把「重做」录成 ⌘Z（「撤销」原本就是 ⌘Z）→ 橙色「⌘Z 现在由「重做」使用，已从「撤销」移除」，撤销 = 无、重做 = ⌘Z；点「撤销」的 ↺ → 反向提示「⌘Z 现在由「撤销」使用，已从「重做」移除」，撤销 = ⌘Z、重做 = 无；再点「重做」↺ → 恢复 ⇧⌘Z / ⌘Y，`plutil -p` 里 `editorCommandShortcuts.*` 已全部清空（回到默认）。
+
+**踩坑**：
+- 提示条出现/淡出会让本区块整体上下位移约 28pt，这版两次点 ↺ 都因为沿用上一张截图的 y 坐标而点到滚动区。**固定做法**：每次点之前重新截一张、按「像素 ÷ 2 + 窗口原点」现算，或干脆等提示淡出（约 4 秒）再点。
+- `plutil -p` 读磁盘文件滞后于 cfprefsd，`sleep 2` 再读才准。
+
+**发布**：commit `7169fd2`、tag `v0.6.81`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.81`（资产 `SnipSpot2-0.6.81-universal.dmg`）。
+
+**下一版建议**：抢键提示现在三处都能显示，但都只在「设置窗内当场」可见。用户如果在截图覆盖层里按了个已被占用的键（例如把 `w` 给了「移动截图」又把 `w` 给别的工具的那一瞬间），没有任何反馈。下一版可在覆盖层闪一条同样的橙色提示（复用同一段文案），让「被抢」这件事在真正用键的地方也能看到。
