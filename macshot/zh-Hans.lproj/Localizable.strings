@@ -1104,3 +1104,5 @@
 /* —— 0.6.69：自动消失预设档位 —— */
 "%d sec" = "%d 秒";
 "Never" = "永不";
+"Search shortcuts" = "搜索快捷键";
+"No shortcut matches" = "没有匹配的快捷键";

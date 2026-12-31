@@ -56,6 +56,12 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var shortcutSectionAnchors: [NSView] = []
     private var shortcutJumper: NSSegmentedControl?
     private var shortcutScrollIndicator: ShortcutScrollIndicator?
+    private var shortcutSearchField: NSSearchField?
+    private var shortcutEmptyLabel: NSTextField?
+    /// 快捷键页每一个「动作行」及其可搜索文本（标签 + 当前键位）。
+    private var shortcutSearchRows: [(view: NSView, keywords: String)] = []
+    /// 按分组切开的视图列表（含段标题、说明、行），搜索时整段一起隐藏。
+    private var shortcutSections: [[NSView]] = []
     private var shortcutScrollObserver: NSObjectProtocol?
     /// 程序自己滚动时不要反过来改分段选中态，否则会跟用户操作打架。
     private var isJumpingToShortcutSection = false
@@ -1407,6 +1413,8 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             shortcutScrollObserver = nil
         }
         shortcutSectionAnchors.removeAll()
+        shortcutSearchRows.removeAll()
+        shortcutSections.removeAll()
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
@@ -1471,8 +1479,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             hotkeyFields[slot] = field
             hotkeyButtons[slot] = btn
 
-            stack.addArrangedSubview(labeledRow("\(slot.label):", controls: [field, btn, clearBtn, resetBtn]))
+            let row = labeledRow("\(slot.label):", controls: [field, btn, clearBtn, resetBtn])
+            stack.addArrangedSubview(row)
             stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
+            registerShortcutSearchRow(row, keywords: "\(slot.label) \(HotkeyManager.displayString(for: slot))")
         }
 
         stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
@@ -1533,8 +1543,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
 
             commandShortcutFields[action] = field
             commandShortcutButtons[action] = button
-            stack.addArrangedSubview(labeledRow("\(action.label):", controls: [field, button, clearButton, resetButton]))
+            let row = labeledRow("\(action.label):", controls: [field, button, clearButton, resetButton])
+            stack.addArrangedSubview(row)
             stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
+            registerShortcutSearchRow(row, keywords: "\(action.label) \(EditorCommandShortcutManager.displayString(for: action))")
         }
 
         // ── Overlay / Editor Tool Shortcuts ──────────────────
@@ -1595,8 +1607,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             toolShortcutFields[action] = field
             toolShortcutButtons[action] = btn
 
-            stack.addArrangedSubview(labeledRow("\(action.label):", controls: [field, btn, clearBtn, resetBtn]))
+            let row = labeledRow("\(action.label):", controls: [field, btn, clearBtn, resetBtn])
+            stack.addArrangedSubview(row)
             stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
+            registerShortcutSearchRow(row, keywords: "\(action.label) \(ToolShortcutManager.displayString(for: action))")
         }
 
         let toolNote = NSTextField(wrappingLabelWithString: L("Press a single key to assign it as the shortcut for that tool. These work when the overlay or editor is active."))
@@ -1643,16 +1657,55 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             self?.scrollShortcuts(toProgress: progress)
         }
         shortcutScrollIndicator = indicator
+
+        // 三类快捷键加起来三十多行，滚和跳都得先知道自己在找哪一行。
+        // 搜索框放在分段和指示条中间那段空隙里，输入就过滤，一行都不用滚。
+        let search = NSSearchField()
+        search.translatesAutoresizingMaskIntoConstraints = false
+        search.placeholderString = L("Search shortcuts")
+        search.font = NSFont.systemFont(ofSize: 11)
+        search.controlSize = .small
+        search.sendsSearchStringImmediately = true
+        search.target = self
+        search.action = #selector(shortcutSearchChanged(_:))
+        // 边打字边过滤：search field 的 action 要等回车/清空，监听文本变化更即时。
+        // （不能用 delegate，本类已经以 NSTextFieldDelegate 身份服务文件名输入框。）
+        NotificationCenter.default.addObserver(
+            forName: NSControl.textDidChangeNotification,
+            object: search,
+            queue: .main) { [weak self] note in
+                guard let field = note.object as? NSSearchField else { return }
+                self?.applyShortcutSearch(field.stringValue)
+            }
+        search.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        search.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        shortcutSearchField = search
+        // 一个关键词都没命中时不能只剩一片空白，得说清楚「没找到」。
+        let empty = NSTextField(labelWithString: L("No shortcut matches"))
+        empty.font = NSFont.systemFont(ofSize: 11)
+        empty.textColor = .tertiaryLabelColor
+        empty.alignment = .center
+        empty.translatesAutoresizingMaskIntoConstraints = false
+        empty.isHidden = true
+        shortcutEmptyLabel = empty
         container.addSubview(jumper)
+        container.addSubview(search)
         container.addSubview(indicator)
+        container.addSubview(empty)
         container.addSubview(scroll)
         NSLayoutConstraint.activate([
             jumper.topAnchor.constraint(equalTo: container.topAnchor, constant: 10),
             jumper.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
+            search.centerYAnchor.constraint(equalTo: jumper.centerYAnchor),
+            search.leadingAnchor.constraint(equalTo: jumper.trailingAnchor, constant: 12),
+            search.trailingAnchor.constraint(lessThanOrEqualTo: indicator.leadingAnchor, constant: -12),
+            search.widthAnchor.constraint(greaterThanOrEqualToConstant: 110),
             indicator.centerYAnchor.constraint(equalTo: jumper.centerYAnchor),
-            indicator.leadingAnchor.constraint(equalTo: jumper.trailingAnchor, constant: 14),
             indicator.widthAnchor.constraint(equalToConstant: 150),
+            indicator.leadingAnchor.constraint(equalTo: container.trailingAnchor, constant: -170),
             indicator.heightAnchor.constraint(equalToConstant: 12),
+            empty.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            empty.topAnchor.constraint(equalTo: scroll.topAnchor, constant: 80),
             scroll.topAnchor.constraint(equalTo: jumper.bottomAnchor, constant: 8),
             scroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
@@ -1669,6 +1722,14 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
                     self?.syncShortcutJumperToScrollPosition()
                 }
         }
+        // 按段标题把整页视图切成几段，搜索时整段一起收起来。
+        let allViews = stack.arrangedSubviews
+        let headerIndices = shortcutSectionAnchors.compactMap { allViews.firstIndex(of: $0) }.sorted()
+        for (position, start) in headerIndices.enumerated() {
+            let end = position + 1 < headerIndices.count ? headerIndices[position + 1] : allViews.count
+            shortcutSections.append(Array(allViews[start..<end]))
+        }
+
         // 布局完成后再量一次文档高度，否则首次绘制会以为「内容不足一屏」而不显示指示条。
         DispatchQueue.main.async { [weak self] in
             self?.shortcutsScrollView?.layoutSubtreeIfNeeded()
@@ -1715,6 +1776,61 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         // 带动画那版会被弹性约束改写，停在中途）。
         clip.setBoundsOrigin(NSPoint(x: clip.bounds.origin.x, y: -target))
         scroll.reflectScrolledClipView(clip)
+        syncShortcutJumperToScrollPosition()
+    }
+
+    private func registerShortcutSearchRow(_ row: NSView, keywords: String) {
+        shortcutSearchRows.append((view: row, keywords: keywords))
+    }
+
+    @objc private func shortcutSearchChanged(_ sender: NSSearchField) {
+        applyShortcutSearch(sender.stringValue)
+    }
+
+    /// 按关键词过滤：命中行留下，整段都没命中就把段标题一起收起；
+    /// 空关键词恢复全部。收起到顶部后重新量一次，指示条才跟着变短。
+    private func applyShortcutSearch(_ raw: String) {
+        let query = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !shortcutSections.isEmpty else { return }
+        let rowKeywords: [ObjectIdentifier: String] = Dictionary(
+            uniqueKeysWithValues: shortcutSearchRows.map { (ObjectIdentifier($0.view), $0.keywords.lowercased()) })
+
+        var totalHits = 0
+        for section in shortcutSections {
+            var sectionHasMatch = query.isEmpty
+            var rowHits: [NSView: Bool] = [:]
+            if !query.isEmpty {
+                for view in section {
+                    guard let keywords = rowKeywords[ObjectIdentifier(view)] else { continue }
+                    let hit = keywords.contains(query)
+                    rowHits[view] = hit
+                    if hit { sectionHasMatch = true; totalHits += 1 }
+                }
+            }
+            for view in section {
+                if let hit = rowHits[view] {
+                    view.isHidden = !hit
+                } else {
+                    // 段标题、说明文字、复选框等：跟着本段有没有命中走。
+                    view.isHidden = !sectionHasMatch
+                }
+            }
+        }
+
+        // 末尾那个弹性 spacer 会把剩下的几行顶到页面底部；过滤时先收起来，
+        // 让结果从顶部开始排。
+        if let spacer = shortcutSections.last?.last, shortcutSearchRows.allSatisfy({ $0.view !== spacer }) {
+            spacer.isHidden = !query.isEmpty
+        }
+        shortcutEmptyLabel?.isHidden = !(totalHits == 0 && !query.isEmpty)
+
+        // 过滤后内容变短，滚回顶部再量一次。
+        if let scroll = shortcutsScrollView {
+            scroll.layoutSubtreeIfNeeded()
+            scroll.contentView.setBoundsOrigin(.zero)
+            scroll.reflectScrolledClipView(scroll.contentView)
+        }
+        updateShortcutScrollIndicator()
         syncShortcutJumperToScrollPosition()
     }
 
