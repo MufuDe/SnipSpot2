@@ -245,6 +245,7 @@
 "Choose the order of capture actions in the SnipSpot2 menu bar menu." = "Choose the order of capture actions in the SnipSpot2 menu bar menu.";
 "Move up" = "Move up";
 "Move down" = "Move down";
+"Floating Previews" = "Floating Previews";
 "Output" = "Output";
 "Image format:" = "Image format:";
 "Also copy to the clipboard in this format" = "Also copy to the clipboard in this format";

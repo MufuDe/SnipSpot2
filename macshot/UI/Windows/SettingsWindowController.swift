@@ -887,10 +887,19 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         let volumeRow = NSStackView(views: [soundVolumeSlider, soundVolumeLabel])
         volumeRow.alignment = .centerY
         for control: NSView in [openEditorAfterSelectionCheckbox!, copySoundCheckbox!, volumeRow,
-                                startCapturesInMoveModeCheckbox!, rememberToolCheckbox!, thumbnailCheckbox!] {
+                                startCapturesInMoveModeCheckbox!, rememberToolCheckbox!] {
             stack.addArrangedSubview(indented(control))
             stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
         }
+
+        // ── Floating preview group ───────────────────────────
+        // 浮窗这一组（缩略图开关 + 自动消失 / 堆叠 / 点击行为 / 编辑器行为 / 位置 / 大小）
+        // 原来是跟别的复选框混在一起的流水账，给它一个小标题，用户扫一眼就知道这些项在管浮窗。
+        stack.addArrangedSubview(sectionHeader(L("Floating Previews")))
+        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
+
+        stack.addArrangedSubview(indented(thumbnailCheckbox!))
+        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
         // 自动消失：给几档预设比「0–60 秒、步进 1」的步进器好按得多
         // （想设 30 秒不必按二十几下，也不会打进非法值）。
@@ -965,8 +974,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             target: self,
             action: #selector(thumbnailLetterboxChanged(_:))
         )
+        // 这一行是浮窗组的最后一项，留出更大的间距，让「浮动预览」组有明显的结束边界，
+        // 不会让人误以为下面的「对齐辅助线」也归浮窗管。
         stack.addArrangedSubview(indented(thumbnailLetterboxCheckbox))
-        stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
+        stack.setCustomSpacing(18, after: stack.arrangedSubviews.last!)
 
         stack.addArrangedSubview(indented(snapGuidesCheckbox))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)

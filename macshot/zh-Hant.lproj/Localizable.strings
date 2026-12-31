@@ -278,6 +278,7 @@
 "  Multiple previews:" = "  多個浮窗預覽:";
 "Stack (keep all)" = "堆疊（保留全部）";
 "Replace (show only latest)" = "取代（僅顯示最新）";
+"Floating Previews" = "浮動預覽";
 "Output" = "輸出";
 "Image format:" = "影像格式：";
 "Also copy to the clipboard in this format" = "同時以此格式拷貝到剪貼板";

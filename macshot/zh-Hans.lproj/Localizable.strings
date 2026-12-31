@@ -255,6 +255,7 @@
 "  Multiple previews:" = "  多个浮窗预览:";
 "Stack (keep all)" = "堆叠（保留全部）";
 "Replace (show only latest)" = "替换（仅显示最新）";
+"Floating Previews" = "浮动预览";
 "Output" = "输出";
 "Image format:" = "图片格式:";
 "Also copy to the clipboard in this format" = "同时以此格式复制到剪贴板";
