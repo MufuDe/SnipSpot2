@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.76**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.77**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -991,3 +991,28 @@ open -a "/Applications/一截.app"
 **发布**：commit `581893d`、tag `v0.6.76`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.76`（资产 `SnipSpot2-0.6.76-universal.dmg`）。
 
 **下一版建议**：捕获页分组已经做完，回用户真正会碰到的地方——「设置 → 快捷键」页现在是一长列快捷键 + 「点击录制」按钮，录制状态只在按钮文字上体现，建议：① 正在录制的行整行高亮并显示「按下新快捷键…」；② 冲突（两个动作用了同一组合键）当场标红并给出「已被 XX 使用」的说明，而不是等用户按下去才发现两个动作一起触发。
+
+## 二十五、0.6.77 已完成（快捷键录制态一眼可见）
+
+上一版建议的第一件事：录制态只在按钮文字上体现，很容易没注意到自己还在录制。
+
+**改了什么**（`macshot/UI/Windows/SettingsWindowController.swift`）
+- 新增两个常量 `shortcutFieldFont`（13pt regular）/ `shortcutFieldRecordingFont`（13pt semibold），建行时显式给字段设字体，这样录制态加粗可以精确复原。
+- `recordShortcut(_:)`：除原有「按钮标题改成 按下新快捷键…」外，`sender.bezelColor = .controlAccentColor`（按钮变蓝底），字段 `textColor = .controlAccentColor` + 加粗 + 显示「等待按键」。
+- `stopShortcutRecording()`：复原按钮 title / bezelColor（nil），字段 textColor `.labelColor`、字体回 regular。**清除 / 重置 / Esc / 切页 都会走到这里**，所以三个入口的状态不会残留。
+- 快捷键字段宽度 80 → 92（键盘快捷键 + 覆盖层/编辑器工具两处都用这个宽度）：中文状态字原来贴着边框。
+- 文案：`Press keys...` → 简「按下新快捷键…」/繁「請按下新快捷鍵⋯」；`Waiting...` → 简「等待按键」/繁「等候按鍵」。
+
+**实测（0.6.77 装本机，快捷键页第一行「捕获区域」）**
+- 点「设置」后：字段变蓝加粗显示「等待按键」，按钮蓝底「按下新快捷键…」——`/tmp/sc4.png`。
+- 按 Esc：字段回到「F1」灰字，「设置」按钮恢复灰底——`/tmp/sc5.png`。
+- 录制态文案没有省略号陷阱：先写成「等待按键…」，截图里三点和截断符长得一样，改成不带省略号的「等待按键」才不歧义。
+
+**踩的坑**
+- 「等待按键…」在 13pt semibold、92pt 宽的框里其实没截断，但省略号和 NSTextField 的截断符肉眼同名，**中文状态字末尾别加省略号**。
+- 中文状态字比「F1」「无」这类宽很多，字段宽度必须一起调，不然一录制就贴边。
+- 这一版连编了三次（加宽一次、去省略号一次），每次都要重装再点一遍——下次这类纯样式调整，先在一次构建里把宽度和文案都定好。
+
+**发布**：commit `de742ac`、tag `v0.6.77`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.77`（资产 `SnipSpot2-0.6.77-universal.dmg`）。
+
+**下一版建议**：接着做上一版建议的第二件——快捷键冲突当场提示。现在 `HotkeyManager.assignHotkey` 返回 `displaced` 后只是把对方字段刷成新值（`None`），用户并不知道「原来那个动作被顶掉了」。建议把被顶掉的槽位名字收成一句提示条（例如「F1 已被其它动作使用，已从『捕获屏幕』移除」），显示在列表下方 3 秒后淡出，而不是静默改动。
