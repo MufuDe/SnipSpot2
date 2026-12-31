@@ -50,6 +50,8 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     /// 快捷键冲突提示条（列表下方一行小字，显示 3.5 秒后淡出）。
     private var shortcutConflictLabel: NSTextField?
     private var shortcutConflictHideWork: DispatchWorkItem?
+    private var toolConflictLabel: NSTextField?
+    private var toolConflictHideWork: DispatchWorkItem?
 
     /// 快捷键显示框的常规 / 录制中字体：录制时加粗一点，配合主题色，状态一眼可见。
     private static let shortcutFieldFont = NSFont.systemFont(ofSize: 13, weight: .regular)
@@ -1518,6 +1520,17 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.addArrangedSubview(sectionHeader(L("Overlay / Editor Shortcuts")))
         stack.setCustomSpacing(10, after: stack.arrangedSubviews.last!)
 
+        // 工具快捷键是单键、一个键只能属于一个工具；抢键时把说明放在本区块标题下，
+        // 用户刚在这一块操作，提示就在视线内（放到页面顶部的「键盘快捷键」区块会看不见）。
+        let toolConflict = NSTextField(wrappingLabelWithString: "")
+        toolConflict.font = NSFont.systemFont(ofSize: 11)
+        toolConflict.textColor = .systemOrange
+        toolConflict.alphaValue = 0
+        toolConflict.isHidden = true
+        stack.addArrangedSubview(indented(toolConflict))
+        stack.setCustomSpacing(8, after: stack.arrangedSubviews.last!)
+        toolConflictLabel = toolConflict
+
         showToolShortcutsInTooltipsCheckbox = NSButton(
             checkboxWithTitle: L("Show shortcuts in tooltips"),
             target: self,
@@ -1593,28 +1606,46 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     /// 显示「快捷键已被占用」提示。
     private func showShortcutConflict(owner: HotkeyManager.HotkeySlot, displaced: [HotkeyManager.HotkeySlot]) {
         guard let label = shortcutConflictLabel, !displaced.isEmpty else { return }
-        shortcutConflictHideWork?.cancel()
         let shortcut = HotkeyManager.displayString(for: owner)
         let displacedNames = displaced.map { $0.label }.joined(separator: ", ")
-        label.stringValue = String(format: L("%1$@ is now used by %2$@. Removed from: %3$@"),
-                                   shortcut, owner.label, displacedNames)
+        shortcutConflictHideWork = presentConflict(
+            on: label,
+            message: String(format: L("%1$@ is now used by %2$@. Removed from: %3$@"),
+                            shortcut, owner.label, displacedNames),
+            previousWork: shortcutConflictHideWork)
+    }
+
+    /// 显示工具快捷键抢键提示（单键只能属于一个工具）。
+    private func showToolConflict(owner: ToolShortcutManager.Action, displaced: [ToolShortcutManager.Action]) {
+        guard let label = toolConflictLabel, !displaced.isEmpty else { return }
+        let displacedNames = displaced.map { $0.label }.joined(separator: ", ")
+        toolConflictHideWork = presentConflict(
+            on: label,
+            message: String(format: L("%1$@ is now used by %2$@. Removed from: %3$@"),
+                            ToolShortcutManager.displayString(for: owner), owner.label, displacedNames),
+            previousWork: toolConflictHideWork)
+    }
+
+    /// 把提示文字写到 `label`、淡入，3.5 秒后淡出隐藏；返回可取消的隐藏任务。
+    private func presentConflict(on label: NSTextField, message: String, previousWork: DispatchWorkItem?) -> DispatchWorkItem {
+        previousWork?.cancel()
+        label.stringValue = message
         label.isHidden = false
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.15
             label.animator().alphaValue = 1
         }
-        let work = DispatchWorkItem { [weak self, weak label] in
+        let work = DispatchWorkItem { [weak label] in
             guard let label = label else { return }
             NSAnimationContext.runAnimationGroup({ ctx in
                 ctx.duration = 0.3
                 label.animator().alphaValue = 0
             }, completionHandler: {
                 label.isHidden = true
-                _ = self
             })
         }
-        shortcutConflictHideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.5, execute: work)
+        return work
     }
 
     @objc private func recordShortcut(_ sender: NSButton) {
@@ -1829,9 +1860,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
                   !event.modifierFlags.contains(.control),
                   let char = KeyboardShortcutMatcher.semanticCharacter(for: event) else { return nil }
 
-            ToolShortcutManager.setKey(char, for: action)
+            let displaced = ToolShortcutManager.setKey(char, for: action)
+            for other in displaced {
+                self.toolShortcutFields[other]?.stringValue = ToolShortcutManager.displayString(for: other)
+            }
             self.toolShortcutFields[action]?.stringValue = ToolShortcutManager.displayString(for: action)
             self.stopToolShortcutRecording()
+            self.showToolConflict(owner: action, displaced: displaced)
             return nil
         }
     }
@@ -1850,8 +1885,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         guard sender.tag >= 0, sender.tag < allActions.count else { return }
         let action = allActions[sender.tag]
         stopToolShortcutRecording()
-        ToolShortcutManager.setKey(action.defaultKey, for: action)
+        // 恢复默认键也可能抢走别的工具正在用的键，同样要给提示。
+        let displaced = ToolShortcutManager.setKey(action.defaultKey, for: action)
+        for other in displaced {
+            toolShortcutFields[other]?.stringValue = ToolShortcutManager.displayString(for: other)
+        }
         toolShortcutFields[action]?.stringValue = ToolShortcutManager.displayString(for: action)
+        showToolConflict(owner: action, displaced: displaced)
     }
 
     @objc private func showToolShortcutsInTooltipsChanged(_ sender: NSButton) {

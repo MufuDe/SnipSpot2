@@ -127,12 +127,23 @@ enum ToolShortcutManager {
     }
 
     /// Set the key character for an action. Pass empty string to disable.
-    static func setKey(_ key: String, for action: Action) {
+    /// 同一个键只能属于一个动作：把 `key` 设给 `action` 时，其他已经用着这个键的动作会被清空，
+    /// 并通过返回值交回给调用方提示用户，避免两个工具共用一个键、谁生效看遍历顺序。
+    @discardableResult
+    static func setKey(_ key: String, for action: Action) -> [Action] {
         var dict = (UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String]) ?? [:]
+        var displaced: [Action] = []
+        if !key.isEmpty {
+            for other in Action.allCases where other != action && Self.key(for: other) == key {
+                dict[other.rawValue] = ""
+                displaced.append(other)
+            }
+        }
         dict[action.rawValue] = key
         UserDefaults.standard.set(dict, forKey: defaultsKey)
         // Rebuild the lookup cache
         _cachedLookup = nil
+        return displaced
     }
 
     /// Build a reverse lookup: character → ToolbarButtonAction.
