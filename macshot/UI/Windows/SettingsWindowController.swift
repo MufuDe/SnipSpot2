@@ -305,6 +305,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
         ])
         currentTabID = id
+        // 内容自己会换，但工具栏的高亮是 AppKit 单独维护的：从菜单 / 恢复上次所选项等
+        // 非点击路径进来时，蓝色高亮会停在旧 tab 上。这里显式同步一次，高亮永远跟着内容走。
+        let identifier = NSToolbarItem.Identifier(id)
+        if window?.toolbar?.selectedItemIdentifier != identifier {
+            window?.toolbar?.selectedItemIdentifier = identifier
+            window?.toolbar?.validateVisibleItems()
+        }
         window?.title = String(format: L("%@ Settings"), BuildVariant.displayName)
             + " · " + L(Self.tabDefs.first(where: { $0.id == id })?.label ?? "")
         #if !OFFLINE
