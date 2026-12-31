@@ -180,7 +180,8 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             backing: .buffered,
             defer: false
         )
-        window.title = "\(BuildVariant.displayName) \(L("Settings"))"
+        // 中文里「一截 设置」多了个空格，用格式串让各语言自己决定写法
+        window.title = String(format: L("%@ Settings"), BuildVariant.displayName)
         window.center()
         window.isReleasedWhenClosed = false
         // Window is non-resizable (no .resizable in styleMask), so content size
@@ -305,7 +306,8 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
         ])
         currentTabID = id
-        window?.title = "\(BuildVariant.displayName) \(L("Settings")) · \(L(Self.tabDefs.first(where: { $0.id == id })?.label ?? ""))"
+        window?.title = String(format: L("%@ Settings"), BuildVariant.displayName)
+            + " · " + L(Self.tabDefs.first(where: { $0.id == id })?.label ?? "")
         #if !OFFLINE
         if id == "uploads" {
             reloadUploadsTab()
@@ -2436,7 +2438,8 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
                 var lines: [String] = []
                 let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
                 let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-                lines.append("SnipSpot2 \(version) (\(build))")
+                let productName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "一截"
+                lines.append("\(productName) \(version) (\(build))")
                 lines.append("macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
                 lines.append("")
                 lines.append("=== NSScreen Info ===")

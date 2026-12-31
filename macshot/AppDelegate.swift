@@ -606,7 +606,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         }
         guard response == .alertFirstButtonReturn else { return }
 
-        let dest = URL(fileURLWithPath: "/Applications/\(BuildVariant.displayName).app")
+        // 目标目录必须跟真实 bundle 名一致（「一截.app」），不能拿品牌名拼：
+        // 品牌改成「一截」之后 `SnipSpot2.app` 这种写死路径会装出第二份。
+        let dest = URL(fileURLWithPath: "/Applications/" + Bundle.main.bundleURL.lastPathComponent)
         let src = URL(fileURLWithPath: bundlePath)
         do {
             // Remove old version if present
@@ -815,6 +817,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     /// Sets the button image/title from the user's icon preference. "symbol" mode renders
+    /// 用户看到的 App 名（「一截」）；可执行文件名仍是 SnipSpot2，别拿它当品牌名用。
+    static var appDisplayName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "一截"
+    }
+
     /// the chosen SF Symbol as a 22pt template image; anything else — including an empty or
     /// invalid symbol name — falls back to the bundled icon so the item is never blank.
     private func applyPreferredIconImage(to button: NSStatusBarButton) {
@@ -822,7 +829,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let symbolName = UserDefaults.standard.string(forKey: Self.statusBarIconSymbolNameKey) ?? ""
 
         if mode == "symbol", !symbolName.isEmpty,
-           let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: "SnipSpot2") {
+           let symbol = NSImage(systemSymbolName: symbolName,
+                                accessibilityDescription: Self.appDisplayName) {
             symbol.isTemplate = true
             symbol.size = NSSize(width: 22, height: 22)
             button.image = symbol
@@ -834,7 +842,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             button.title = ""
         } else {
             button.image = nil
-            button.title = "SnipSpot2"
+            button.title = Self.appDisplayName
         }
     }
 
