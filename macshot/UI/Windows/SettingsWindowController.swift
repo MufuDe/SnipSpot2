@@ -54,6 +54,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var toolConflictHideWork: DispatchWorkItem?
     private var shortcutsScrollView: NSScrollView?
     private var shortcutSectionAnchors: [NSView] = []
+    private var shortcutJumper: NSSegmentedControl?
+    private var shortcutScrollObserver: NSObjectProtocol?
+    /// 程序自己滚动时不要反过来改分段选中态，否则会跟用户操作打架。
+    private var isJumpingToShortcutSection = false
     private var commandConflictLabel: NSTextField?
     private var commandConflictHideWork: DispatchWorkItem?
 
@@ -1396,6 +1400,12 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     // MARK: - Shortcuts Tab
 
     private func makeShortcutsTabView() -> NSView {
+        // 重新构建这一页时先摘掉旧的滚动监听，避免重复注册。
+        if let observer = shortcutScrollObserver {
+            NotificationCenter.default.removeObserver(observer)
+            shortcutScrollObserver = nil
+        }
+        shortcutSectionAnchors.removeAll()
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
@@ -1620,6 +1630,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             action: #selector(jumpToShortcutSection(_:)))
         jumper.segmentStyle = .rounded
         jumper.selectedSegment = 0
+        shortcutJumper = jumper
         jumper.translatesAutoresizingMaskIntoConstraints = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(jumper)
@@ -1632,7 +1643,40 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             scroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: container.bottomAnchor),
         ])
+
+        // 用户自己滚滚轮时，顶部高亮也要跟着走，否则滚到工具组还亮着「全局热键」。
+        clipViewForShortcutSync()?.postsBoundsChangedNotifications = true
+        if let clip = clipViewForShortcutSync() {
+            shortcutScrollObserver = NotificationCenter.default.addObserver(
+                forName: NSView.boundsDidChangeNotification,
+                object: clip,
+                queue: .main) { [weak self] _ in
+                    self?.syncShortcutJumperToScrollPosition()
+                }
+        }
         return container
+    }
+
+    private func clipViewForShortcutSync() -> NSClipView? {
+        shortcutsScrollView?.contentView
+    }
+
+    /// 按当前滚动位置反推「最上面那一段是谁」，同步顶部高亮。
+    private func syncShortcutJumperToScrollPosition() {
+        guard !isJumpingToShortcutSection,
+              let jumper = shortcutJumper,
+              let clip = clipViewForShortcutSync(),
+              shortcutSectionAnchors.count == jumper.segmentCount else { return }
+        // 文档视图（NSStackView）是 y 向上增大的，cliper 的 documentVisibleRect
+        // 正好也在这套坐标里，直接比「可视区顶」和「锚点顶」即可，
+        // 不要用 clip.convert（实测随滚动不变，算不出位置）。
+        let visible = clip.documentVisibleRect
+        var current = 0
+        for (index, anchor) in shortcutSectionAnchors.enumerated() {
+            // 锚点顶端已经越过可视区顶端（含 12pt 容差）就说明进入了这一段。
+            if visible.maxY - anchor.frame.maxY <= 12 { current = index }
+        }
+        if jumper.selectedSegment != current { jumper.selectedSegment = current }
     }
 
     /// 点顶部分段：把对应分组标题滚到可视区顶部。
@@ -1652,8 +1696,12 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             y: anchorInClip.minY - max(0, clip.bounds.height - anchorInClip.height - 8),
             width: anchorInClip.width,
             height: clip.bounds.height)
+        isJumpingToShortcutSection = true
         clip.scrollToVisible(expanded)
         scroll.reflectScrolledClipView(clip)
+        DispatchQueue.main.async { [weak self] in
+            self?.isJumpingToShortcutSection = false
+        }
     }
 
     /// 显示「快捷键已被占用」提示。
