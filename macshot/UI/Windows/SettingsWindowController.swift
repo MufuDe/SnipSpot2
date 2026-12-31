@@ -1013,6 +1013,12 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.addArrangedSubview(indented(overlayPointerDisplayOnlyCheckbox))
         stack.setCustomSpacing(18, after: stack.arrangedSubviews.last!)
 
+        // ── Menu & translation group ─────────────────────────
+        // 菜单里能开哪些工具（取色器、翻译）和翻译本身的口径（方向、密度、是否保留原文）
+        // 是一件事，收在同一组里，跟上面的截图行为分开。
+        stack.addArrangedSubview(sectionHeader(L("Menu & Translation")))
+        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
+
         stack.addArrangedSubview(indented(showColorPickerInMenuCheckbox))
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
@@ -1026,7 +1032,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
 
         stack.addArrangedSubview(indented(translateKeepOriginalCheckbox))
-        stack.setCustomSpacing(6, after: stack.arrangedSubviews.last!)
+        stack.setCustomSpacing(18, after: stack.arrangedSubviews.last!)
 
         stack.addArrangedSubview(indented(disableSelectionShadowCheckbox))
         stack.setCustomSpacing(20, after: stack.arrangedSubviews.last!)
