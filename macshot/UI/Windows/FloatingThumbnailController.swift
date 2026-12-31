@@ -475,10 +475,12 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         view.onCloseAll = { [weak self] in self?.onCloseAll?() }
         view.onSaveAll  = { [weak self] in self?.onSaveAll?() }
         view.onHoverEnter = { [weak self] in
+            ThumbDebugLog.log("hover enter")
             self?.pauseAutoDismiss()
             self?.startMagnifyPoll()
         }
         view.onHoverExit = { [weak self] in
+            ThumbDebugLog.log("hover exit magnified=\(self?.isMagnified == true)")
             guard let self else { return }
             // 放大状态下手一挪开不恢复计时，等松手（或点别处）再恢复。
             guard !self.isMagnified else { return }
@@ -511,6 +513,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     /// 鼠标停在卡片上时按住 ⌃：放大到屏幕中间看细节，松开回到原位。
     /// 只改窗口尺寸、不动任何持久设置，也不抢焦点。
     func setMagnified(_ on: Bool) {
+        ThumbDebugLog.log("magnify \(on)")
         guard let window else { return }
         if on {
             guard magnifyRestoreFrame == nil else { return }
@@ -575,6 +578,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
 
     /// 卡片上的「稍后」：把这张预览留着，但不转成常驻贴图。
     func toggleDeferred() {
+        ThumbDebugLog.log("deferred=\(!isDeferred)")
         isDeferred.toggle()
         thumbnailView?.isDeferred = isDeferred
         if isDeferred {
@@ -586,26 +590,10 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     }
 
     private func pauseAutoDismiss() {
-        thumbLog("pause")
+        ThumbDebugLog.log("pause")
         dismissTask?.cancel()
         dismissTask = nil
         stopCountdown()
-    }
-
-    /// 临时探针：`SNIPSPOT_THUMB_LOG=1` 启动时，把排程/暂停/消失的时间戳写到 /tmp/snipspot_thumb.log，
-    /// 用来量「设定 N 秒」和「真正消失」差多少。正常启动不产生任何文件。
-    fileprivate func thumbLog(_ message: String) {
-        guard ProcessInfo.processInfo.environment["SNIPSPOT_THUMB_LOG"] != nil else { return }
-        let line = String(format: "%.3f %@\n", Date().timeIntervalSince1970, message)
-        guard let data = line.data(using: .utf8) else { return }
-        let url = URL(fileURLWithPath: "/tmp/snipspot_thumb.log")
-        if let handle = try? FileHandle(forWritingTo: url) {
-            handle.seekToEndOfFile()
-            handle.write(data)
-            try? handle.close()
-        } else {
-            try? data.write(to: url)
-        }
     }
 
     private func scheduleAutoDismiss() {
@@ -626,12 +614,12 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         // 注意要用动画终点 targetFrame：卡片是从屏幕外滑进来的，这时 window.frame 还停在起点，
         // 拿它判断永远为 false（0.6.70 第一次就是这么写错、日志里 frame 是 x=1466 的屏外坐标）。
         if targetFrame.contains(NSEvent.mouseLocation) {
-            thumbLog("skip: pointer already inside card")
+            ThumbDebugLog.log("skip: pointer already inside card")
             return
         }
-        thumbLog("schedule seconds=\(seconds) hover=\(thumbnailView?.isHovering == true) target=\(targetFrame) win=\(window?.frame ?? .zero) mouse=\(NSEvent.mouseLocation)")
+        ThumbDebugLog.log("schedule seconds=\(seconds) hover=\(thumbnailView?.isHovering == true) target=\(targetFrame) win=\(window?.frame ?? .zero) mouse=\(NSEvent.mouseLocation)")
         let task = DispatchWorkItem { [weak self] in
-            self?.thumbLog("fire")
+            ThumbDebugLog.log("fire")
             self?.animateOut()
         }
         dismissTask = task
@@ -963,7 +951,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     }
 
     private func animateOut() {
-        thumbLog("animateOut")
+        ThumbDebugLog.log("animateOut")
         guard let window = window else { return }
         isInteractiveDismissActive = true
         if isScrollDismissHostActive {
