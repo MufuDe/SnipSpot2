@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.87**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.88**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1237,3 +1237,26 @@ open -a "/Applications/一截.app"
 **发布**：commit `a225ac5`、tag `v0.6.87`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.87`（资产 `SnipSpot2-0.6.87-universal.dmg`）。
 
 **下一版建议**：三段分段控件和这条指示条现在是两套并行的导航，但用户真正想找的往往是「某个具体动作」，不是「哪一段」。下一版可以在分段控件和指示条之间放一个搜索框（`NSSearchField`）：输入「上传」「OCR」「移动截图」直接过滤快捷键行（`isHidden` 切换），一次滚轮都不用。
+
+## 三十六、0.6.88 已完成（快捷键页搜索过滤）
+
+**需求**：上一版的「下一版建议」——用户想找的是「某个具体动作」，不是「哪一段」。
+
+**实现**（`SettingsWindowController.swift` + 三语 `Localizable.strings`）：
+- 顶部那行变成「分段控件 + 搜索框 + 位置指示条」：`search.leading == jumper.trailing + 12`、`search.trailing <= indicator.leading - 12`、`indicator.leading == container.trailing - 170`（指示条改右边距定位，不再依赖搜索框宽度）。
+- `NSSearchField`（11pt、`.small`、`placeholderString = 搜索快捷键`）；用 `NSControl.textDidChangeNotification`（object = search）做即时过滤——**不能用 delegate**，本类已经以 `NSTextFieldDelegate` 身份服务文件名输入框，再遵循 `NSSearchFieldDelegate` 会 `invalid redeclaration of controlTextDidChange` + 类型不匹配。
+- 每行构造时登记 `registerShortcutSearchRow(row, keywords: "\(label) \(当前键位)")`；`shortcutSections` 由 `stack.arrangedSubviews` 按 `shortcutSectionAnchors` 的索引切分成三段。
+- `applyShortcutSearch(_:)`：逐段先统计命中（`rowKeywords` 用 `ObjectIdentifier` 做 key），命中行留存、其余行隐藏；**整段没命中就把段标题、说明、复选框一起隐藏**；随后滚回顶部、重排、更新指示条与分段高亮。
+- 末尾弹性 spacer 在过滤时必须隐藏，否则剩余几行会被顶到页面底部（实测第一版就是这样）。
+- 无命中时显示居中灰字「没有匹配的快捷键」（`shortcutEmptyLabel`，加在 container 上、`scroll.top + 80`）。
+
+**踩坑记录**：
+1. `NSSearchField.action` + `sendsSearchStringImmediately = true` 在本机实测**不会**逐字触发（要回车或点 ×），必须用 `textDidChange` 通知。第一版只挂 action，输入完全没反应。
+2. delegate 路线走不通（见上），别再加协议。
+3. 隐藏行后 `NSStackView` 仍保留末尾 spacer 的弹性，结果是「两条结果贴着页面底部」；显式 `spacer.isHidden = !query.isEmpty` 才顶到顶部。
+
+**实测**：`/tmp/k1.png` 布局（分段 / 搜索框 / 指示条三者同排）、`/tmp/o1.png` 输入「3」→ 只剩「从剪贴板固定 F3」「显示 / 隐藏贴图 ⇧F3」两行且从顶部排、工具段整段收起、`/tmp/p1.png` 输入无意义串 → 「没有匹配的快捷键」。注意：中文输入法在**候选未上屏**时不会触发过滤（marked text 阶段收不到文本变化），上屏后立刻生效，这是 AppKit 行为，不是 bug。
+
+**发布**：commit `de3aa3f`、tag `v0.6.88`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.88`（资产 `SnipSpot2-0.6.88-universal.dmg`）。
+
+**下一版建议**：搜索只按「动作名 + 当前键位」文本匹配，用户敲「⌘」或「shift」这种键名查不到。下一版可以把键位拆成可搜索的词（`⌘` → "command/cmd/命令"，`⇧` → "shift/上档"），并在命中行右侧多显示一句「所在分组」；再加个「⌘F 跳到搜索框」的键位，键盘党就不用去点。
