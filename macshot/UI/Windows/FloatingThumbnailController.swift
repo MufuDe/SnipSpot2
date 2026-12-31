@@ -586,9 +586,26 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     }
 
     private func pauseAutoDismiss() {
+        thumbLog("pause")
         dismissTask?.cancel()
         dismissTask = nil
         stopCountdown()
+    }
+
+    /// 临时探针：`SNIPSPOT_THUMB_LOG=1` 启动时，把排程/暂停/消失的时间戳写到 /tmp/snipspot_thumb.log，
+    /// 用来量「设定 N 秒」和「真正消失」差多少。正常启动不产生任何文件。
+    fileprivate func thumbLog(_ message: String) {
+        guard ProcessInfo.processInfo.environment["SNIPSPOT_THUMB_LOG"] != nil else { return }
+        let line = String(format: "%.3f %@\n", Date().timeIntervalSince1970, message)
+        guard let data = line.data(using: .utf8) else { return }
+        let url = URL(fileURLWithPath: "/tmp/snipspot_thumb.log")
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(data)
+            try? handle.close()
+        } else {
+            try? data.write(to: url)
+        }
     }
 
     private func scheduleAutoDismiss() {
@@ -602,7 +619,21 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
         guard !LaunchFlags.disablesThumbnailAutoDismiss else { return }
         let seconds = UserDefaults.standard.object(forKey: "thumbnailAutoDismiss") as? Int ?? 5
         guard seconds > 0 else { return }
-        let task = DispatchWorkItem { [weak self] in self?.animateOut() }
+        // 卡片刚出现时鼠标可能就压在它身上（比如「截图附近」正好落在拖拽终点），
+        // 这时 AppKit 的 mouseEntered 还没派发，isHovering 仍是 false，
+        // 倒计时会照着走 —— 用户刚看清卡片它就自己飞走了。这里直接量一次鼠标位置，
+        // 把「已经在卡片上」按悬停处理；等指针移开时 onHoverExit 会重新排程。
+        // 注意要用动画终点 targetFrame：卡片是从屏幕外滑进来的，这时 window.frame 还停在起点，
+        // 拿它判断永远为 false（0.6.70 第一次就是这么写错、日志里 frame 是 x=1466 的屏外坐标）。
+        if targetFrame.contains(NSEvent.mouseLocation) {
+            thumbLog("skip: pointer already inside card")
+            return
+        }
+        thumbLog("schedule seconds=\(seconds) hover=\(thumbnailView?.isHovering == true) target=\(targetFrame) win=\(window?.frame ?? .zero) mouse=\(NSEvent.mouseLocation)")
+        let task = DispatchWorkItem { [weak self] in
+            self?.thumbLog("fire")
+            self?.animateOut()
+        }
         dismissTask = task
         let deadline = Date().addingTimeInterval(Double(seconds))
         DispatchQueue.main.asyncAfter(deadline: .now() + Double(seconds), execute: task)
@@ -932,6 +963,7 @@ class FloatingThumbnailController: NSObject, NSDraggingSource, QLPreviewPanelDat
     }
 
     private func animateOut() {
+        thumbLog("animateOut")
         guard let window = window else { return }
         isInteractiveDismissActive = true
         if isScrollDismissHostActive {
