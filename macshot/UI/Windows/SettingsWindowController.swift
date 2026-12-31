@@ -52,6 +52,8 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
     private var shortcutConflictHideWork: DispatchWorkItem?
     private var toolConflictLabel: NSTextField?
     private var toolConflictHideWork: DispatchWorkItem?
+    private var shortcutsScrollView: NSScrollView?
+    private var shortcutSectionAnchors: [NSView] = []
     private var commandConflictLabel: NSTextField?
     private var commandConflictHideWork: DispatchWorkItem?
 
@@ -1408,8 +1410,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 16, right: 20)
 
-        stack.addArrangedSubview(sectionHeader(L("Keyboard Shortcuts")))
+        let keyboardHeader = sectionHeader(L("Keyboard Shortcuts"))
+        stack.addArrangedSubview(keyboardHeader)
         stack.setCustomSpacing(10, after: stack.arrangedSubviews.last!)
+        shortcutSectionAnchors.append(keyboardHeader)
 
         // 冲突提示放在「键盘快捷键」标题正下方：列表很长，放到底部的话用户根本看不到。
         // 默认隐藏，出现 3.5 秒后淡出；录新快捷键把别的动作顶掉时说明谁被替换了，
@@ -1469,8 +1473,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
 
         // ── Undo / Redo command shortcuts ───────────────────
         stack.setCustomSpacing(20, after: stack.arrangedSubviews.last!)
-        stack.addArrangedSubview(sectionHeader("\(L("Undo")) / \(L("Redo"))"))
+        let undoHeader = sectionHeader("\(L("Undo")) / \(L("Redo"))")
+        stack.addArrangedSubview(undoHeader)
         stack.setCustomSpacing(10, after: stack.arrangedSubviews.last!)
+        shortcutSectionAnchors.append(undoHeader)
 
         // 命令快捷键走的是菜单键等价物，同一个组合键只能有一条命令生效；
         // 抢键提示放在本区块标题下，用户刚在这里操作就能看到。
@@ -1522,8 +1528,10 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
 
         // ── Overlay / Editor Tool Shortcuts ──────────────────
         stack.setCustomSpacing(20, after: stack.arrangedSubviews.last!)
-        stack.addArrangedSubview(sectionHeader(L("Overlay / Editor Shortcuts")))
+        let toolsHeader = sectionHeader(L("Overlay / Editor Shortcuts"))
+        stack.addArrangedSubview(toolsHeader)
         stack.setCustomSpacing(10, after: stack.arrangedSubviews.last!)
+        shortcutSectionAnchors.append(toolsHeader)
 
         // 工具快捷键是单键、一个键只能属于一个工具；抢键时把说明放在本区块标题下，
         // 用户刚在这一块操作，提示就在视线内（放到页面顶部的「键盘快捷键」区块会看不见）。
@@ -1601,7 +1609,51 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate, NSWindowD
             stack.heightAnchor.constraint(greaterThanOrEqualTo: clipView.heightAnchor),
         ])
 
-        return scroll
+        // 这一页有三组、十几行，滚起来容易找不到刚改的那一行；
+        // 顶部放一条固定在滚动区之上的分段导航，点一下直接跳到对应分组。
+        shortcutsScrollView = scroll
+        let container = NSView()
+        let jumper = NSSegmentedControl(
+            labels: [L("Global Hotkeys"), L("Undo / Redo"), L("Tools")],
+            trackingMode: .selectOne,
+            target: self,
+            action: #selector(jumpToShortcutSection(_:)))
+        jumper.segmentStyle = .rounded
+        jumper.selectedSegment = 0
+        jumper.translatesAutoresizingMaskIntoConstraints = false
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(jumper)
+        container.addSubview(scroll)
+        NSLayoutConstraint.activate([
+            jumper.topAnchor.constraint(equalTo: container.topAnchor, constant: 10),
+            jumper.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
+            scroll.topAnchor.constraint(equalTo: jumper.bottomAnchor, constant: 8),
+            scroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+        ])
+        return container
+    }
+
+    /// 点顶部分段：把对应分组标题滚到可视区顶部。
+    @objc private func jumpToShortcutSection(_ sender: NSSegmentedControl) {
+        guard let scroll = shortcutsScrollView,
+              shortcutSectionAnchors.indices.contains(sender.selectedSegment) else { return }
+        let anchor = shortcutSectionAnchors[sender.selectedSegment]
+        let clip = scroll.contentView
+        // NSClipView 是翻转坐标系：y 向下增大，所以「想把锚点放到顶端」
+        // 就是把当前原点向锚点方向平移它在 clip 里的偏移量。
+        // 不用「自己算文档坐标」那套（NSStackView 非翻转 + 顶部锚点约束，
+        // frame 与 clip 的换算实测对不上，会滚到空白区）。改成把「锚点以上的
+        // 一屏高矩形」交给 scrollToVisible：最小滚动一屏，锚点自然贴到顶端。
+        let anchorInClip = clip.convert(anchor.bounds, from: anchor)
+        let expanded = NSRect(
+            x: anchorInClip.minX,
+            y: anchorInClip.minY - max(0, clip.bounds.height - anchorInClip.height - 8),
+            width: anchorInClip.width,
+            height: clip.bounds.height)
+        clip.scrollToVisible(expanded)
+        scroll.reflectScrolledClipView(clip)
     }
 
     /// 显示「快捷键已被占用」提示。

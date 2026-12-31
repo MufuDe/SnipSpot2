@@ -307,6 +307,8 @@
 
 /* Preferences - Shortcuts */
 "Keyboard Shortcuts" = "Keyboard Shortcuts";
+"Global Hotkeys" = "Global Hotkeys";
+"Undo / Redo" = "Undo / Redo";
 "Hotkeys" = "Hotkeys";
 "Clear shortcut" = "Clear shortcut";
 "Press keys..." = "Press keys...";

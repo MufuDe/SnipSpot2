@@ -301,6 +301,8 @@
 
 /* Preferences - Shortcuts */
 "Keyboard Shortcuts" = "键盘快捷键";
+"Global Hotkeys" = "全局热键";
+"Undo / Redo" = "撤销 / 重做";
 "Hotkeys" = "快捷键";
 "Clear shortcut" = "清除快捷键";
 "Press keys..." = "按下新快捷键…";

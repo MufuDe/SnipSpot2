@@ -318,6 +318,8 @@
 
 /* Preferences - Shortcuts */
 "Keyboard Shortcuts" = "鍵盤快捷鍵";
+"Global Hotkeys" = "全域熱鍵";
+"Undo / Redo" = "復原 / 重做";
 "Hotkeys" = "快捷鍵";
 "Clear shortcut" = "清除快捷鍵";
 "Press keys..." = "請按下新快捷鍵⋯";
