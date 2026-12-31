@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.84**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.85**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1172,3 +1172,23 @@ open -a "/Applications/一截.app"
 **发布**：commit `60b0ca9`、tag `v0.6.84`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.84`（资产 `SnipSpot2-0.6.84-universal.dmg`）。
 
 **下一版建议**：分段控件现在只有「跳转」功能，但用户在页面里手动滚动时高亮不会跟着变——滚到工具组里，顶部还高亮着「全局热键」。下一版可监听 `NSScrollView` 滚动事件（`NSView.boundsDidChangeNotification`），按当前可视区位置反向同步分段选中态，让分段控件真正充当「位置指示器」。
+
+## 三十三、0.6.85 已完成（顶部分段高亮跟随手动滚动）
+
+**需求**：上一版留下的「下一版建议」——手动滚动快捷键页时，顶部 `NSSegmentedControl` 的高亮要跟着变，成为位置指示器。
+
+**实现**（`SettingsWindowController.swift`）：
+- `makeShortcutsTabView()` 里给 `shortcutsScrollView.contentView` 打开 `postsBoundsChangedNotifications`，用 `NotificationCenter` 监听 `NSView.boundsDidChangeNotification`（object 就是那个 clip），回调 `syncShortcutJumperToScrollPosition()`；新增属性 `shortcutJumper`、`shortcutScrollObserver`、`isJumpingToShortcutSection`、`shortcutSectionAnchors`。
+- `jumpToShortcutSection(_:)` 进入时把 `isJumpingToShortcutSection` 置 true，`DispatchQueue.main.async` 里复位，避免点击跳转引起的滚动又去回写高亮。
+- 反推当前段：`let visible = clip.documentVisibleRect`，对每个分组标题判断 `visible.maxY - anchor.frame.maxY <= 12`，最后一个满足的就是当前段。
+
+**踩坑记录（重要，下次别重犯）**：
+1. `clip.convert(anchor.bounds, from: anchor)` —— 实测随滚动**完全不变**（日志里 anchor0~2 恒为 `(18,432,54,13)` / `(18,-142,…)` / `(18,-260,…)`），因为 documentView 是非翻转 `NSStackView` 且被 `stack.topAnchor == clipView.topAnchor` 钉住，换算不可信。**不要再用 convert 求滚动内位置。**
+2. 想当然用 `clip.bounds.height - top`（视口高度减锚点顶）→ 得到恒定 0 / 574 / 692，同样失效。
+3. 唯一可靠：`clip.documentVisibleRect` 本来就是文档坐标，锚点 `anchor.frame`（相对 stack）也是文档坐标，两者直接比大小即可。日志实证：滚动后 `vis.origin.y` 从 602 变到 522，`anchor.frame` 恒定（如 1654 / 1080 / 962），差值为负即「已越过视口顶」。
+
+**实测**：进快捷键页 → 高亮「全局热键」+「键盘快捷键」标题；滚 5 格 → 撤销/重做标题仍在下方，仍高亮「全局热键」（正确）；再滚 10 格 → 高亮「工具」且工具列表露出；点「撤销 / 重做」段 → 标题贴顶、高亮切到该段；再回滚 15 格 → 高亮回到「全局热键」。四态截图 `/tmp/b2.png`（全局热键）、`/tmp/b4.png`（工具）、`/tmp/b5.png`（点击跳转撤销/重做）、`/tmp/b6.png`（回滚后复位）。调试日志代码与 `/tmp/snipspot_jump.log` 已在正式构建前删除。
+
+**发布**：commit `4ed9d40`、tag `v0.6.85`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.85`（资产 `SnipSpot2-0.6.85-universal.dmg`）。
+
+**下一版建议**：分段控件的 `selectedSegment` 现在是「滚到谁就选谁」，但对超长段落（工具组一屏装不下）滚到工具组中间时高亮仍是「工具」，看不出剩余内容——可以在分段控件右侧加一条极细的竖直「进度条」（滚动位置 / 文档总高），或用 `NSSegmentedControl` 的三个段按段落实际高度做加权宽度，让用户一眼知道「现在在哪、还剩多少」。
