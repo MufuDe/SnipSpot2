@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.78**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.79**（中文界面品牌已统一为「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -1041,3 +1041,25 @@ open -a "/Applications/一截.app"
 **发布**：commit `5d3b116`、tag `v0.6.78`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.78`（资产 `SnipSpot2-0.6.78-universal.dmg`）。
 
 **下一版建议**：快捷键页的「覆盖层 / 编辑器工具快捷键」那一段和工具快捷键的录制（`recordToolShortcut`）还没接这套提示与录制高亮；下一版把它们对齐——同样用橙色冲突提示 + 录制态高亮，让三个快捷键区块行为一致。
+
+---
+
+## 二十七、0.6.79 已完成（撤销/重做与工具快捷键也进录制态）
+
+**问题**：快捷键页只有「键盘快捷键」那一块点「设置」有反馈（0.6.77 的高亮），「撤销 / 重做」与「覆盖层 / 编辑器快捷键」两块点下去字段只变成「等待按键」文字、按钮毫无变化，看着像没接上。
+
+**做法**（全在 `macshot/UI/Windows/SettingsWindowController.swift`）：
+- `recordCommandShortcut` / `recordToolShortcut` 里补 `sender.bezelColor = .controlAccentColor`、按钮标题改成 `L("Press keys...")` / `L("Press key...")`、字段 `textColor = .controlAccentColor` + `font = shortcutFieldRecordingFont` + `L("Waiting...")`。
+- `stopCommandShortcutRecording` / `stopToolShortcutRecording` 统一复原：`title = L("Set")`、`bezelColor = nil`、字段回 `displayString` + `.labelColor` + `shortcutFieldFont`。
+- 两处字段创建时补 `field.font = Self.shortcutFieldFont`（命令块宽 100、工具块宽 92 保持原样）。
+- 新增文案 `Press key...`：en 原文 / 简「按下按键…」/ 繁「請按下按鍵⋯」（与 0.6.77 一致，去掉末尾省略号避免和截断符混淆）。
+
+**实测**：工具区点「铅笔 → 设置」→ 字段蓝底加粗「等待按键」、按钮蓝底「按下按键…」；Esc 复原为 P。录 `Y` 后字段变回黑色的 `Y`、字体回落常规；再点 ↺ 复原为 `P`，`plutil -p` 核对 `overlayToolShortcuts.pencil = "p"`。命令区点「撤销 → 设置」→ 字段「等待按键」、按钮「按下新快捷键…」，Esc 复原 `⌘Z`。
+
+**踩坑**：
+- 用 `/tmp/scroll` 滚动前要先把设置窗置前，否则滚轮落到背后的窗口上，截图会拍到别的内容、`click at` 也点空（这版因此白拍一张、多点一次）。
+- 设置页滚轮会带惯性回弹，截图后再点按钮要按「当前截图的像素位置 ÷ 2 + 窗口原点」重新换算，直接沿用上一次的坐标会点到滚动区。
+
+**发布**：commit `22e2b14`、tag `v0.6.79`、Release `https://github.com/MufuDe/SnipSpot2/releases/tag/v0.6.79`（资产 `SnipSpot2-0.6.79-universal.dmg`）。
+
+**下一版建议**：工具快捷键是单键、`ToolShortcutManager.setKey` 不做互斥，把同一个键设给两个工具后会静默重复（谁生效取决于字典遍历顺序）。下一版可在 `setKey` 里返回被顶掉的 action，在工具区块也用同一行橙色提示说明「V 现在由「选择与移动」使用，已从「铅笔」清空」。
