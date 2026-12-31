@@ -9,7 +9,7 @@ SnipSpot2 是 [sw33tLie/macshot](https://github.com/sw33tLie/macshot)（GPL-3.0�
 
 - 仓库：`~/Doubao/chats/2026-12-11/new-chat/snipspot2`
 - 远端：`https://github.com/MufuDe/SnipSpot2`（PUBLIC，GPL-3.0）
-- 当前线：0.6.x，最新 **0.6.61**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
+- 当前线：0.6.x，最新 **0.6.64**（应用显示名已经是中文「一截」）；作者 / 署名是 **MufuDe（陈德川）**，不是上游的 sw33tLie
 
 ## 二、用户的协作方式（很重要）
 
@@ -696,3 +696,25 @@ open -a "/Applications/一截.app"
 - 选区底边仍落在 982。
 
 **下一版建议**：闪线在「整体半透明压暗」的选区外区域上颜色偏淡（实测 alpha 叠加后只有 (235,179,115)），可以给细线换成更高的对比度（例如白色高光 + 橙色描边），在深色壁纸下更明显。
+
+## 十二、0.6.64 已完成（繁体补齐 + 更新器文案英文化 + 闪线白芯 + 安装路径修复）
+
+**这一版是「补验证漏洞」版**：0.6.62/0.6.63 的更新器只做了界面和偏好键，文案却是硬编码简体，且繁体文件早已落后。
+
+1. **zh-Hant 补齐 30 条缺失键**（移动截图 / 移动选区 / 更新流程），并修掉 9 条「键在、值还是简体」的条目（`Four-Point Correction` 写的还是「四点校正」、翻译分块复制三条等）。
+2. **更新器文案改回英文键**：`UpdateChecker.swift` 里 30 余处 `"中文"` 字面量改成 `L("English key")`，`AppDelegate` 菜单同步为 `L("Check for Updates…")` / `L("Update Settings…")`，并在 zh-Hans / zh-Hant 补译文（新增 9 条：Daily/Weekly/Monthly、Update Settings(…)、Check for Updates…、Automatically check for updates、Check frequency: 及一句说明）。
+   - **为什么要改**：英文系统原来会看到中文菜单；繁体系统看到的是简体。en.lproj 本来就不全（键缺失时回落成键本身，也就是英文），所以 en 侧不用补。
+3. **修 bug：更新安装会装出第二个 app**。`replaceApp(fromDMG:)` 目标写死 `"/Applications/SnipSpot2.app"`，而 bundle 早已叫 `一截.app` → 覆盖安装只会写一份新目录，老的那份继续跑。改成 `Bundle.main.bundleURL.lastPathComponent`。
+4. **吸边闪线对比度**：`EdgeSnapFlashView.draw` 由纯橙填充改为「外层橙 + 内芯白（约 1pt）」；`flashSelectionSnapEdges()` 的矩形整体**往框内让 1pt**（`inset: CGFloat = 1`），否则闪线最外 1pt 会被选区边框盖住。
+
+**实测（0.6.64，已装 `/Applications/一截.app`）**：
+- 像素取证（`screencapture -R 0,430,26,40` + 转 BMP 读像素）：`x0-1` 选区边框 (159,105,224) → `x2` 橙 (255,180,103) → `x3-4` 白 (254,250,247) → `x5` 橙。即 1px 橙 + 2px 白 + 1px 橙，白芯完整可见（0.6.61 时白芯被边框吃掉只剩偏色）。
+- 繁体实测（`-AppleLanguages "(zh-Hant)"` 启动，AX 读菜单名）：`擷取螢幕`、`四點校正`、`擷取螢幕並複製`、`檢查更新…`、`更新設定…`；「更新設定」弹窗正文 `關掉自動檢查後，只在你點「檢查更新…」時才檢查更新。` + `檢查頻率：`。
+- 英文实测（`-AppleLanguages "(en)"`）：`Four-Point Correction`、`Check for Updates…`、`Update Settings…`。
+- 繁简键一致性脚本：zh-Hans 929 键 / zh-Hant 928 键（差 1 来自 zh-Hans 里 `Done`/`Cancel`/`Later` 的历史重复条目，`missing: []`、`extra: []`）。
+
+**已知遗留**（下一版候选）：
+- zh-Hans 里 `Done`（完成 / 确定）、`Later`、`Cancel` 各有重复条目，`.strings` 后写覆盖前写，「Done」实际全站显示「确定」；清理重复条目要顺手确认语义。
+- 用户可见品牌名仍是 `SnipSpot2`（zh-Hans 文件头注「Keep brand names untranslated」），与 Finder/Dock 里的「一截」不一致，40 处待统一。
+
+**下一版建议**：做「更新器闭环自测」——发 0.6.65 当靶子，用 0.6.64 的「检查更新」走一遍下载→安装→重启，确认 `一截.app` 被原地覆盖、版本号变、没有残留第二份 app（这是 0.6.64 改的那条路径，必须真跑一次）。
